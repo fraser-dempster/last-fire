@@ -18,7 +18,6 @@ const SQUARES: Record<Rarity, string> = {
   common: '🟫',
   uncommon: '🟧',
   rare: '🟨',
-  epic: '🟪',
   legendary: '🟦',
 };
 

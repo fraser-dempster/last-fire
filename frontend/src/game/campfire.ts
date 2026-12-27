@@ -34,11 +34,10 @@ const SPARKS: Record<Rarity, number> = {
   common: 8,
   uncommon: 11,
   rare: 16,
-  epic: 22,
   legendary: 30,
 };
 /** How far an answer shakes the picture, in art pixels. */
-const JOLT: Record<Rarity, number> = { common: 2, uncommon: 2, rare: 3, epic: 4, legendary: 4 };
+const JOLT: Record<Rarity, number> = { common: 2, uncommon: 2, rare: 3, legendary: 4 };
 /** Higher than any screen, so an answer stops at the top. */
 const TOP = -1000;
 const FLARE_FOR = 0.6;

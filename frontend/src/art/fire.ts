@@ -29,7 +29,6 @@ const LEAPS: Record<Rarity, number> = {
   common: 0.3,
   uncommon: 0.38,
   rare: 0.48,
-  epic: 0.6,
   legendary: 0.75,
 };
 

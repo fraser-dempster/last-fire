@@ -11,9 +11,8 @@ export const START_SECONDS = 20;
 export const MAX_SECONDS = 60;
 export const SECONDS_ADDED: Record<Rarity, number> = {
   common: 4,
-  uncommon: 5,
-  rare: 6,
-  epic: 8,
+  uncommon: 6,
+  rare: 8,
   legendary: 10,
 };
 /** Most common first. */

@@ -78,8 +78,8 @@ test('a full run', async () => {
     ['accepted', 'accepted', 'unknown', 'repeat', 'unknown', 'finished'],
   );
   assert.deepEqual(results[1], { result: 'accepted', name: 'sea urchin', rarity: 'uncommon' });
-  // 20 to start with, plus 4 for the cactus and 5 for the urchin.
-  assert.ok(Math.abs(finish.seconds - 29) < 0.01);
+  // 20 to start with, plus 4 for the cactus and 6 for the urchin.
+  assert.ok(Math.abs(finish.seconds - 30) < 0.01);
   assert.deepEqual([finish.outlasted, finish.basis], [null, 'none']);
   assert.deepEqual(finish.rarities, ['common', 'uncommon']);
 });
@@ -133,7 +133,7 @@ test('the clock starts once, even without an answer', async () => {
 
 test('lasting the whole night stops the clock at sunrise', async () => {
   const best = example.answers
-    .filter(({ rarity }) => rarity === 'epic' || rarity === 'legendary')
+    .filter(({ rarity }) => rarity === 'rare' || rarity === 'legendary')
     .map(({ name }, i): [number, string] => [i * 9, name]);
   const { results, finish } = await play('a', [...best, [71, 'cactus']]);
   assert.equal(finish.seconds, NIGHT_SECONDS);
@@ -142,7 +142,7 @@ test('lasting the whole night stops the clock at sunrise', async () => {
 
 test('a night counts in full as soon as the fire will last until sunrise', async () => {
   const best = example.answers
-    .filter(({ rarity }) => rarity === 'epic' || rarity === 'legendary')
+    .filter(({ rarity }) => rarity === 'rare' || rarity === 'legendary')
     .map(({ name }, i): [number, string] => [i * 2, name]);
   const { results, finish } = await play('a', best, 40);
   assert.equal(finish.seconds, NIGHT_SECONDS);

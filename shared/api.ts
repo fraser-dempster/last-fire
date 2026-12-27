@@ -3,7 +3,7 @@
  * Change it together: both sides import these types, so a mismatch fails `npm run typecheck`.
  */
 /** From the answers everyone thinks of to the ones hardly anyone does. */
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
 /** GET /api/today */
 export interface Today {

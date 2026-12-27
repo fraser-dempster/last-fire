@@ -19,7 +19,7 @@ test('everything an answer does happens at the same moment', () => {
   expect(fire.shake).toBe(0);
   fire.addLog('Hedgehog', 'rare', 14);
   const after = fire.view(14);
-  expect(fire.labels().map((label) => label.text)).toEqual(['Hedgehog', '+6s']);
+  expect(fire.labels().map((label) => label.text)).toEqual(['Hedgehog', '+8s']);
   expect(fire.shake).not.toBe(0);
   expect(after.fire).toBeGreaterThan(before.fire + 0.1);
   expect(after.flare?.left).toBe(1);

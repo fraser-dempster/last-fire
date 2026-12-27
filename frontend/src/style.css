@@ -14,7 +14,6 @@
   --common: #a9714a;
   --uncommon: #e8702a;
   --rare: #ffd04a;
-  --epic: #b98af0;
   --legendary: #62d8f2;
 
   /* The only three sizes of type. The font is drawn on an 8 pixel grid. */
@@ -319,9 +318,6 @@ canvas {
 }
 .rare {
   --shade: var(--rare);
-}
-.epic {
-  --shade: var(--epic);
 }
 .legendary {
   --shade: var(--legendary);
