@@ -55,6 +55,8 @@ npm run answers misses 2026-12-31                        # what players tried th
 
 **Never commit real answers.** This repo is public, so they would spoil upcoming days. Git ignores `backend/answers/` for this reason.
 
+To play another day's approved prompt while testing, run `PROMPT_DATE=2026-12-31 npm run dev`. It's ignored in production. Runs are saved against that day, so use a development database.
+
 On your own computer, stop `npm run dev` before running these. The local database only allows one program at a time.
 
 ## The database

@@ -9,6 +9,12 @@ export function gameDate(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(now);
 }
 
+/** The day whose prompt is served. PROMPT_DATE picks another one for testing, never in production. */
+export function servedDate(now = new Date()): string {
+  const chosen = process.env.NODE_ENV === 'production' ? undefined : process.env.PROMPT_DATE;
+  return chosen || gameDate(now);
+}
+
 /** Checks a file and explains every problem at once, so it can be fixed in one go. */
 export function checkFile(file: PromptFile) {
   const problems: string[] = [];
