@@ -8,18 +8,22 @@
 
 ## Changing the art
 
-Run `npm run dev` and open http://localhost:5173/art.html. It shows every piece, moving, at each time of day and fire size. It updates when you save a file.
+Run `npm run dev` and open http://localhost:5173/art.html. It shows the whole scene at any point in the night, and every piece, moving, at any fire size. It updates when you save a file.
 
-| To change                            | Edit                     |
-| ------------------------------------ | ------------------------ |
-| Colors for a time of day             | `palette.ts`             |
-| Where things sit                     | `layout.ts`              |
-| The bear and its poses               | `bear.ts`                |
-| The fire, stones and light           | `fire.ts`                |
-| Falling logs and the log pile        | `logs.ts`                |
-| Trees, tent, mug, hills, ground, sky | The file with that name  |
-| Order things are drawn in            | `render.ts`              |
-| Wooden signs, buttons and text       | `frontend/src/style.css` |
+| To change                          | Edit                     |
+| ---------------------------------- | ------------------------ |
+| Colors of the landscape and fire   | `palette.ts`             |
+| Where things stand                 | `layout.ts`              |
+| The bear and how he acts           | `bear.ts`                |
+| His mug                            | `mug.ts`                 |
+| The fire, its sparks and its smoke | `fire.ts`                |
+| Falling logs and the log pile      | `logs.ts`                |
+| The monsters and the mist          | `monsters.ts`            |
+| Breakfast at sunrise               | `party.ts`               |
+| How far the firelight reaches      | `land.ts`                |
+| Trees, tent, hills, ground, sky    | The file with that name  |
+| Order things are drawn in          | `render.ts`              |
+| Panels, buttons and text           | `frontend/src/style.css` |
 
 ## Adding a piece
 
@@ -29,9 +33,14 @@ Run `npm run dev` and open http://localhost:5173/art.html. It shows every piece,
 
 ## House style
 
-- The scene is 195 by 205 art pixels. Never draw at half a pixel.
-- Characters and props get a dark brown outline. Trees get a dark version of their own color.
-- Light comes from the fire. Edges facing it are warm.
-- Danger is shown by the scene, like a shrinking fire, not by a bar.
-- Pixel lettering is only for scores and buttons. Anything people read or type uses DM Sans.
-- Make original art. Cozy farm games are inspiration, not something to copy from.
+We follow [pixelfx](https://github.com/patch-gg/pixelfx) for how things should look and move. It's a reference, not a dependency. If you adapt one of its recipes, credit it at the top of the file, like `fire.ts` does.
+
+- The scene fills the screen on every device. Everything is placed from the foot of the fire, and an art pixel is always a whole number of screen pixels.
+- Color changes in hard steps, from a ramp. Shadows lean cool and highlights lean warm.
+- Firelight is flat bands of color. No soft glow, light rays or soft shadows. Only smoke and mist are see-through.
+- Characters and props get a one-pixel dark outline, and catch the light on the side facing the fire.
+- The bear is deadpan and the monsters are odd. Neither is cute.
+- Danger is shown by the scene, like a shrinking fire and monsters coming closer.
+- All text is Press Start 2P, in three sizes set at the top of `style.css`: logo, title and body.
+- Landscape is painted once and kept. Anything drawn every frame has to be fast on a cheap phone.
+- Make original art. Other games are inspiration, not something to copy from.

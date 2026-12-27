@@ -2,8 +2,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 import type { PromptFile } from '../../shared/api.ts';
+import { NIGHT_SECONDS } from '../../shared/rules.ts';
 import { memoryDb, type Db } from '../src/db.ts';
-import { ENOUGH_CAMPERS, finishRun, getToday, startRun, submitAnswer } from '../src/game.ts';
+import {
+  beginRun,
+  ENOUGH_CAMPERS,
+  finishRun,
+  getToday,
+  startRun,
+  submitAnswer,
+} from '../src/game.ts';
 import { findAnswer, toKey } from '../src/match.ts';
 import { approvePrompt, checkFile, importPrompt, reopenPrompt } from '../src/prompts.ts';
 import { buildServer } from '../src/server.ts';
@@ -69,9 +77,9 @@ test('a full run', async () => {
     results.map((r) => r.result),
     ['accepted', 'accepted', 'unknown', 'repeat', 'unknown', 'finished'],
   );
-  assert.deepEqual(results[1], { result: 'accepted', name: 'sea urchin', rarity: 'rare' });
-  // Full at 2 seconds with 15 to burn: 13 before the speed-up, then 2 at 1.25x.
-  assert.ok(Math.abs(finish.seconds - (15 + 2 / 1.25)) < 0.01);
+  assert.deepEqual(results[1], { result: 'accepted', name: 'sea urchin', rarity: 'uncommon' });
+  // 30 to start with, plus 1 for the cactus and 3 for the urchin.
+  assert.ok(Math.abs(finish.seconds - 34) < 0.01);
   assert.deepEqual([finish.outlasted, finish.basis], [null, 'none']);
 });
 
@@ -88,6 +96,24 @@ test('only the first run counts, and finishing twice gives the same time', async
   assert.deepEqual(await finishRun(db, first.runId, at(999)), first.finish);
   assert.equal((await play('a', [[0, 'mace']])).counts, false);
   assert.equal((await db.query('select 1 from runs where counts')).length, 1);
+});
+
+test('the clock starts once, even without an answer', async () => {
+  const { runId } = await startRun(db, 'a', at(0));
+  await beginRun(db, runId, at(10));
+  await beginRun(db, runId, at(20));
+  assert.equal((await finishRun(db, runId, at(400))).seconds, 30);
+  assert.equal((await startRun(db, 'a', at(401))).counts, false);
+  await assert.rejects(beginRun(db, '00000000-0000-0000-0000-000000000000'), /does not exist/);
+});
+
+test('lasting the whole night stops the clock at sunrise', async () => {
+  const best = example.answers
+    .filter(({ rarity }) => rarity === 'epic' || rarity === 'legendary')
+    .map(({ name }, i): [number, string] => [i * 9, name]);
+  const { results, finish } = await play('a', [...best, [151, 'cactus']]);
+  assert.equal(finish.seconds, NIGHT_SECONDS);
+  assert.equal(results.at(-1)!.result, 'finished');
 });
 
 test('opening the page twice does not use up your try', async () => {
@@ -144,6 +170,10 @@ test('the API never sends the answers, and rejects bad requests', async () => {
   assert.equal((await send('/api/runs', {})).statusCode, 400);
   assert.equal((await send('/api/runs/nope/answers', { text: 'x' })).statusCode, 400);
   const { runId } = (await send('/api/runs', { deviceId: 'a' })).json();
+  assert.equal(
+    (await app.inject({ method: 'POST', url: `/api/runs/${runId}/start` })).statusCode,
+    204,
+  );
   assert.equal(
     (await send(`/api/runs/${runId}/answers`, { text: 'nail' })).json().rarity,
     'common',

@@ -1,28 +1,42 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import type { Rarity } from '../../shared/api.ts';
-import { burnTime, fireAt, MAX_SECONDS, type Log } from '../../shared/rules.ts';
+import {
+  burnTime,
+  fireAt,
+  MAX_SECONDS,
+  NIGHT_SECONDS,
+  RARITIES,
+  SECONDS_ADDED,
+  START_SECONDS,
+  type Log,
+} from '../../shared/rules.ts';
 
 const every = (gap: number, rarity: Rarity): Log[] =>
   Array.from({ length: 1000 }, (_, i) => ({ at: i * gap, rarity }));
 
-test('an untouched fire lasts ten seconds', () => assert.equal(burnTime([]), 10));
+test('an untouched fire lasts its starting time', () => assert.equal(burnTime([]), START_SECONDS));
 
-test('a log adds its seconds', () => {
-  assert.equal(burnTime([{ at: 5, rarity: 'common' }]), 13);
-  // 5 left + 8 = 13, burning 10 before the first speed-up and 3 at 1.25x after it.
-  assert.equal(burnTime([{ at: 5, rarity: 'rare' }]), 15 + 3 / 1.25);
+test('each level adds its seconds, and harder levels add more', () => {
+  for (const rarity of RARITIES)
+    assert.equal(burnTime([{ at: 20, rarity }]), START_SECONDS + SECONDS_ADDED[rarity]);
+  const seconds = RARITIES.map((rarity) => SECONDS_ADDED[rarity]);
+  assert.deepEqual(
+    seconds,
+    [...seconds].sort((a, b) => a - b),
+  );
 });
 
-test('the fire can only hold so much', () =>
-  assert.equal(fireAt([{ at: 0, rarity: 'rare' }], 0).fuel, MAX_SECONDS));
+test('the fire can only hold so much', () => {
+  const logs = every(0, 'legendary').slice(0, 10);
+  assert.equal(fireAt(logs, 0).fuel, MAX_SECONDS);
+});
 
 test('a log that lands after the fire is out changes nothing', () =>
-  assert.equal(burnTime([{ at: 11, rarity: 'rare' }]), 10));
+  assert.equal(burnTime([{ at: START_SECONDS + 1, rarity: 'legendary' }]), START_SECONDS));
 
-test('every run ends, even a perfect one', () => {
-  const excellent = burnTime(every(3, 'rare'));
-  const bot = burnTime(every(1.5, 'rare'));
-  assert.ok(excellent > 90 && excellent < 200, `excellent lasted ${excellent}`);
-  assert.ok(bot < 360, `bot lasted ${bot}`);
+test('the night ends at sunrise, even for a perfect run', () => {
+  assert.equal(burnTime(every(1.5, 'legendary')), NIGHT_SECONDS);
+  assert.equal(burnTime(every(5, 'rare')), NIGHT_SECONDS);
+  assert.ok(burnTime(every(5, 'uncommon')) < NIGHT_SECONDS);
 });

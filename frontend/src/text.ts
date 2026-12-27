@@ -1,5 +1,7 @@
 import type { FinishResponse, Rarity } from '../../shared/api';
-import type { TimeOfDay } from './art/palette';
+import { NIGHT_SECONDS } from '../../shared/rules';
+
+type TimeOfDay = 'Dawn' | 'Midday' | 'Dusk' | 'Night';
 
 export const formatTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -15,7 +17,13 @@ export function outlastedText({ outlasted, basis }: FinishResponse) {
   return `You outlasted ${outlasted}% of campers${basis === 'all' ? ' so far' : ' today'}`;
 }
 
-const SQUARES: Record<Rarity, string> = { common: '🟫', uncommon: '🟧', rare: '🟨' };
+const SQUARES: Record<Rarity, string> = {
+  common: '🟫',
+  uncommon: '🟧',
+  rare: '🟨',
+  epic: '🟪',
+  legendary: '🟦',
+};
 
 /** Shows how you did without giving away any answers. */
 export function shareText(date: string, result: FinishResponse, rarities: Rarity[]) {
@@ -23,9 +31,9 @@ export function shareText(date: string, result: FinishResponse, rarities: Rarity
   const rows = [];
   while (squares.length) rows.push(squares.splice(0, 10).join(''));
   const percent = result.outlasted === null ? '' : ` and outlasted ${result.outlasted}% of campers`;
-  return [
-    `Last Fire ${date}`,
-    `My bear lasted ${formatTime(result.seconds)}${percent}.`,
-    ...rows,
-  ].join('\n');
+  const lasted =
+    result.seconds >= NIGHT_SECONDS
+      ? 'survived the night 🌅'
+      : `lasted ${formatTime(result.seconds)}`;
+  return [`Last Fire ${date}`, `My bear ${lasted}${percent}.`, ...rows].join('\n');
 }

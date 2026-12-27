@@ -2,7 +2,8 @@
  * The agreement between the game and the backend.
  * Change it together: both sides import these types, so a mismatch fails `npm run typecheck`.
  */
-export type Rarity = 'common' | 'uncommon' | 'rare';
+/** From the answers everyone thinks of to the ones hardly anyone does. */
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
 /** GET /api/today */
 export interface Today {
@@ -11,7 +12,7 @@ export interface Today {
   campers: Campers;
 }
 
-/** Real finishing times, used to put out the campfires on the hills. */
+/** Real finishing times, for showing how many players you've outlasted so far. */
 export interface Campers {
   /** Which players these are. `none` means nobody has finished a run yet. */
   basis: 'today' | 'all' | 'none';
@@ -29,6 +30,8 @@ export interface StartRunResponse {
   counts: boolean;
 }
 
+/** POST /api/runs/:id/start starts the clock, and sends nothing back. */
+
 /** POST /api/runs/:id/answers */
 export interface AnswerRequest {
   text: string;
@@ -40,6 +43,7 @@ export type AnswerResponse =
 
 /** POST /api/runs/:id/finish */
 export interface FinishResponse {
+  /** NIGHT_SECONDS means the bear survived. */
   seconds: number;
   /** Whole percent, or null when there is nobody to compare with. Never made up. */
   outlasted: number | null;

@@ -93,6 +93,15 @@ async function lockRun(tx: Queries, runId: string) {
 const secondsSince = (start: Date | string, now: Date) =>
   Math.max(0, (now.getTime() - new Date(start).getTime()) / 1000);
 
+/** Starts the clock. Asking twice doesn't restart it. */
+export async function beginRun(db: Db, runId: string, now = new Date()): Promise<void> {
+  const [run] = await db.query(
+    'update runs set started_at = coalesce(started_at, $2) where id = $1 returning id',
+    [runId, now.toISOString()],
+  );
+  if (!run) throw new NotFound('That run does not exist.');
+}
+
 export function submitAnswer(
   db: Db,
   runId: string,
