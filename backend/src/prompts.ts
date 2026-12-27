@@ -1,8 +1,7 @@
 import type { PromptFile } from '../../shared/api.ts';
+import { RARITIES } from '../../shared/rules.ts';
 import type { Db } from './db.ts';
 import { toKey } from './match.ts';
-
-const RARITIES = ['common', 'uncommon', 'rare'];
 
 /** Today's date where the game's day changes. */
 export function gameDate(now = new Date()): string {

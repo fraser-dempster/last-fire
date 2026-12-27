@@ -2,7 +2,7 @@ import cors from '@fastify/cors';
 import Fastify from 'fastify';
 import type { AnswerRequest, StartRunRequest } from '../../shared/api.ts';
 import type { Db } from './db.ts';
-import { finishRun, getToday, NotFound, startRun, submitAnswer } from './game.ts';
+import { beginRun, finishRun, getToday, NotFound, startRun, submitAnswer } from './game.ts';
 
 const text = (maxLength: number) => ({ type: 'string', minLength: 1, maxLength });
 const body = (properties: object) => ({
@@ -29,6 +29,14 @@ export function buildServer(db: Db, options: { logger?: boolean } = {}) {
     '/api/runs',
     { schema: { body: body({ deviceId: text(64) }) } },
     (request) => startRun(db, request.body.deviceId),
+  );
+  app.post<{ Params: { id: string } }>(
+    '/api/runs/:id/start',
+    { schema: { params: runParams } },
+    async (request, reply) => {
+      await beginRun(db, request.params.id);
+      return reply.code(204).send();
+    },
   );
   app.post<{ Params: { id: string }; Body: AnswerRequest }>(
     '/api/runs/:id/answers',

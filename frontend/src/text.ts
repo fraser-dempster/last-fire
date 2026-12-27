@@ -15,7 +15,13 @@ export function outlastedText({ outlasted, basis }: FinishResponse) {
   return `You outlasted ${outlasted}% of campers${basis === 'all' ? ' so far' : ' today'}`;
 }
 
-const SQUARES: Record<Rarity, string> = { common: '🟫', uncommon: '🟧', rare: '🟨' };
+const SQUARES: Record<Rarity, string> = {
+  common: '🟫',
+  uncommon: '🟧',
+  rare: '🟨',
+  epic: '🟪',
+  legendary: '🟦',
+};
 
 /** Shows how you did without giving away any answers. */
 export function shareText(date: string, result: FinishResponse, rarities: Rarity[]) {

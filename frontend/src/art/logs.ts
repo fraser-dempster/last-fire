@@ -32,6 +32,8 @@ export const LOGC: Record<Rarity, string[]> = {
   common: ['#8a5a3c', '#5e3a28', '#a9734c', '#f0d2a4'],
   uncommon: ['#c9622c', '#8f3f1c', '#ea8745', '#ffe0b0'],
   rare: ['#eab02e', '#b07a14', '#ffe07a', '#fff6d0'],
+  epic: ['#9a5bd0', '#643490', '#c08cf0', '#f0dcff'],
+  legendary: ['#35b7d8', '#1b7296', '#8cecff', '#efffff'],
 };
 export function drawPile(d: Surface) {
   [

@@ -1,6 +1,6 @@
 # Last Fire
 
-A daily word game for your phone. Everyone gets the same prompt, like "Name things with spikes". Each answer throws a log on the campfire, and rarer answers burn longer. How long can you keep the bear warm?
+A daily word game for your phone. Everyone gets the same prompt, like "Name things with spikes". Each answer throws a log on the campfire, and rarer answers burn longer. Can you keep the bear warm until sunrise?
 
 "Last Fire" is a working title.
 

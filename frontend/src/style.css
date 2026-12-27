@@ -10,6 +10,8 @@
   --common: #a9714a;
   --uncommon: #e8702a;
   --rare: #ffd04a;
+  --epic: #b98af0;
+  --legendary: #62d8f2;
   --pixel: 'Press Start 2P', monospace;
 }
 * {
@@ -140,6 +142,12 @@ canvas {
 .label.answer.rare {
   background: var(--rare);
 }
+.label.answer.epic {
+  background: var(--epic);
+}
+.label.answer.legendary {
+  background: var(--legendary);
+}
 .label.bonus {
   color: #fff;
   font: 14px var(--pixel);
@@ -185,10 +193,17 @@ canvas {
 .logs .rare {
   background-color: var(--rare);
 }
+.logs .epic {
+  background-color: var(--epic);
+}
+.logs .legendary {
+  background-color: var(--legendary);
+}
 .key {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 14px;
+  gap: 4px 14px;
   margin-top: 10px;
   font-size: 14px;
 }
@@ -206,6 +221,12 @@ canvas {
 }
 .key .rare::before {
   background: var(--rare);
+}
+.key .epic::before {
+  background: var(--epic);
+}
+.key .legendary::before {
+  background: var(--legendary);
 }
 .main {
   width: 100%;

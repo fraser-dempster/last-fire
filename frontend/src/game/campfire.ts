@@ -1,5 +1,5 @@
 import type { Rarity } from '../../../shared/api';
-import { fireAt, MAX_SECONDS, SECONDS_ADDED, type Log } from '../../../shared/rules';
+import { burnTime, fireAt, SECONDS_ADDED, START_SECONDS, type Log } from '../../../shared/rules';
 import { FX, FY } from '../art/layout';
 import type { SceneView } from '../art/render';
 
@@ -37,6 +37,8 @@ const SPARKS: Record<Rarity, { count: number; colors: string[] }> = {
   common: { count: 18, colors: ['#ff8a2b', '#ffb13d'] },
   uncommon: { count: 24, colors: ['#ff8a2b', '#ffd257'] },
   rare: { count: 36, colors: ['#ffe07a', '#ffffff'] },
+  epic: { count: 50, colors: ['#c08cf0', '#ffffff'] },
+  legendary: { count: 70, colors: ['#8cecff', '#ffffff'] },
 };
 const spread = (size: number) => (Math.random() - 0.5) * size;
 
@@ -63,11 +65,12 @@ export class Campfire {
   elapsed(now: number) {
     return this.startedAt === null ? 0 : (this.endedAt ?? now) - this.startedAt;
   }
-  isOut(now: number) {
-    return this.started && fireAt(this.logs, this.elapsed(now)).fuel <= 0;
+  /** The fire went out, or the sun came up. */
+  isDone(now: number) {
+    return this.started && this.elapsed(now) >= burnTime(this.logs);
   }
   end(now: number) {
-    this.endedAt ??= Math.min(now, this.startedAt! + fireAt(this.logs, this.elapsed(now)).outAt);
+    this.endedAt ??= Math.min(now, this.startedAt! + burnTime(this.logs));
     this.over = true;
   }
 
@@ -91,7 +94,8 @@ export class Campfire {
       log.speed += 190 * dt;
       log.y += log.speed * dt;
       log.angle += log.spin * dt;
-      if (log.rarity === 'rare') this.spark(log.x + spread(10), log.y - 4, 0, 8, 0.5, '#ffe07a');
+      if (SECONDS_ADDED[log.rarity] >= SECONDS_ADDED.rare)
+        this.spark(log.x + spread(10), log.y - 4, 0, 8, 0.5, SPARKS[log.rarity].colors[0]);
       if (log.y < FY - 2) return true;
       this.land(log);
       return false;
@@ -100,7 +104,11 @@ export class Campfire {
     this.bonuses = this.bonuses.filter((bonus) => bonus.age < 1.1);
 
     const { fuel } = fireAt(this.logs, this.elapsed(now));
-    const target = this.over ? 0 : this.started ? 0.1 + (0.8 * fuel) / MAX_SECONDS : 0.6;
+    const target = this.over
+      ? 0
+      : this.started
+        ? 0.1 + 0.8 * Math.min(1, fuel / START_SECONDS)
+        : 0.6;
     this.size += (target - this.size) * Math.min(1, dt * 3);
     this.flare = Math.max(0, this.flare - dt * 1.6);
     this.bump = Math.max(0, this.bump - dt);

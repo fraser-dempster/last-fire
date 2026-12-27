@@ -110,7 +110,7 @@ export function useGame() {
       const now = clock();
       fire.current.step(dt, now);
       // An answer already on its way can still save you.
-      if (!fire.current.over && !run.current.busy && fire.current.isOut(now)) {
+      if (!fire.current.over && !run.current.busy && fire.current.isDone(now)) {
         fire.current.end(now);
         void finish();
       }

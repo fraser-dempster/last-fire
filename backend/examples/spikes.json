@@ -160,12 +160,12 @@
     },
     {
       "name": "gorse",
-      "rarity": "uncommon"
+      "rarity": "rare"
     },
     {
       "name": "skewer",
       "aliases": ["kebab stick"],
-      "rarity": "uncommon"
+      "rarity": "rare"
     },
     {
       "name": "trident",
@@ -174,12 +174,12 @@
     },
     {
       "name": "golf shoes",
-      "rarity": "uncommon"
+      "rarity": "rare"
     },
     {
       "name": "meat tenderizer",
       "aliases": ["meat tenderiser", "meat mallet"],
-      "rarity": "uncommon"
+      "rarity": "rare"
     },
     {
       "name": "snowflake",
@@ -192,12 +192,12 @@
     {
       "name": "aloe vera",
       "aliases": ["aloe"],
-      "rarity": "uncommon"
+      "rarity": "rare"
     },
     {
       "name": "sea urchin",
       "aliases": ["urchin"],
-      "rarity": "rare"
+      "rarity": "uncommon"
     },
     {
       "name": "mace",
@@ -211,7 +211,7 @@
     {
       "name": "pufferfish",
       "aliases": ["blowfish", "porcupine fish"],
-      "rarity": "rare"
+      "rarity": "uncommon"
     },
     {
       "name": "echidna",
@@ -257,11 +257,11 @@
     {
       "name": "thorny devil",
       "aliases": ["moloch"],
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "rambutan",
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "virus",
@@ -271,15 +271,15 @@
     {
       "name": "heart rate chart",
       "aliases": ["heartbeat monitor", "ecg", "ekg"],
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "caltrop",
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "tenrec",
-      "rarity": "rare"
+      "rarity": "legendary"
     },
     {
       "name": "ankylosaurus",
@@ -287,26 +287,26 @@
     },
     {
       "name": "horned lizard",
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "stickleback",
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "sea mine",
       "aliases": ["naval mine", "mine"],
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "spinning wheel",
       "aliases": ["spindle"],
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "tyre deflator",
       "aliases": ["spike strip", "stinger"],
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "hawthorn",
@@ -315,37 +315,37 @@
     {
       "name": "blackthorn",
       "aliases": ["sloe"],
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "teasel",
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "crown of thorns starfish",
       "aliases": ["crown of thorns"],
-      "rarity": "rare"
+      "rarity": "legendary"
     },
     {
       "name": "cheval de frise",
-      "rarity": "rare"
+      "rarity": "legendary"
     },
     {
       "name": "pigeon spikes",
       "aliases": ["bird spikes", "anti bird spikes"],
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "wartenberg wheel",
-      "rarity": "rare"
+      "rarity": "legendary"
     },
     {
       "name": "horseshoe crab",
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "spiny lobster",
-      "rarity": "rare"
+      "rarity": "epic"
     },
     {
       "name": "burr",

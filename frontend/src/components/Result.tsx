@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FinishResponse, Rarity } from '../../../shared/api';
+import { RARITIES } from '../../../shared/rules';
 import { formatTime, outlastedText, shareText } from '../text';
 
 interface Props {
@@ -37,7 +38,7 @@ export function Result({ date, result, rarities, counts, onAgain }: Props) {
             ))}
           </div>
           <p className="key">
-            {(['common', 'uncommon', 'rare'] as const).map((rarity) => (
+            {RARITIES.filter((rarity) => rarities.includes(rarity)).map((rarity) => (
               <span key={rarity} className={rarity}>
                 {rarities.filter((r) => r === rarity).length} {rarity}
               </span>
