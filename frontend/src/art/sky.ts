@@ -1,18 +1,15 @@
-// The moon and the banded clouds are adapted from Patch's pixelfx (weather/clouds), MIT License,
-// Copyright (c) 2026 Patch, which follows Sprite Fusion's open-source fog
-// (https://www.spritefusion.com/pixel-art-vfx/fog), MIT License, Copyright (c) 2026 Hugo Duprez.
-import { hash, hex, mix, noise, ramp, type Layer } from './draw';
+import { cached, clamp, dither, hash, hex, Layer, mix, noise, ramp } from './draw';
 import type { Land } from './land';
 import { HORIZON } from './layout';
 import { SKY, WHITE } from './palette';
 
-/** Bands of color that get closer together towards the horizon. */
+/** One smooth fade from the top to the horizon, made of dots of a few colors. */
 export function paintSky(land: Land) {
-  const bands = SKY.night.length;
+  const last = SKY.night.length - 1;
   for (let y = land.top; y < HORIZON + 12; y++)
     for (let x = land.left; x < land.right; x++) {
-      const up = HORIZON - 18 - y + (noise(x * 0.045, y * 0.12) - 0.5) * 9;
-      land.set(x, y, SKY, bands - 1 - Math.sqrt(Math.max(0, up) / 220) * bands, true);
+      const up = Math.max(0, HORIZON - 12 - y + (noise(x * 0.03, y * 0.1) - 0.5) * 6);
+      land.set(x, y, SKY, last - Math.sqrt(up / 215) * last + dither(x, y), true);
     }
 }
 
@@ -39,20 +36,15 @@ export function drawStars(d: Layer, land: Land, t: number, dawn: number) {
   }
 }
 
-const MOON = ramp('#a9b4d6', '#ccd5ec', '#edf1fb', '#ffffff');
+const MOON = ramp('#a3b0d4', '#dde4f5', '#ffffff');
+/** A crescent in three flat tones, darkest along its inner edge. */
 export function drawMoon(d: Layer, land: Land, x: number, y: number) {
-  const r = 13;
+  const r = 12;
   for (let j = -r; j <= r; j++)
     for (let i = -r; i <= r; i++) {
-      const far = Math.hypot(i, j) / r;
-      if (far > 1 || !land.isSky(x + i, y + j)) continue;
-      const crater =
-        (i + 4) ** 2 + (j + 3) ** 2 < 12 ||
-        (i - 4) ** 2 + (j - 4) ** 2 < 16 ||
-        (i - 5) ** 2 + (j + 5) ** 2 < 5 ||
-        (i + 5) ** 2 + (j - 6) ** 2 < 4;
-      const step = i * 0.8 - j * 0.6 < -r * 0.62 ? 0 : crater ? 1 : far > 0.84 ? 3 : 2;
-      d.set(x + i, y + j, MOON[step]);
+      const inner = Math.hypot(i + 6, j + 4) - 10.6;
+      if (Math.hypot(i, j) > r + 0.2 || inner < 0 || !land.isSky(x + i, y + j)) continue;
+      d.set(x + i, y + j, MOON[inner < 1.6 ? 0 : inner < 4 ? 1 : 2]);
     }
 }
 
@@ -68,44 +60,87 @@ export function drawSun(d: Layer, land: Land, x: number, y: number) {
 
 const NIGHT_CLOUD = ramp('#141d40', '#1d2a55', '#2b3d6e', '#5b74a4');
 const DAWN_CLOUD = ramp('#a8729e', '#d18c9f', '#f6b69c', '#ffe9c0');
+/** One heap of puffs. Each pixel holds its step in the colors above, plus one. */
+export const cloud = cached((key) => {
+  const c = Number(key);
+  const half = 22 + Math.round(hash(c, 11) * 22);
+  const d = new Layer(half * 2 + 3, 52, half + 1, 38);
+  const count = 4 + Math.floor(half / 12);
+  const peak = 0.3 + hash(c, 16) * 0.4;
+  const puffs = Array.from({ length: count }, (_, i) => {
+    const along = i / (count - 1);
+    const tall = 1 - Math.abs(along - peak) / Math.max(peak, 1 - peak);
+    const r = 4 + tall * half * 0.2 + hash(c, i + 20) * 4;
+    // Kept inside the picture, or its side would be cut off in a straight line.
+    const x = (along * 2 - 1) * (half - r);
+    return { x, y: -r * 0.3 - tall * hash(c, i + 40) * 6 + hash(c, i + 60) * 4, r };
+  });
+  for (let y = -d.oy; y < d.h - d.oy; y++)
+    for (let x = -d.ox; x < d.w - d.ox; x++) {
+      let step = 0;
+      for (const puff of puffs) {
+        // Round on top, and only gently rounded underneath.
+        const down = (y - puff.y) * (y > puff.y ? 1.7 : 1);
+        if (Math.hypot(x - puff.x, down) > puff.r) continue;
+        // Moonlight comes from above, so every puff is bright on top.
+        const up = ((x - puff.x) * 0.3 - down) / puff.r;
+        step = Math.max(step, 1 + clamp(Math.floor(1.1 + up * 1.7 + dither(x, y)), 0, 3));
+      }
+      if (step) d.set(x, y, step);
+    }
+  return d;
+});
+/** Far enough off the screen to hide the widest cloud, so they drift in whole. */
+const OUTSIDE = 50;
 /** The clouds are drawn over the vignette, so they get darker with the fire by themselves. */
 export function drawClouds(
   d: Layer,
   land: Land,
   { t, fire, dawn }: { t: number; fire: number; dawn: number },
 ) {
-  const dim = (0.75 - 0.35 * fire) * (1 - dawn);
+  const dim = (0.7 - 0.4 * fire) * (1 - dawn);
   const colors = NIGHT_CLOUD.map((color, i) =>
     mix(mix(color, DAWN_CLOUD[i], dawn), SKY.night[0], dim),
   );
-  const wide = land.w + 160;
-  for (let c = 0; c < 7; c++) {
-    const w = 34 + hash(c, 11) * 46;
-    const h = 5 + hash(c, 12) * 7;
-    const x = land.left - 80 + ((hash(c, 13) * wide + t * (1 + hash(c, 14) * 2)) % wide);
-    const y = HORIZON - 36 - c * 27 - hash(c, 15) * 12;
-    for (let i = Math.floor(-w / 2); i <= w / 2; i++) {
-      const end = 1 - (i / (w / 2)) ** 2;
-      const top = -h * end * (0.45 + 0.8 * noise(i * 0.17 + c * 30 + t * 0.03, c));
-      const low = 2 * end;
-      for (let j = Math.floor(top); j < low; j++) {
-        if (!land.isSky(x + i, y + j)) continue;
-        const down = (j - top) / (low - top + 0.01);
-        d.set(x + i, y + j, colors[j - top < 1 ? 3 : down < 0.34 ? 2 : down < 0.7 ? 1 : 0]);
+  const wide = land.w + OUTSIDE * 2;
+  for (let c = 0; c < Math.max(5, Math.round(wide / 75)); c++) {
+    const s = cloud(String(c));
+    const start = (c * 0.38 + hash(c, 13) * 0.2) * wide;
+    const x = Math.round(((start + t * (1.2 + hash(c, 14) * 1.6)) % wide) + land.left - OUTSIDE);
+    const y = Math.round(HORIZON - 30 - (c % 5) * 31 - hash(c, 15) * 10);
+    for (let j = 0; j < s.h; j++)
+      for (let i = 0; i < s.w; i++) {
+        const step = s.data[j * s.w + i];
+        const px = x + i - s.ox;
+        const py = y + j - s.oy;
+        if (!step || !land.isSky(px, py)) continue;
+        d.set(px, py, colors[step - 1]);
       }
-    }
   }
 }
 
-export function drawShootingStar(d: Layer, land: Land, t: number) {
-  const age = t % 13;
-  if (age > 0.6) return;
-  const turn = Math.floor(t / 13);
-  const x = -70 + hash(turn, 5) * 80 + age * 130;
-  const y = HORIZON - 120 + hash(turn, 6) * 40 + age * 46;
-  for (let i = 0; i < 16; i++)
-    if (land.isSky(x - i, y - i * 0.35))
-      d.blend(x - i, y - i * 0.35, i < 3 ? WHITE : PALE, 1 - i / 17);
+/** Seconds from one falling star to the next, and how long each one lasts. */
+const STAR_EVERY = 8;
+const STAR_FOR = 0.7;
+/** A thin streak that thins out behind it and burns up at the end. */
+export function drawFallingStar(d: Layer, land: Land, t: number) {
+  const turn = Math.floor(t / STAR_EVERY);
+  const age = (t - turn * STAR_EVERY - hash(turn, 7) * 5) / STAR_FOR;
+  if (age < 0 || age > 1) return;
+  const way = hash(turn, 8) < 0.5 ? -1 : 1;
+  const slope = 0.35 + hash(turn, 9) * 0.35;
+  const gone = (1 - (1 - age) ** 1.6) * 58;
+  const x = Math.round((hash(turn, 5) - 0.5) * 70 - way * 29 + way * gone);
+  const high = Math.max(0, d.oy + HORIZON - 80);
+  const y = HORIZON - 58 - hash(turn, 6) * high + gone * slope;
+  const long = Math.round(15 * Math.min(1, age * 4, (1 - age) * 3));
+  for (let i = 0; i <= long; i++) {
+    const back = i / (long + 1);
+    if (back > 0.55 && i % 2) continue;
+    const tx = x - way * i;
+    const ty = y - i * slope;
+    if (land.isSky(tx, ty)) d.set(tx, ty, i < 2 ? WHITE : back < 0.5 ? PALE : FAINT);
+  }
 }
 
 const BIRD = hex('#4a3a5c');

@@ -1,12 +1,12 @@
-import { ball, cached, clamp, hash, hex, Layer, limb, line, outline, ramp, stamp } from './draw';
-import { idle, stampPose } from './monsters';
-import { drawSteam } from './mug';
+import { ball, cached, hash, hex, Layer, limb, line, outline, ramp, stamp } from './draw';
 import { EDGE } from './palette';
 
 const IRON = ramp('#17161f', '#2a2a36', '#454654', '#74768a');
 const EGG = ramp('#cbb9a6', '#f7eddb', '#ffffff');
 const YOLK = ramp('#d9821f', '#ffbe32', '#fff0a0');
 const BACON = ramp('#7a231f', '#b8423a', '#f0b79a');
+
+const STEAM = hex('#d9d3dc');
 
 /** Breakfast, in a cast-iron pan. */
 const pan = cached(() => {
@@ -38,6 +38,20 @@ const pan = cached(() => {
   outline(d, EDGE);
   return d;
 });
+/** Thin steam. */
+function drawSteam(d: Layer, x: number, y: number, t: number) {
+  for (let i = 0; i < 3; i++) {
+    const turn = t * (0.42 + i * 0.07) + i * 0.37;
+    const age = turn % 1;
+    const start = (hash(i, Math.floor(turn)) - 0.5) * 5;
+    const long = 3 + Math.round(hash(Math.floor(turn), i) * 2);
+    for (let k = 0; k < long; k++) {
+      const up = age * 13 + k;
+      const sway = Math.sin(up * 0.55 + i * 2 + t) * (0.6 + up * 0.09);
+      d.blend(x + start + sway, y - 11 - up, STEAM, 0.6 * (1 - age) * Math.min(1, age * 6));
+    }
+  }
+}
 function drawBreakfast(d: Layer, x: number, y: number, t: number) {
   stamp(d, pan(''), x, y);
   // Fat spits
@@ -50,50 +64,6 @@ function drawBreakfast(d: Layer, x: number, y: number, t: number) {
   }
   drawSteam(d, x - 5, y + 7, t);
   drawSteam(d, x + 4, y + 7, t * 1.1 + 5);
-}
-
-interface Guest {
-  name: string;
-  /** Where he waits among the trees. Sides are as far out as the screen goes. */
-  from: [x: number, y: number];
-  to: [x: number, y: number];
-  /** Seconds after sunrise. */
-  start: number;
-  long: number;
-  /** Which way he faces once he's there. */
-  flip: boolean;
-}
-/** In the order they're drawn, back to front. */
-const GUESTS: Guest[] = [
-  { name: 'spirit', from: [-8, -46], to: [9, -39], start: 0.5, long: 2, flip: false },
-  { name: 'boulder', from: [-130, 44], to: [-54, 45], start: 0.6, long: 3.2, flip: false },
-  { name: 'stooped', from: [130, 64], to: [52, 52], start: 1.5, long: 3.8, flip: true },
-  { name: 'bird', from: [-134, 60], to: [-8, 53], start: 3.4, long: 4, flip: false },
-];
-/** A shuffle, a long stop to see if anybody minds, then the rest of the way. */
-const walk = (k: number) =>
-  k < 0.4 ? k * 1.3 : k < 0.58 ? 0.52 : 0.52 + ((k - 0.58) / 0.42) * 0.48;
-
-function drawGuest(d: Layer, guest: Guest, t: number, age: number, sides: [number, number]) {
-  const { name, from, to, start, long, flip } = guest;
-  const k = clamp((age - start) / long);
-  const along = walk(k);
-  const x0 = clamp(from[0], sides[0] - 24, sides[1] + 24);
-  const x = x0 + (to[0] - x0) * along;
-  const y = from[1] + (to[1] - from[1]) * along;
-  const pose = { ...idle(name, t, true), mug: true };
-  const walking = k > 0 && k < 1 && !(k >= 0.4 && k < 0.58);
-  if (walking) {
-    pose.step = Math.floor(t * 5) % 2 ? 1 : 2;
-    pose.up = pose.step === 1 ? 1 : 0;
-  } else if (k > 0 && k < 1) pose.look = Math.floor(t * 2) % 2 ? 1 : -1;
-  else if (k === 1) {
-    // A polite nod on arrival, then now and again, answered by the next one along.
-    const since = age - start - long - 0.3;
-    const beat = since < 1 ? since : (age - GUESTS.indexOf(guest) * 0.7) % 5.6;
-    if (beat > 0 && beat < 0.8) pose.nod = beat < 0.15 || beat > 0.6 ? 1 : 2;
-  }
-  stampPose(d, name, x, y, pose, k < 1 ? to[0] < x0 : flip, t);
 }
 
 const LEAVES = [
@@ -118,11 +88,8 @@ function drawLeaves(d: Layer, t: number, age: number, width: number) {
   }
 }
 
-/** The things in the forest only wanted breakfast. */
+/** Nothing came out of the dark. Time for breakfast. */
 export function drawParty(d: Layer, { t, age, width }: { t: number; age: number; width: number }) {
-  const sides: [number, number] = [-d.ox, width - d.ox];
-  drawGuest(d, GUESTS[0], t, age, sides);
   if (age > 0.8) drawBreakfast(d, 5, 13, t);
-  for (const guest of GUESTS.slice(1)) drawGuest(d, guest, t, age, sides);
   drawLeaves(d, t, age, width);
 }

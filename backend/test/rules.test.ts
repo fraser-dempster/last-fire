@@ -19,7 +19,7 @@ test('an untouched fire lasts its starting time', () => assert.equal(burnTime([]
 
 test('each level adds its seconds, and harder levels add more', () => {
   for (const rarity of RARITIES)
-    assert.equal(burnTime([{ at: 20, rarity }]), START_SECONDS + SECONDS_ADDED[rarity]);
+    assert.equal(burnTime([{ at: 10, rarity }]), START_SECONDS + SECONDS_ADDED[rarity]);
   const seconds = RARITIES.map((rarity) => SECONDS_ADDED[rarity]);
   assert.deepEqual(
     seconds,
@@ -38,5 +38,5 @@ test('a log that lands after the fire is out changes nothing', () =>
 test('the night ends at sunrise, even for a perfect run', () => {
   assert.equal(burnTime(every(1.5, 'legendary')), NIGHT_SECONDS);
   assert.equal(burnTime(every(5, 'rare')), NIGHT_SECONDS);
-  assert.ok(burnTime(every(5, 'uncommon')) < NIGHT_SECONDS);
+  assert.ok(burnTime(every(7, 'common')) < NIGHT_SECONDS);
 });

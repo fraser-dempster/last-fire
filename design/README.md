@@ -15,10 +15,10 @@ Run `npm run dev` and open http://localhost:5173/art.html. It shows the whole sc
 | Colors of the landscape and fire   | `palette.ts`             |
 | Where things stand                 | `layout.ts`              |
 | The bear and how he acts           | `bear.ts`                |
-| The monsters' mugs                 | `mug.ts`                 |
 | The fire, its sparks and its smoke | `fire.ts`                |
-| Falling logs and the log pile      | `logs.ts`                |
-| The monsters and the mist          | `monsters.ts`            |
+| The log pile                       | `logs.ts`                |
+| The eyes in the dark               | `eyes.ts`                |
+| The mist                           | `mist.ts`                |
 | Breakfast at sunrise               | `party.ts`               |
 | How far the firelight reaches      | `land.ts`                |
 | Trees, tent, hills, ground, sky    | The file with that name  |
@@ -39,8 +39,8 @@ We follow [pixelfx](https://github.com/patch-gg/pixelfx) for how things should l
 - Color changes in hard steps, from a ramp. Shadows lean cool and highlights lean warm.
 - Firelight is flat bands of color. No soft glow, light rays or soft shadows. Only smoke and mist are see-through.
 - Characters and props get a one-pixel dark outline, and catch the light on the side facing the fire.
-- The bear is warm and friendly. The monsters are odd, not cute.
-- Danger is shown by the scene, like a shrinking fire and monsters coming closer.
+- The bear is warm and friendly. Whatever is in the forest, all we ever see of it is eyes.
+- Danger is shown by the scene, like a shrinking fire and more eyes opening in the dark.
 - All text is Press Start 2P, in three sizes set at the top of `style.css`: logo, title and body.
 - Landscape is painted once and kept. Anything drawn every frame has to be fast on a cheap phone.
 - Make original art. Other games are inspiration, not something to copy from.

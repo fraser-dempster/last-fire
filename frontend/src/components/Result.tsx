@@ -33,7 +33,7 @@ export function Result({ date, result, rarities, counts, onAgain }: Props) {
         {survived ? (
           <>
             <h1>You survived the night!</h1>
-            <p>The monsters only wanted breakfast.</p>
+            <p>The sun is up, and breakfast is ready.</p>
           </>
         ) : (
           <>

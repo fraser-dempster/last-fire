@@ -29,3 +29,19 @@ test('the flames are almost gone by the time the fire goes out', () => {
   for (let now = 0; now < START_SECONDS; now += 1 / 24) campfire.step(1 / 24, now);
   expect(campfire.view(START_SECONDS).fire).toBeLessThan(0.05);
 });
+
+test('an answer makes the flames leap without changing their color', () => {
+  const draw = (flare: { rarity: 'rare'; left: number } | null) => {
+    const layer = new Layer(60, 84, 30, 74);
+    drawFire(layer, { t: 1, fire: 0.5, flare });
+    return layer.data;
+  };
+  const colors = new Set(draw(null));
+  const fed = draw({ rarity: 'rare', left: 1 });
+  expect(fed.filter((color) => FIRE.includes(color)).length).toBeGreaterThan(
+    draw(null).filter((color) => FIRE.includes(color)).length,
+  );
+  // Smoke is see-through, so it mixes. Everything solid is a color the fire already had.
+  const count = (color: number) => fed.filter((other) => other === color).length;
+  for (const color of new Set(fed)) if (count(color) > 40) expect(colors.has(color)).toBe(true);
+});

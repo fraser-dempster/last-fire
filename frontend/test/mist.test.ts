@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { Layer } from '../src/art/draw';
-import { drawMist } from '../src/art/monsters';
+import { drawMist } from '../src/art/mist';
 
 const WIDTH = 180;
 const BLACK = 0xff000000;

@@ -1,24 +1,24 @@
 import { drawBear, drawHidingBear, drawSeat, type BearState } from './bear';
 import { clamp, hex, Layer } from './draw';
+import { drawEyes } from './eyes';
 import { drawFire, drawSparks, flicker } from './fire';
 import { paintGround } from './ground';
 import { paintHills } from './hills';
 import { Land } from './land';
 import { BEAR, HORIZON, TENT, type Frame } from './layout';
-import { drawLog, drawPile } from './logs';
-import { drawMist, drawMonsters } from './monsters';
+import { drawPile } from './logs';
+import { drawMist } from './mist';
 import { drawParty } from './party';
 import {
   drawBirds,
   drawClouds,
+  drawFallingStar,
   drawMoon,
-  drawShootingStar,
   drawStars,
   drawSun,
   paintSky,
 } from './sky';
 import { DARK } from './palette';
-import { paintTent } from './tent';
 import { paintTrees } from './trees';
 import type { SceneView } from './view';
 import { drawVignette } from './vignette';
@@ -42,7 +42,6 @@ function getLand(frame: Frame) {
   paintHills(land);
   paintGround(land);
   paintTrees(land);
-  paintTent(land);
   return land;
 }
 
@@ -78,7 +77,7 @@ export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
     (18 + 165 * fire ** 1.15) * (0.8 + 0.2 * flicker(t)) + (flare ? flare.left * 26 : 0);
   land.light(data, frame, { reach, dawn, danger });
   drawStars(d, land, t, dawn);
-  // Everything after this stands out from the dark: the moon, eyes, monsters and the camp.
+  // Everything after this stands out from the dark: the moon, the eyes and the camp.
   drawVignette(d, { fire: fire + (flare ? flare.left * 0.25 : 0), dawn });
   const high = -Math.min(150, frame.y * 0.74);
   // Short screens only have room for the logo up there.
@@ -86,9 +85,9 @@ export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
     drawMoon(d, land, 16, high + (HORIZON + 8 - high) * view.night ** 1.4);
   else if (dawn >= 0.6) drawSun(d, land, -14, HORIZON + 4 - 66 * clamp((dawn - 0.66) / 0.34));
   drawClouds(d, land, { t, fire, dawn });
-  if (dawn < 0.2) drawShootingStar(d, land, t);
+  if (dawn < 0.2) drawFallingStar(d, land, t);
 
-  if (sunrise === null) drawMonsters(d, { t, danger, caught, width: frame.w });
+  if (sunrise === null) drawEyes(d, { t, danger, caught, width: frame.w });
   if (dawn < 0.5) drawFireflies(d, t);
   drawMist(d, { t, danger, width: frame.w });
   const dark = Math.round(clamp(1 - fire * 1.6 - dawn) * 4) / 4;
@@ -103,14 +102,12 @@ export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
     drawBear(d, BEAR.x, BEAR.y - hop, { ...bear, pose: 'cheer' }, { flip });
   } else if (caught !== null) drawFleeingBear(d, bear, caught);
   else {
-    const pose = view.falling.length ? 'look up' : 'watch';
-    drawBear(d, BEAR.x, BEAR.y, { ...bear, pose });
+    drawBear(d, BEAR.x, BEAR.y, { ...bear, pose: 'watch' });
   }
   drawFire(d, { t, fire, flare });
   if (sunrise !== null) {
     drawBirds(d, t, sunrise);
     drawParty(d, { t, age: sunrise, width: frame.w });
   }
-  for (const log of view.falling) drawLog(d, log.x, log.y, log.angle, log.rarity);
   drawSparks(d, view.sparks);
 }

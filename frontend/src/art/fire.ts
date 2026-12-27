@@ -13,7 +13,6 @@ import {
   ramp,
   rect,
   stamp,
-  type Color,
 } from './draw';
 import { DARK, FIRE, INK, SMOKE } from './palette';
 import type { Spark } from './view';
@@ -25,13 +24,13 @@ const held = (t: number) => Math.floor(t * FLAME_FPS) / FLAME_FPS;
 /** How bright the fire is right now, 0 to 1. */
 export const flicker = (t: number) => noise(held(t) * 1.7, 5);
 
-/** What a burning log does to the fire. Colors are hottest first, like FIRE. */
-const FLARES: Record<Rarity, { leap: number; colors: Color[] }> = {
-  common: { leap: 0.16, colors: FIRE },
-  uncommon: { leap: 0.24, colors: FIRE },
-  rare: { leap: 0.34, colors: ramp('#fffbe0', '#ffe96b', '#f5b82a', '#b8720f') },
-  epic: { leap: 0.46, colors: ramp('#fbeaff', '#cf9dff', '#9a5cea', '#6430b4') },
-  legendary: { leap: 0.6, colors: ramp('#f0ffff', '#8cecff', '#35b7d8', '#1b7296') },
+/** How much higher the flames leap for an answer. They stay the color of fire. */
+const LEAPS: Record<Rarity, number> = {
+  common: 0.3,
+  uncommon: 0.38,
+  rare: 0.48,
+  epic: 0.6,
+  legendary: 0.75,
 };
 
 interface Log {
@@ -64,7 +63,7 @@ const PUFFS = 9;
 /** The same flame drawn smaller and hotter inside itself, biggest first. */
 const SIZES = [1, 0.76, 0.52, 0.28];
 
-function drawFlames(d: Layer, t: number, high: number, wide: number, colors: Color[]) {
+function drawFlames(d: Layer, t: number, high: number, wide: number) {
   const tongues = TONGUES.map((tongue, i) => ({
     ...tongue,
     high: high * tongue.high * (0.78 + 0.44 * noise(t * 2.6, i * 9 + 3)),
@@ -95,7 +94,7 @@ function drawFlames(d: Layer, t: number, high: number, wide: number, colors: Col
     for (let up = 0; up < high * 1.25 * size; up++)
       for (let x = -Math.ceil(wide * 1.2 * size); x <= wide * 1.2 * size; x++)
         if (inside(x / size, up / size)) {
-          const color = colors[SIZES.length - 1 - n];
+          const color = FIRE[SIZES.length - 1 - n];
           d.set(x, -5 - up, color);
           if (up) continue;
           // The same flames lap down over the front log, unevenly, and the hotter ones less far.
@@ -115,7 +114,7 @@ function drawFlames(d: Layer, t: number, high: number, wide: number, colors: Col
       -high * (1 + age * 0.35),
       age < 0.3 ? 1 : 0.6,
       age < 0.3 ? 1.6 : 0.8,
-      colors[age < 0.3 ? 2 : 3],
+      FIRE[age < 0.3 ? 2 : 3],
     );
   }
 }
@@ -154,14 +153,7 @@ const WOOD = ramp('#2e1a18', '#4a2b20', '#6e4530', '#8f5a38', '#d9a873');
 const THICK = 3;
 
 /** Wood that glows where the flames touch it, brightest along the top and in the middle. */
-function drawBurningLog(
-  d: Layer,
-  t: number,
-  fire: number,
-  log: Log,
-  colors: Color[],
-  dark: number,
-) {
+function drawBurningLog(d: Layer, t: number, fire: number, log: Log, dark: number) {
   const [x0, y0] = log.near;
   const [x1] = log.far;
   const s = new Layer(52, 30, 26, 18);
@@ -180,7 +172,7 @@ function drawBurningLog(
       const bark = depth < 0.2 ? 3 : depth < 0.65 ? 2 : 1;
       const char = near > 0.6 ? 1 : 0;
       const wood = mix(WOOD[bark - char], DARK, dark);
-      s.set(x, y + v, heat > 0.62 ? colors[2] : heat > 0.36 ? colors[3] : wood);
+      s.set(x, y + v, heat > 0.62 ? FIRE[2] : heat > 0.36 ? FIRE[3] : wood);
     }
   }
   ell(s, x0, y0, 1.4, THICK, mix(WOOD[4], DARK, dark));
@@ -225,8 +217,7 @@ export function drawFire(
   t = held(t);
   fire = clamp(fire);
   const left = clamp(flare?.left ?? 0);
-  const { leap, colors } = FLARES[flare?.rarity ?? 'common'];
-  const burning = left > 0.15 ? colors : FIRE;
+  const leap = LEAPS[flare?.rarity ?? 'common'];
   const dark = 0.45 * (1 - Math.round(clamp(fire * 3) * 3) / 3);
   const dim = { tint: DARK, amount: dark };
   const warm = Math.round(clamp(fire * 1.6) * WARMTHS);
@@ -237,13 +228,13 @@ export function drawFire(
   drawSmoke(d, t, fire, fire > 0.02 ? high : 2);
   ell(d, 0, 0, 16, 5, hex('#2a1a1c'));
   stamp(d, ring('back ' + warm), 0, 0, dim);
-  for (const log of LOGS) drawBurningLog(d, t, fire, log, burning, dark);
+  for (const log of LOGS) drawBurningLog(d, t, fire, log, dark);
   // One fire, with one hot middle, that wraps the wood it burns.
-  if (fire > 0.02) drawFlames(d, t, high, wide, burning);
+  if (fire > 0.02) drawFlames(d, t, high, wide);
   drawEmbers(d, t);
   stamp(d, ring('front ' + warm), 0, 0, dim);
 }
 
 export function drawSparks(d: Layer, sparks: Spark[]) {
-  for (const { x, y, left, colors } of sparks) d.set(x, y, at(colors, 1 - left));
+  for (const { x, y, left } of sparks) d.set(x, y, at(FIRE, 1 - left));
 }
