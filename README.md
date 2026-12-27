@@ -61,7 +61,7 @@ On your own computer, stop `npm run dev` before running these. The local databas
 
 It's Postgres. On your computer it runs inside the backend and saves to `backend/.data`. Delete that folder to start fresh.
 
-For the shared one, set `DATABASE_URL` to any hosted Postgres. See `backend/.env.example` for the other settings. To change the tables, add a new numbered file to `backend/migrations`. It runs the next time the backend starts. Don't edit one that has already been merged.
+For the shared one, copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` to any hosted Postgres. Git ignores that file, so never commit it. While it's set, `npm run dev` uses the shared database too. To use the local one for a moment, run `DATABASE_URL= npm run dev`. To change the tables, add a new numbered file to `backend/migrations`. It runs the next time the backend starts. Don't edit one that has already been merged.
 
 ## Making a change
 
