@@ -1,0 +1,66 @@
+# Last Fire: rules for Claude
+
+A daily word game with a pixel-art campfire. Several people work on it at once, each with their own Claude, so assume someone else is changing the code right now.
+
+Read `README.md` for the layout and commands, and `design/README.md` before touching the art.
+
+## Making a change
+
+**Never commit or push to `main`.** Every change goes through a pull request, even a one-line fix.
+
+1. **Start clean.** Run `git status`. If there are uncommitted changes you didn't make, leave them alone and ask before going further.
+2. **Branch from the latest `main`:** `git fetch`, then `git switch -c short-description origin/main`.
+3. **Check nobody is already on it:** `gh pr list`. If an open pull request overlaps, tell the person you're working with.
+4. **Make one change.** Don't tidy, rename or reformat code that has nothing to do with it. Mention other problems you find instead of fixing them.
+5. **Run the checks.** GitHub runs the same ones:
+   ```sh
+   npm run format
+   npm run typecheck
+   npm test
+   npm run build
+   ```
+6. **Open a pull request** with `git push -u origin HEAD`, then `gh pr create`. Say what changed, why, and how you checked it. For anything visible, say where to look, and add a screenshot if you can.
+7. **Stop there.** Don't merge unless the person you're working with tells you to, and never while the checks are failing.
+
+If `main` has moved on, merge it into your branch. If a conflict is in code you didn't write, keep what both sides meant to do, and ask if you can't tell.
+
+## Ask first
+
+- Changing anything in `shared/`. Both the game and the backend depend on it.
+- Adding or upgrading a dependency.
+- Changing how the game plays: scoring, timing, or what counts as an answer.
+- Running anything against the shared database (whenever `DATABASE_URL` is set).
+- Deleting files or data you didn't create.
+
+## Never
+
+- Force-push, rewrite pushed commits, or delete someone else's branch.
+- Throw away work you didn't make, for example with `git reset --hard`, `git checkout .`, `git clean` or `git stash`.
+- Commit real answers, `.env` files, passwords or keys. Real answers live only in the database and in `backend/answers/`, which git ignores. Don't quote them in pull requests either.
+- Get checks to pass by deleting or skipping a test, loosening types, or editing the CI file. Fix the cause, or say you're stuck.
+- Say something works if you haven't run it. Say what you didn't check.
+
+## Rules of the game that code must keep
+
+- Players can give as many answers as they like. Don't add a cap.
+- The percentage of players outlasted comes from real runs. If there's nobody to compare with, show none. Never estimate it.
+- The backend decides the official time. Never trust a score sent by the game.
+- The API never sends the answer list, or a prompt that isn't today's approved one.
+- It has to work on a phone, with the keyboard open.
+
+## Code
+
+- Keep it small and plain. Look for something that already does the job before adding a file, helper or setting.
+- Rules and numbers for the fire live in `shared/rules.ts`, and API types in `shared/api.ts`. Import them, don't copy them.
+- Node runs the backend's TypeScript directly, so imports there end in `.ts`, and `enum` and other syntax that needs compiling won't work.
+- Pass values to SQL as `$1`, `$2`. Never build a query by joining in user text.
+- To change the tables, add the next numbered file in `backend/migrations`. Never edit one that's been merged. If two open pull requests use the same number, the later one renumbers.
+- New backend behaviour or a bug fix needs a test in `backend/test`. Tests use an in-memory database, so they're safe to run any time.
+- Pixel art is drawn by code in `frontend/src/art`. Don't add image files for it.
+- Comments explain why, not what.
+
+## Things that trip people up
+
+- The local database allows one program at a time. Stop `npm run dev` before `npm run answers`.
+- `npm run dev` may already be running in another window. Don't kill a process you didn't start.
+- If you and another Claude share a computer, work in separate folders: `git worktree add ../last-fire-your-change -b your-change origin/main`, then `npm install` there.
