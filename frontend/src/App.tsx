@@ -81,7 +81,7 @@ export function App() {
           </section>
         ) : game.phase === 'loading' || game.phase === 'home' ? (
           <section>
-            <h1>Monsters are watching</h1>
+            <h1>Eyes in the dark</h1>
             <p>
               Only your fire holds them back. Keep it lit for {formatTime(NIGHT_SECONDS)}, until
               sunrise.

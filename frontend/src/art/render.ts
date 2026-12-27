@@ -7,7 +7,7 @@ import { paintHills } from './hills';
 import { Land } from './land';
 import { BEAR, HORIZON, TENT, type Frame } from './layout';
 import { drawPile } from './logs';
-import { drawMist } from './monsters';
+import { drawMist } from './mist';
 import { drawParty } from './party';
 import {
   drawBirds,

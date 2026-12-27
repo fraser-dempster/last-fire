@@ -4,7 +4,6 @@ import type { Layer } from './draw';
 import { drawFire } from './fire';
 import { PILE } from './layout';
 import { drawPile } from './logs';
-import { MONSTERS, stampMonster } from './monsters';
 
 export interface Piece {
   name: string;
@@ -46,10 +45,4 @@ export const PIECES: Piece[] = [
     area: [60, 44, 30 - PILE.x, 34 - PILE.y],
     draw: (d) => drawPile(d),
   },
-  ...MONSTERS.map((name): Piece => ({
-    name: `${name}, at breakfast`,
-    file: 'monsters.ts',
-    area: [60, 64, 30, 60],
-    draw: (d, { t }) => stampMonster(d, name, 0, 0, t),
-  })),
 ];
