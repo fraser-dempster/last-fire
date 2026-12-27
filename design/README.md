@@ -33,7 +33,7 @@ Run `npm run dev` and open http://localhost:5173/art.html. It shows the whole sc
 
 ## House style
 
-We follow [pixelfx](https://github.com/patch-gg/pixelfx) for how things should look and move. It's a reference, not a dependency. If you adapt one of its recipes, credit it at the top of the file, like `fire.ts` does.
+We follow [pixelfx](https://github.com/patch-gg/pixelfx) for how things should look and move. It's a reference, not a dependency. If you adapt one of its recipes, credit it at the top of the file, like `sky.ts` does.
 
 - The scene fills the screen on every device. Everything is placed from the foot of the fire, and an art pixel is always a whole number of screen pixels.
 - Color changes in hard steps, from a ramp. Shadows lean cool and highlights lean warm.

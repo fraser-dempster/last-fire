@@ -107,5 +107,5 @@ export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
     drawBear(d, BEAR.x, BEAR.y, { ...bear, pose });
   }
   for (const log of view.falling) drawLog(d, log.x, log.y, log.angle, log.rarity);
-  drawSparks(d, view.sparks, t);
+  drawSparks(d, view.sparks);
 }

@@ -4,9 +4,6 @@ import type { Color } from './draw';
 export interface Spark {
   x: number;
   y: number;
-  /** Speed in art pixels a second. Fast ones leave a streak. */
-  vx: number;
-  vy: number;
   /** What's left of its life, from 1 to 0. */
   left: number;
   /** Hottest first. */
