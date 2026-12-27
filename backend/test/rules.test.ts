@@ -38,5 +38,5 @@ test('a log that lands after the fire is out changes nothing', () =>
 test('the night ends at sunrise, even for a perfect run', () => {
   assert.equal(burnTime(every(1.5, 'legendary')), NIGHT_SECONDS);
   assert.equal(burnTime(every(5, 'rare')), NIGHT_SECONDS);
-  assert.ok(burnTime(every(5, 'uncommon')) < NIGHT_SECONDS);
+  assert.ok(burnTime(every(5, 'common')) < NIGHT_SECONDS);
 });

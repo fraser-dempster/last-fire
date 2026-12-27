@@ -116,7 +116,7 @@ test('lasting the whole night stops the clock at sunrise', async () => {
   const best = example.answers
     .filter(({ rarity }) => rarity === 'epic' || rarity === 'legendary')
     .map(({ name }, i): [number, string] => [i * 9, name]);
-  const { results, finish } = await play('a', [...best, [151, 'cactus']]);
+  const { results, finish } = await play('a', [...best, [61, 'cactus']]);
   assert.equal(finish.seconds, NIGHT_SECONDS);
   assert.equal(results.at(-1)!.result, 'finished');
 });

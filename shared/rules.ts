@@ -5,7 +5,7 @@
 import type { Rarity } from './api.ts';
 
 /** Keep the fire going this long and the sun comes up. */
-export const NIGHT_SECONDS = 150;
+export const NIGHT_SECONDS = 60;
 export const START_SECONDS = 30;
 /** The most the fire can hold, so nobody can stockpile early and coast to sunrise. */
 export const MAX_SECONDS = 60;

@@ -51,7 +51,7 @@ const BONUS_FOR = 1.1;
 /** With this much fuel left, in seconds, it starts to get dark and eyes appear. */
 const DANGER_BELOW = 20;
 /** When the sky starts to lighten, in seconds. */
-const DAWN_FROM = 90;
+const DAWN_FROM = 36;
 /** How big the fire is drawn with this much fuel, in seconds. */
 const sizeFor = (fuel: number) => 0.02 + 0.93 * Math.min(1, fuel / START_SECONDS);
 const spread = (size: number) => (Math.random() - 0.5) * size;
