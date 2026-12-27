@@ -6,7 +6,7 @@ Read `README.md` for the layout and commands, and `design/README.md` before touc
 
 ## Making a change
 
-**Never commit or push to `main`.** Every change goes through a pull request, even a one-line fix.
+**Never commit or push to `main`.** Every change goes through a pull request, even a one-line fix. GitHub refuses direct pushes, and only allows a merge once the checks pass. Don't turn that off or look for a way around it.
 
 1. **Start clean.** Run `git status`. If there are uncommitted changes you didn't make, leave them alone and ask before going further.
 2. **Branch from the latest `main`:** `git fetch`, then `git switch -c short-description origin/main`.
@@ -55,7 +55,7 @@ If `main` has moved on, merge it into your branch. If a conflict is in code you 
 - Node runs the backend's TypeScript directly, so imports there end in `.ts`, and `enum` and other syntax that needs compiling won't work.
 - Pass values to SQL as `$1`, `$2`. Never build a query by joining in user text.
 - To change the tables, add the next numbered file in `backend/migrations`. Never edit one that's been merged. If two open pull requests use the same number, the later one renumbers.
-- New backend behaviour or a bug fix needs a test in `backend/test`. Tests use an in-memory database, so they're safe to run any time.
+- New behaviour or a bug fix needs a test, in `backend/test` or `frontend/test`. Keep them small. Backend tests use an in-memory database, so they're safe to run any time.
 - Pixel art is drawn by code in `frontend/src/art`. Don't add image files for it.
 - Comments explain why, not what.
 
