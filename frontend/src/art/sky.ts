@@ -90,8 +90,8 @@ export const cloud = cached((key) => {
     }
   return d;
 });
-/** How far out the trees leave gaps too small for a cloud, on screens wide enough to see them. */
-const OPEN = 84;
+/** Far enough off the screen to hide the widest cloud, so they drift in whole. */
+const OUTSIDE = 50;
 /** The clouds are drawn over the vignette, so they get darker with the fire by themselves. */
 export function drawClouds(
   d: Layer,
@@ -102,20 +102,18 @@ export function drawClouds(
   const colors = NIGHT_CLOUD.map((color, i) =>
     mix(mix(color, DAWN_CLOUD[i], dawn), SKY.night[0], dim),
   );
-  const side = land.right > 130 ? OPEN + 30 : land.right;
-  const wide = side * 2 + 100;
-  for (let c = 0; c < 5; c++) {
+  const wide = land.w + OUTSIDE * 2;
+  for (let c = 0; c < Math.max(5, Math.round(wide / 75)); c++) {
     const s = cloud(String(c));
     const start = (c * 0.38 + hash(c, 13) * 0.2) * wide;
-    const x = Math.round(((start + t * (1.2 + hash(c, 14) * 1.6)) % wide) - wide / 2);
-    const y = Math.round(HORIZON - 30 - c * 31 - hash(c, 15) * 10);
+    const x = Math.round(((start + t * (1.2 + hash(c, 14) * 1.6)) % wide) + land.left - OUTSIDE);
+    const y = Math.round(HORIZON - 30 - (c % 5) * 31 - hash(c, 15) * 10);
     for (let j = 0; j < s.h; j++)
       for (let i = 0; i < s.w; i++) {
         const step = s.data[j * s.w + i];
         const px = x + i - s.ox;
         const py = y + j - s.oy;
         if (!step || !land.isSky(px, py)) continue;
-        if (land.right > 130 && Math.abs(px) > OPEN + dither(px, py) * 30) continue;
         d.set(px, py, colors[step - 1]);
       }
   }
