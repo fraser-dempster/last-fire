@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { FinishResponse, Rarity } from '../../../shared/api';
-import { RARITIES } from '../../../shared/rules';
+import { NIGHT_SECONDS, RARITIES } from '../../../shared/rules';
 import { formatTime, outlastedText, shareText } from '../text';
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
 
 export function Result({ date, result, rarities, counts, onAgain }: Props) {
   const [shared, setShared] = useState('');
+  const survived = result.seconds >= NIGHT_SECONDS;
   async function share() {
     const text = shareText(date, result, rarities);
     try {
@@ -28,7 +29,20 @@ export function Result({ date, result, rarities, counts, onAgain }: Props) {
   }
   return (
     <section className="card result" aria-live="polite">
-      <h1 className="score">{formatTime(result.seconds)}</h1>
+      {survived ? (
+        <>
+          <h1>You survived the night!</h1>
+          <p>The eyes in the dark only wanted breakfast.</p>
+        </>
+      ) : (
+        <>
+          <h1 className="score">{formatTime(result.seconds)}</h1>
+          <p>
+            The fire went out {formatTime(Math.ceil(NIGHT_SECONDS - result.seconds))} before
+            sunrise.
+          </p>
+        </>
+      )}
       <p className="outlasted-text">{outlastedText(result)}</p>
       {rarities.length > 0 && (
         <>

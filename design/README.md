@@ -8,7 +8,7 @@
 
 ## Changing the art
 
-Run `npm run dev` and open http://localhost:5173/art.html. It shows every piece, moving, at each time of day and fire size. It updates when you save a file.
+Run `npm run dev` and open http://localhost:5173/art.html. It shows every piece, moving, at each time of day and fire size, and the whole scene at any point in the night. It updates when you save a file.
 
 | To change                            | Edit                     |
 | ------------------------------------ | ------------------------ |
@@ -18,6 +18,8 @@ Run `npm run dev` and open http://localhost:5173/art.html. It shows every piece,
 | The fire and its stones              | `fire.ts`                |
 | Shadows, firelight and glow          | `light.ts`               |
 | Falling logs and the log pile        | `logs.ts`                |
+| The eyes in the dark                 | `eyes.ts`                |
+| The animals and sunrise party        | `party.ts`               |
 | Trees, tent, mug, hills, ground, sky | The file with that name  |
 | Order things are drawn in            | `render.ts`              |
 | Wooden signs, buttons and text       | `frontend/src/style.css` |

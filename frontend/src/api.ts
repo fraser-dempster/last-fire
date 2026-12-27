@@ -12,7 +12,7 @@ async function call<T>(path: string, body?: object): Promise<T> {
     const problem = await response.json().catch(() => null);
     throw new Error(problem?.error ?? 'The campfire can’t be reached. Check your connection.');
   }
-  return response.json();
+  return response.status === 204 ? (undefined as T) : response.json();
 }
 
 /** A random name for this browser, so only the first try each day counts. */
@@ -34,6 +34,7 @@ const randomId = () =>
 
 export const getToday = () => call<Today>('/api/today');
 export const startRun = () => call<StartRunResponse>('/api/runs', { deviceId: deviceId() });
+export const beginRun = (runId: string) => call<void>(`/api/runs/${runId}/start`, {});
 export const sendAnswer = (runId: string, text: string) =>
   call<AnswerResponse>(`/api/runs/${runId}/answers`, { text });
 export const finishRun = (runId: string) => call<FinishResponse>(`/api/runs/${runId}/finish`, {});

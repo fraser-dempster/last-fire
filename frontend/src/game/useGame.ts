@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FinishResponse, Rarity, Today } from '../../../shared/api';
 import { LOG_GAP } from '../../../shared/rules';
-import { finishRun, getToday, sendAnswer, startRun } from '../api';
+import { beginRun, finishRun, getToday, sendAnswer, startRun } from '../api';
 import { Campfire } from './campfire';
 
 export const clock = () => performance.now() / 1000;
 const wait = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
-export type Phase = 'loading' | 'ready' | 'playing' | 'finishing' | 'over' | 'error';
+export type Phase = 'loading' | 'home' | 'playing' | 'finishing' | 'over' | 'error';
 
 /** Connects one run of the game to the backend. */
 export function useGame() {
@@ -28,12 +28,8 @@ export function useGame() {
       setToday(today);
       setCounts(started.counts);
       setResult(null);
-      setMessage(
-        started.counts
-          ? 'Your first answer starts the clock.'
-          : 'You’ve had today’s try. This one is for fun.',
-      );
-      setPhase('ready');
+      setMessage('');
+      setPhase('home');
     } catch (error) {
       setMessage((error as Error).message);
       setPhase('error');
@@ -50,7 +46,7 @@ export function useGame() {
   /** Sends answers one at a time, leaving the rules' gap between logs. */
   const sendWaiting = useCallback(async () => {
     const current = run.current;
-    if (current.busy) return;
+    if (current.busy || !fire.current.started) return;
     current.busy = true;
     try {
       while (current.waiting.length) {
@@ -78,14 +74,22 @@ export function useGame() {
     }
   }, []);
 
+  const begin = useCallback(async () => {
+    setPhase('playing');
+    try {
+      await beginRun(run.current.id);
+      // Starting after the backend means its clock is never behind ours at sunrise.
+      fire.current.start(clock());
+      void sendWaiting();
+    } catch (error) {
+      setMessage((error as Error).message);
+      setPhase('error');
+    }
+  }, [sendWaiting]);
+
   const submit = useCallback(
     (text: string) => {
-      const now = clock();
-      if (!text.trim() || fire.current.over || !run.current.id) return;
-      if (!fire.current.started) {
-        fire.current.start(now);
-        setPhase('playing');
-      }
+      if (!text.trim() || fire.current.over) return;
       setMessage('');
       run.current.waiting.push(text.trim());
       void sendWaiting();
@@ -119,5 +123,17 @@ export function useGame() {
   );
 
   const rarities: Rarity[] = fire.current.logs.map((log) => log.rarity);
-  return { phase, today, result, message, counts, fire, rarities, submit, step, reload: load };
+  return {
+    phase,
+    today,
+    result,
+    message,
+    counts,
+    fire,
+    rarities,
+    begin,
+    submit,
+    step,
+    reload: load,
+  };
 }

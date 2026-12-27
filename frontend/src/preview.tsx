@@ -8,9 +8,12 @@ import { T, TIMES, type TimeOfDay } from './art/palette';
 import { PIECES, type Piece } from './art/pieces';
 import { pixels, renderGlow, renderScene, type SceneView } from './art/render';
 
+type Ending = 'none' | 'sunrise' | 'caught';
 interface Options {
   time: TimeOfDay;
   fire: number;
+  night: number;
+  ending: Ending;
 }
 
 const scene: Piece & { whole: true } = {
@@ -21,7 +24,7 @@ const scene: Piece & { whole: true } = {
   whole: true,
 };
 
-function Tile({ piece, time, fire }: Options & { piece: Piece }) {
+function Tile({ piece, time, fire, night, ending }: Options & { piece: Piece }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const glow = useRef<HTMLCanvasElement>(null);
   const [x, y, width, height] = piece.area;
@@ -30,15 +33,18 @@ function Tile({ piece, time, fire }: Options & { piece: Piece }) {
     const context = canvas.current!.getContext('2d')!;
     const image = context.createImageData(width, height);
     const data = new Uint32Array(image.data.buffer);
+    const start = performance.now() / 1000;
     const draw = () => {
       const t = performance.now() / 1000;
       data.fill(0);
       if ('whole' in piece) {
         const view: SceneView = {
-          time,
           t,
-          fire,
-          asleep: fire === 0,
+          fire: ending === 'caught' ? 0 : fire,
+          night,
+          dawn: ending === 'sunrise' ? 1 : Math.max(0, night - 0.6) * 1.75,
+          danger: ending === 'caught' ? 1 : ending === 'sunrise' ? 0 : Math.max(0, 1 - fire * 1.5),
+          ending: ending === 'none' ? null : { kind: ending, age: (t - start) % 14 },
           toast: 0,
           falling: [],
           sparks: [],
@@ -51,7 +57,7 @@ function Tile({ piece, time, fire }: Options & { piece: Piece }) {
     draw();
     const timer = setInterval(draw, 1000 / 14);
     return () => clearInterval(timer);
-  }, [piece, time, fire, x, y, width, height]);
+  }, [piece, time, fire, night, ending, x, y, width, height]);
   return (
     <figure>
       <div className="layers" style={{ width: width * zoom }}>
@@ -68,11 +74,13 @@ function Tile({ piece, time, fire }: Options & { piece: Piece }) {
 function Preview() {
   const [time, setTime] = useState<TimeOfDay>('Night');
   const [fire, setFire] = useState(0.7);
+  const [night, setNight] = useState(0);
+  const [ending, setEnding] = useState<Ending>('none');
   return (
     <div className="preview">
       <header>
         <h1>Art</h1>
-        <div role="group" aria-label="Time of day">
+        <div role="group" aria-label="Time of day, for single pieces">
           {TIMES.map((name) => (
             <button key={name} aria-pressed={name === time} onClick={() => setTime(name)}>
               {name}
@@ -90,10 +98,28 @@ function Preview() {
             onChange={(e) => setFire(Number(e.target.value))}
           />
         </label>
+        <label>
+          Night passed
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value={night}
+            onChange={(e) => setNight(Number(e.target.value))}
+          />
+        </label>
+        <div role="group" aria-label="Ending">
+          {(['none', 'sunrise', 'caught'] as const).map((name) => (
+            <button key={name} aria-pressed={name === ending} onClick={() => setEnding(name)}>
+              {name === 'none' ? 'No ending' : name === 'sunrise' ? 'Survived' : 'Fire out'}
+            </button>
+          ))}
+        </div>
       </header>
       <div className="tiles">
         {[scene, ...PIECES].map((piece) => (
-          <Tile key={piece.name} piece={piece} time={time} fire={fire} />
+          <Tile key={piece.name} {...{ piece, time, fire, night, ending }} />
         ))}
       </div>
     </div>

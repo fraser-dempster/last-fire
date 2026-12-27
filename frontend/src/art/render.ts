@@ -4,23 +4,31 @@ import { rect, type Surface } from './draw';
 import { drawFire, fireLogs, flameTongue, stones } from './fire';
 import { drawGround } from './ground';
 import { drawHills } from './hills';
-import { H, W } from './layout';
-import { addLight, drawGlow } from './light';
+import { drawEyes } from './eyes';
+import { BX, BY, H, W } from './layout';
+import { addLight, drawGlow, LOWEST, type Low } from './light';
 import { drawPile, LOGC, logRot } from './logs';
 import { drawMug } from './mug';
-import { T, type TimeOfDay } from './palette';
+import type { TimeOfDay } from './palette';
 import { drawClouds, drawLights, drawSky } from './sky';
-import { drawTent } from './tent';
+import { drawBreakfast, drawGuests, drawMorning } from './party';
+import { drawTent, TENT } from './tent';
 import { drawTrees } from './trees';
 
 /** Everything the picture depends on. */
 export interface SceneView {
-  time: TimeOfDay;
   /** Seconds, for movement. */
   t: number;
   /** 0 (out) to 1 (roaring). */
   fire: number;
-  asleep: boolean;
+  /** How much of the night has passed, 0 to 1. */
+  night: number;
+  /** How light the sky is, from 0 (night) to 1 (morning). */
+  dawn: number;
+  /** How close the fire is to going out, 0 to 1. Brings out the dark and what's in it. */
+  danger: number;
+  /** `age` is how many seconds ago it ended. */
+  ending: { kind: 'sunrise' | 'caught'; age: number } | null;
   /** How toasted the marshmallow is, 0 to 2. */
   toast: number;
   falling: { x: number; y: number; angle: number; rarity: Rarity }[];
@@ -77,34 +85,56 @@ function drawShootingStar(d: Surface, t: number) {
     d.set(30 + age * 95 - i, 12 + age * 30 - i * 0.32, i < 3 ? '#ffffff' : '#7f8dc4');
 }
 
-function drawSnores(d: Surface, t: number) {
-  for (let i = 0; i < 2; i++) {
-    const p = (t * 0.45 + i * 0.5) % 1;
-    if (p > 0.92) continue;
-    const x = Math.round(82 + p * 10 + Math.sin(p * 7) * 2);
-    const y = Math.round(142 - p * 28);
-    const size = 3 + Math.round(p * 2);
-    rect(d, x, y, size, 1, '#ffffff');
-    rect(d, x, y + size - 1, size, 1, '#ffffff');
-    for (let j = 1; j < size - 1; j++) d.set(x + size - 1 - j, y + j, '#ffffff');
+const RUN_FROM = 0.5;
+const RUN_FOR = 1.3;
+/** The bear drops everything and runs for the tent. */
+function drawRunningBear(d: Surface, time: TimeOfDay, t: number, age: number) {
+  const k = Math.min(1, Math.max(0, (age - RUN_FROM) / RUN_FOR));
+  if (k >= 1) return;
+  drawBear(
+    d,
+    time,
+    { empty: true, fl: t * 9, fire: 0 },
+    {
+      dx: Math.round((TENT.x + 9 - (BX + 17)) * k),
+      dy: Math.round((TENT.y - (BY + 37)) * k - (k ? Math.abs(Math.sin(k * 14)) * 5 : 0)),
+      scale: 1 - 0.45 * k,
+      flip: k > 0,
+    },
+  );
+}
+function drawHidingBear(d: Surface, t: number) {
+  if (t % 2.7 < 0.15) return;
+  const x = TENT.x + 6 + (Math.floor(t * 14) % 2);
+  for (const eye of [x, x + 6]) {
+    rect(d, eye, TENT.y - 15, 3, 3, '#ffffff');
+    d.set(eye + 1, TENT.y - 14, '#1d1120');
+    d.set(eye + 1, TENT.y - 13, '#1d1120');
   }
 }
 
-/** Draws the whole scene, back to front. */
-export function renderScene(data: Uint32Array, view: SceneView) {
-  const { time, t, fire } = view;
+/** The sky with everything in it, before the land covers it. */
+const air = new Uint32Array(W * H);
+/** Draws the whole scene at one time of day, back to front. */
+function drawScene(data: Uint32Array, time: 'Night' | 'Dawn', view: SceneView) {
+  const { t, fire, ending } = view;
   const d = pixels(data, W, H);
-  const { sky, land } = getStill(time);
-  data.set(sky);
-  drawLights(d, time, t);
+  const still = getStill(time);
+  const caught = ending?.kind === 'caught' ? ending.age : null;
+  const sunrise = ending?.kind === 'sunrise' ? ending.age : null;
+  data.set(still.sky);
+  drawLights(d, time, t, Math.round(lowAt(view)[time]));
   drawClouds(d, time, t);
   if (time === 'Night') drawShootingStar(d, t);
-  for (let i = 0; i < data.length; i++) if (land[i]) data[i] = land[i];
+  air.set(data);
+  for (let i = 0; i < data.length; i++) if (still.land[i]) data[i] = still.land[i];
   drawTrees(d, time, t, false);
-  drawTent(d, time);
+  drawTent(d, time, caught !== null && caught > 2.5 && t % 1.1 < 0.4 ? Math.floor(t * 14) % 2 : 0);
   drawTrees(d, time, t, true);
-  addLight(data, land, view);
-  if (T[time].night) drawFireflies(d, t);
+  addLight(data, { air, land: still.land }, { time, t, fire, gloom: view.danger });
+  if (time === 'Night') drawFireflies(d, t);
+  if (sunrise === null) drawEyes(d, t, view.danger, caught);
+  if (caught !== null && caught > RUN_FROM + RUN_FOR) drawHidingBear(d, t);
   stones(d, false);
   fireLogs(d, fire);
   for (const log of view.falling) {
@@ -117,21 +147,53 @@ export function renderScene(data: Uint32Array, view: SceneView) {
   for (const spark of view.sparks) d.set(spark.x, spark.y, spark.color);
   drawPile(d);
   drawMug(d, t);
-  drawBear(d, time, {
-    ...(view.asleep
-      ? BEAR_POSES.Asleep
-      : view.falling.some((log) => log.y < 100)
-        ? BEAR_POSES['Looking up']
-        : BEAR_POSES.Watching),
-    br: Math.sin(t * (view.asleep ? 1.3 : 2.1)) > 0,
-    ear: t % 5.3 < 0.18 || (t % 5.3 > 0.34 && t % 5.3 < 0.5),
-    fl: t * 2.2,
-    fire,
-    toast: view.toast,
-  });
-  if (view.asleep) drawSnores(d, t);
+  if (sunrise !== null) {
+    drawGuests(d, t, sunrise);
+    if (sunrise > 4) drawBreakfast(d, t, 116, 170);
+    const hop = Math.round(Math.abs(Math.sin(t * 5)) * 6);
+    drawBear(
+      d,
+      time,
+      { cheer: true, fl: t * 6, fire },
+      { dx: 0, dy: -hop, flip: Math.floor((t * 5) / Math.PI / 2) % 2 > 0 },
+    );
+    drawMorning(d, t, sunrise);
+  } else if (caught !== null) drawRunningBear(d, time, t, caught);
+  else
+    drawBear(d, time, {
+      ...BEAR_POSES[view.falling.some((log) => log.y < 100) ? 'Looking up' : 'Watching'],
+      br: Math.sin(t * (2.1 + view.danger * 6)) > 0,
+      ear: t % 5.3 < 0.18 || (t % 5.3 > 0.34 && t % 5.3 < 0.5),
+      fl: t * 2.2,
+      fire,
+      toast: view.toast,
+    });
+}
+
+/** The moon sets through the night, then the sun rises. */
+const lowAt = ({ night, dawn }: SceneView): Low => ({
+  Night: LOWEST.Night * night ** 1.5,
+  Dawn: LOWEST.Dawn * (1 - dawn),
+});
+
+const other = new Uint32Array(W * H);
+export function renderScene(data: Uint32Array, view: SceneView) {
+  const dawn = Math.round(view.dawn * 256);
+  if (dawn >= 256) return drawScene(data, 'Dawn', view);
+  drawScene(data, 'Night', view);
+  if (!dawn) return;
+  // Fade between two drawings, two color channels at a time.
+  drawScene(other, 'Dawn', view);
+  for (let i = 0; i < data.length; i++) {
+    const a = data[i];
+    const b = other[i];
+    if (a === b) continue;
+    const redBlue = ((a & 0xff00ff) * (256 - dawn) + (b & 0xff00ff) * dawn) >>> 8;
+    const green = ((a & 0xff00) * (256 - dawn) + (b & 0xff00) * dawn) >>> 8;
+    data[i] = (0xff000000 | (redBlue & 0xff00ff) | (green & 0xff00)) >>> 0;
+  }
 }
 
 /** Draws the soft light that goes over the scene. */
 export const renderGlow = (context: CanvasRenderingContext2D, view: SceneView) =>
-  drawGlow(context, view, (data) => pixels(data, W, H));
+  drawGlow(context, { ...view, low: lowAt(view) }, (data) => pixels(data, W, H));

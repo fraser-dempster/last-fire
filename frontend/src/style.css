@@ -49,6 +49,17 @@ button {
 .scene {
   position: relative;
   overflow: hidden;
+  height: var(--full);
+  --full: calc(min(100vw, 420px) * 205 / 195);
+}
+/* With the keyboard open, cut off some sky so the clocks and the answer box both fit. */
+.playing .scene {
+  height: clamp(170px, calc(var(--room, 100dvh) - 190px), var(--full));
+}
+.stage {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
   aspect-ratio: 195 / 205;
 }
 canvas {
@@ -87,14 +98,32 @@ canvas {
   font-size: 13px;
 }
 .sign b {
-  font: 12px var(--pixel);
-}
-.time {
-  left: 18px;
+  display: block;
+  margin-top: 4px;
   font: 16px var(--pixel);
 }
-.outlasted {
+.fuel {
+  left: 18px;
+}
+.sunrise {
   right: 18px;
+  text-align: right;
+}
+.fuel.low {
+  background: #ffc2a1;
+  color: #8c1d18;
+}
+.title {
+  position: absolute;
+  top: 25%;
+  width: 100%;
+  text-align: center;
+  color: #ffd98a;
+  font: clamp(26px, 9vw, 38px) var(--pixel);
+  text-shadow:
+    0 4px #a33a1c,
+    0 8px #2a1420,
+    0 0 28px #ff8a2b99;
 }
 .card {
   margin: 14px;
@@ -125,6 +154,14 @@ canvas {
   margin-top: 8px;
   color: var(--ink-soft);
   font-size: 15px;
+}
+
+.home p {
+  line-height: 1.4;
+}
+.home .note {
+  margin-top: 14px;
+  text-align: center;
 }
 
 /* Words over the scene */
@@ -176,6 +213,8 @@ canvas {
   font: 40px var(--pixel);
 }
 .outlasted-text {
+  text-wrap: balance;
+  margin-top: 10px;
   font-size: 18px;
   font-weight: 700;
 }
@@ -247,6 +286,10 @@ canvas {
   color: #2a1a1f;
   font: 15px var(--pixel);
 }
+.main:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
 .main:active {
   transform: translateY(3px);
   box-shadow: 0 2px #2a1a1f;
@@ -265,6 +308,14 @@ canvas {
 @media (prefers-reduced-motion: no-preference) {
   .bump {
     transform: translateY(2px);
+  }
+  .fuel.low {
+    animation: pulse 0.7s infinite alternate;
+  }
+  @keyframes pulse {
+    to {
+      transform: scale(1.08);
+    }
   }
 }
 @media (min-width: 500px) {

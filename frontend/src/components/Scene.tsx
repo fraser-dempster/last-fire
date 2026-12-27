@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { Campers } from '../../../shared/api';
 import { H, W } from '../art/layout';
-import type { TimeOfDay } from '../art/palette';
 import { renderGlow, renderScene } from '../art/render';
 import type { Campfire, Label } from '../game/campfire';
 import { clock } from '../game/useGame';
@@ -10,16 +8,21 @@ import { formatTime } from '../text';
 const FRAMES_PER_SECOND = 14;
 
 interface Props {
-  time: TimeOfDay;
   fire: RefObject<Campfire>;
-  campers?: Campers;
   step(dt: number): void;
+  /** What to show over the scene. */
+  over: 'title' | 'clocks' | null;
 }
 
-export function Scene({ time, fire, campers, step }: Props) {
+export function Scene({ fire, step, over }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const glow = useRef<HTMLCanvasElement>(null);
-  const [shown, setShown] = useState({ seconds: 0, out: 0, bump: false, labels: [] as Label[] });
+  const [shown, setShown] = useState({
+    fuel: 0,
+    untilSunrise: 0,
+    bump: false,
+    labels: [] as Label[],
+  });
 
   useEffect(() => {
     const context = canvas.current!.getContext('2d')!;
@@ -34,43 +37,53 @@ export function Scene({ time, fire, campers, step }: Props) {
       if (dt < 1 / FRAMES_PER_SECOND) return;
       last = now;
       step(Math.min(dt, 0.1));
-      const seconds = fire.current.elapsed(now);
-      const out = campers?.times.filter((time) => time < seconds).length ?? 0;
-      const view = { ...fire.current.view(now), time };
+      const view = fire.current.view(now);
       renderScene(data, view);
       context.putImageData(image, 0, 0);
       renderGlow(light, view);
-      setShown({ seconds, out, bump: fire.current.bump > 0, labels: fire.current.labels() });
+      setShown({
+        fuel: fire.current.fuel(now),
+        untilSunrise: fire.current.untilSunrise(now),
+        bump: fire.current.bump > 0,
+        labels: fire.current.labels(),
+      });
     });
     return () => cancelAnimationFrame(frame);
-  }, [time, fire, campers, step]);
+  }, [fire, step]);
 
   return (
     <div className="scene">
-      <canvas
-        ref={canvas}
-        width={W}
-        height={H}
-        className={shown.bump ? 'bump' : ''}
-        role="img"
-        aria-label="A bear sitting by a campfire"
-      />
-      <canvas ref={glow} width={W} height={H} className="glow" aria-hidden="true" />
-      <div className="sign time">{formatTime(shown.seconds)}</div>
-      {campers && campers.basis !== 'none' && (
-        <div className="sign outlasted">
-          <b>{shown.out * 5}%</b> outlasted
-        </div>
+      <div className="stage">
+        <canvas
+          ref={canvas}
+          width={W}
+          height={H}
+          className={shown.bump ? 'bump' : ''}
+          role="img"
+          aria-label="A bear sitting by a campfire"
+        />
+        <canvas ref={glow} width={W} height={H} className="glow" aria-hidden="true" />
+        {shown.labels.map((label) => (
+          <div
+            key={`${label.kind}${label.id}`}
+            className={`label ${label.kind} ${label.rarity}`}
+            style={{ left: `${(label.x / W) * 100}%`, top: `${(label.y / H) * 100}%` }}
+          >
+            {label.text}
+          </div>
+        ))}
+      </div>
+      {over === 'title' && <p className="title">Last Fire</p>}
+      {over === 'clocks' && (
+        <>
+          <div className={`sign fuel ${shown.fuel < 10 ? 'low' : ''}`}>
+            Fire out in <b>{formatTime(Math.ceil(shown.fuel))}</b>
+          </div>
+          <div className="sign sunrise">
+            Sunrise in <b>{formatTime(Math.ceil(shown.untilSunrise))}</b>
+          </div>
+        </>
       )}
-      {shown.labels.map((label) => (
-        <div
-          key={`${label.kind}${label.id}`}
-          className={`label ${label.kind} ${label.rarity}`}
-          style={{ left: `${(label.x / W) * 100}%`, top: `${(label.y / H) * 100}%` }}
-        >
-          {label.text}
-        </div>
-      ))}
     </div>
   );
 }

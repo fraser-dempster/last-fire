@@ -2,12 +2,14 @@ import type { Rarity } from '../../../shared/api';
 import { BEAR_POSES, drawBear } from './bear';
 import type { Surface } from './draw';
 import { drawFire, fireLogs, flameTongue, stones } from './fire';
+import { eyes } from './eyes';
 import { drawGround } from './ground';
 import { drawHills } from './hills';
 import { FX, FY, H, W } from './layout';
 import { drawPile, LOGC, logRot } from './logs';
 import { drawMug } from './mug';
 import type { TimeOfDay } from './palette';
+import { ANIMAL_NAMES, drawAnimal, drawBreakfast } from './party';
 import { drawClouds, drawLights, drawSky } from './sky';
 import { drawTent } from './tent';
 import { drawTrees } from './trees';
@@ -60,6 +62,24 @@ export const PIECES: Piece[] = [
     area: [24, 162, 28, 32],
     draw: (d, { t }) => drawMug(d, t),
   },
+  ...ANIMAL_NAMES.map((name): Piece => ({
+    name,
+    file: 'party.ts',
+    area: [0, 0, 20, 22],
+    draw: (d, { t }) => drawAnimal(d, name, 9, 19 - Math.abs(Math.sin(t * 6)) * 4),
+  })),
+  {
+    name: 'Pancakes',
+    file: 'party.ts',
+    area: [0, 0, 28, 36],
+    draw: (d, { t }) => drawBreakfast(d, t, 14, 31),
+  },
+  ...[1, 2, 3].map((size): Piece => ({
+    name: `Eyes, size ${size}`,
+    file: 'eyes.ts',
+    area: [0, 0, 22, 20],
+    draw: (d, { t }) => eyes(d, 10, 9, size, t % 2 < 0.2 ? 0 : 1),
+  })),
   {
     name: 'Tent',
     file: 'tent.ts',

@@ -7,6 +7,8 @@ export interface BearState {
   /** looking up at a falling log */ look?: boolean;
   /** ear twitch */ ear?: boolean;
   asleep?: boolean;
+  /** arms in the air */ cheer?: boolean;
+  /** without the marshmallow */ empty?: boolean;
   /** scarf flutter */ fl?: number;
   /** fire size, for the warm edge light */ fire?: number;
   /** how toasted the marshmallow is, 0 to 2 */ toast?: number;
@@ -62,6 +64,11 @@ export function bear(tm: TimeOfDay, s: BearState) {
   d.set(29 + hx, 14 + hy, DK); // muzzle
   if (z) {
     rect(d, 24 + hx, 10 + hy, 3, 1, DK);
+  } else if (s.cheer) {
+    // Eyes squeezed shut with joy
+    d.set(24 + hx, 10 + hy, DK);
+    rect(d, 25 + hx, 9 + hy, 2, 1, DK);
+    d.set(27 + hx, 10 + hy, DK);
   } else {
     rect(d, 25 + hx, 8 + hy, 2, 3, DK);
     d.set(26 + hx, 8 + hy, '#ffffff');
@@ -99,9 +106,19 @@ export function bear(tm: TimeOfDay, s: BearState) {
       rect(d, 15 + o, 22 - b + i, 4, 1, i === 6 ? '#f6dfae' : R[0]);
       d.set(15 + o, 22 - b + i, R[1]);
     }
-    ell(d, 24.5, 26 - b, 4.6, 2.8, f[0]);
-    rect(d, 22, 28 - b, 6, 1, f[1]);
-    ell(d, 28.5, 25 - b, 2, 2, f[2]);
+    if (s.cheer) {
+      for (const [x, lean] of [
+        [6, -1],
+        [27, 1],
+      ]) {
+        for (let i = 0; i < 9; i++) ell(d, x + lean * i * 0.5, 24 - i * 1.6, 2.4, 2.2, f[0]);
+        ell(d, x + lean * 4.5, 9, 2.6, 2.4, f[2]);
+      }
+    } else {
+      ell(d, 24.5, 26 - b, 4.6, 2.8, f[0]);
+      rect(d, 22, 28 - b, 6, 1, f[1]);
+      ell(d, 28.5, 25 - b, 2, 2, f[2]);
+    }
   }
   // warm edge on the side facing the fire
   const g = s.fire == null ? 1 : s.fire,
@@ -128,7 +145,7 @@ export function bear(tm: TimeOfDay, s: BearState) {
     }),
   );
   O.forEach((q) => d.set(q[0], q[1], DK));
-  if (!z) {
+  if (!z && !s.cheer && !s.empty) {
     for (let i = 0; i < 13; i++)
       d.set(30 + i, 24 - b - Math.round(i * 0.62), i % 4 === 3 ? '#6b4128' : '#9a663c');
     const m = ['#fff8ea', '#f8dfae', '#e0a45f'][s.toast || 0],
@@ -156,10 +173,25 @@ export function bear(tm: TimeOfDay, s: BearState) {
   }
   return d.M;
 }
-export function drawBear(d: Surface, tm: TimeOfDay, s: BearState) {
+/** Moves the bear from its seat. It shrinks towards its feet as it gets further away. */
+export interface BearMove {
+  dx: number;
+  dy: number;
+  scale?: number;
+  flip?: boolean;
+}
+const MIDDLE = 17;
+const FEET = 37;
+export function drawBear(
+  d: Surface,
+  tm: TimeOfDay,
+  s: BearState,
+  { dx, dy, scale = 1, flip }: BearMove = { dx: 0, dy: 0 },
+) {
   bear(tm, s).forEach((c, k) => {
-    const q = k.split(',');
-    d.set(BX + +q[0], BY + +q[1], c);
+    const [x, y] = k.split(',').map(Number);
+    const side = Math.round((x - MIDDLE) * scale) * (flip ? -1 : 1);
+    d.set(BX + MIDDLE + dx + side, BY + FEET + dy + Math.round((y - FEET) * scale), c);
   });
 }
 
@@ -168,4 +200,6 @@ export const BEAR_POSES = {
   Watching: {},
   'Looking up': { look: true },
   Asleep: { asleep: true },
+  Cheering: { cheer: true },
+  Running: { empty: true },
 } satisfies Record<string, BearState>;

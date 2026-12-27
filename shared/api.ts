@@ -12,7 +12,7 @@ export interface Today {
   campers: Campers;
 }
 
-/** Real finishing times, used to put out the campfires on the hills. */
+/** Real finishing times, for showing how many players you've outlasted so far. */
 export interface Campers {
   /** Which players these are. `none` means nobody has finished a run yet. */
   basis: 'today' | 'all' | 'none';

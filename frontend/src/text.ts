@@ -1,4 +1,5 @@
 import type { FinishResponse, Rarity } from '../../shared/api';
+import { NIGHT_SECONDS } from '../../shared/rules';
 import type { TimeOfDay } from './art/palette';
 
 export const formatTime = (seconds: number) =>
@@ -29,9 +30,9 @@ export function shareText(date: string, result: FinishResponse, rarities: Rarity
   const rows = [];
   while (squares.length) rows.push(squares.splice(0, 10).join(''));
   const percent = result.outlasted === null ? '' : ` and outlasted ${result.outlasted}% of campers`;
-  return [
-    `Last Fire ${date}`,
-    `My bear lasted ${formatTime(result.seconds)}${percent}.`,
-    ...rows,
-  ].join('\n');
+  const lasted =
+    result.seconds >= NIGHT_SECONDS
+      ? 'survived the night 🌅'
+      : `lasted ${formatTime(result.seconds)}`;
+  return [`Last Fire ${date}`, `My bear ${lasted}${percent}.`, ...rows].join('\n');
 }

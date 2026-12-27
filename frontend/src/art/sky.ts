@@ -18,7 +18,8 @@ export function drawSky(d: Surface, tm: TimeOfDay) {
       d.set(x, y, s[f > bay(x, y) ? b + 1 : b]);
     }
 }
-export function drawLights(d: Surface, tm: TimeOfDay, t: number) {
+/** `low` is how many pixels the moon or sun has sunk towards the hills. */
+export function drawLights(d: Surface, tm: TimeOfDay, t: number, low = 0) {
   if (tm === 'Night' || tm === 'Dusk')
     STARS.forEach((s, i) => {
       if (tm === 'Dusk' && (i % 3 || s.y > 22)) return;
@@ -39,15 +40,15 @@ export function drawLights(d: Surface, tm: TimeOfDay, t: number) {
     for (let y = -9; y <= 9; y++)
       for (let x = -9; x <= 9; x++)
         if (x * x + y * y <= 84 && (x + 5) ** 2 + (y + 2) ** 2 > 66)
-          d.set(100 + x, 32 + y, (x - y) % 5 === 4 ? '#ded8b8' : '#f6f1d6');
+          d.set(100 + x, 32 + low + y, (x - y) % 5 === 4 ? '#ded8b8' : '#f6f1d6');
   }
   if (tm === 'Midday') {
     disc(d, 100, 32, 9, '#fff6bf');
     disc(d, 100, 32, 6, '#fffbe0');
   }
   if (tm === 'Dawn') {
-    disc(d, 98, 50, 11, '#fee7b0');
-    disc(d, 98, 50, 8, '#fff4d2');
+    disc(d, 98, 50 + low, 11, '#fee7b0');
+    disc(d, 98, 50 + low, 8, '#fff4d2');
   }
   if (tm === 'Dusk') {
     disc(d, 98, 51, 12, '#ffc873');

@@ -54,7 +54,7 @@ function tent(tm: TimeOfDay) {
   return s;
 }
 
-export function drawTent(d: Surface, tm: TimeOfDay) {
+export function drawTent(d: Surface, tm: TimeOfDay, shake = 0) {
   // Ropes and pegs
   for (const [from, to] of [
     [BACK_TOP, [-34, -4]],
@@ -66,5 +66,5 @@ export function drawTent(d: Surface, tm: TimeOfDay) {
     }
     rect(d, TENT.x + to[0], TENT.y + to[1] - 1, 1, 3, '#5b3a28');
   }
-  stamp(d, tent(tm), TENT.x, TENT.y, '#3b1d1a');
+  stamp(d, tent(tm), TENT.x + shake, TENT.y, '#3b1d1a');
 }

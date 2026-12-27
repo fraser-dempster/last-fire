@@ -18,7 +18,7 @@ npm run dev
 - **The game:** http://localhost:5173
 - **The art page:** http://localhost:5173/art.html
 
-An example prompt loads by itself. Add `?time=Dawn`, `Midday`, `Dusk` or `Night` to the game's address to see each time of day.
+An example prompt loads by itself. The art page has controls for the fire, the time of night and both endings, so you don't have to play a whole night to see them.
 
 ## Where things live
 

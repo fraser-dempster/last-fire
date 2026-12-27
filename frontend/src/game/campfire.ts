@@ -1,5 +1,12 @@
 import type { Rarity } from '../../../shared/api';
-import { burnTime, fireAt, SECONDS_ADDED, START_SECONDS, type Log } from '../../../shared/rules';
+import {
+  burnTime,
+  fireAt,
+  NIGHT_SECONDS,
+  SECONDS_ADDED,
+  START_SECONDS,
+  type Log,
+} from '../../../shared/rules';
 import { FX, FY } from '../art/layout';
 import type { SceneView } from '../art/render';
 
@@ -40,6 +47,10 @@ const SPARKS: Record<Rarity, { count: number; colors: string[] }> = {
   epic: { count: 50, colors: ['#c08cf0', '#ffffff'] },
   legendary: { count: 70, colors: ['#8cecff', '#ffffff'] },
 };
+/** With this much fuel left, in seconds, it starts to get dark and eyes appear. */
+const DANGER_BELOW = 20;
+/** When the sky starts to lighten, in seconds. */
+const DAWN_FROM = 90;
 const spread = (size: number) => (Math.random() - 0.5) * size;
 
 /** The moving parts of one run. Knows nothing about React or the network. */
@@ -52,7 +63,9 @@ export class Campfire {
   private startedAt: number | null = null;
   private endedAt: number | null = null;
   private sparks: Spark[] = [];
-  private size = 0.6;
+  private size = 1;
+  private danger = 0;
+  private dawn = 0;
   private flare = 0;
   private nextId = 1;
 
@@ -65,6 +78,16 @@ export class Campfire {
   elapsed(now: number) {
     return this.startedAt === null ? 0 : (this.endedAt ?? now) - this.startedAt;
   }
+  get survived() {
+    return burnTime(this.logs) >= NIGHT_SECONDS;
+  }
+  /** Seconds left until the fire goes out. */
+  fuel(now: number) {
+    return this.started ? fireAt(this.logs, this.elapsed(now)).fuel : START_SECONDS;
+  }
+  untilSunrise(now: number) {
+    return Math.max(0, NIGHT_SECONDS - this.elapsed(now));
+  }
   /** The fire went out, or the sun came up. */
   isDone(now: number) {
     return this.started && this.elapsed(now) >= burnTime(this.logs);
@@ -76,7 +99,9 @@ export class Campfire {
 
   /** The seconds count straight away. The log falling is just for show. */
   addLog(name: string, rarity: Rarity, now: number) {
-    this.logs.push({ at: this.elapsed(now), rarity });
+    // The backend took this answer, so it landed in time even if the reply was slow.
+    const at = Math.min(this.elapsed(now), burnTime(this.logs) - 0.001);
+    this.logs.push({ at, rarity });
     this.falling.push({
       id: this.nextId++,
       name,
@@ -103,13 +128,21 @@ export class Campfire {
     for (const bonus of this.bonuses) bonus.age += dt;
     this.bonuses = this.bonuses.filter((bonus) => bonus.age < 1.1);
 
-    const { fuel } = fireAt(this.logs, this.elapsed(now));
-    const target = this.over
-      ? 0
-      : this.started
-        ? 0.1 + 0.8 * Math.min(1, fuel / START_SECONDS)
-        : 0.6;
-    this.size += (target - this.size) * Math.min(1, dt * 3);
+    const fuel = this.fuel(now);
+    const lost = this.over && !this.survived;
+    let size = 1; // Roaring on the home page
+    if (lost) size = 0;
+    else if (this.over) size = 0.55;
+    else if (this.started) size = 0.1 + 0.85 * Math.min(1, fuel / START_SECONDS);
+    let danger = this.started ? Math.max(0, 1 - fuel / DANGER_BELOW) : 0;
+    if (this.over) danger = lost ? 1 : 0;
+    // The sun itself waits until the night is won.
+    const late = Math.max(0, this.elapsed(now) - DAWN_FROM) / (NIGHT_SECONDS - DAWN_FROM);
+    const dawn = this.over && this.survived ? 1 : 0.7 * late ** 1.5;
+    this.size += (size - this.size) * Math.min(1, dt * 3);
+    this.danger += (danger - this.danger) * Math.min(1, dt * 3);
+    this.dawn += (dawn - this.dawn) * Math.min(1, dt * 1.5);
+    if (dawn - this.dawn < 0.002) this.dawn = dawn;
     this.flare = Math.max(0, this.flare - dt * 1.6);
     this.bump = Math.max(0, this.bump - dt);
 
@@ -133,12 +166,18 @@ export class Campfire {
     });
   }
 
-  view(now: number): Omit<SceneView, 'time'> {
+  view(now: number): SceneView {
     return {
       t: now,
       fire: Math.min(1, this.size + this.flare * 0.28),
-      asleep: this.over && this.size < 0.08,
-      toast: Math.min(2, Math.floor(this.elapsed(now) / 20)),
+      night: Math.min(1, this.elapsed(now) / NIGHT_SECONDS),
+      dawn: this.dawn,
+      danger: this.danger < 0.01 ? 0 : this.danger,
+      ending:
+        this.endedAt === null
+          ? null
+          : { kind: this.survived ? 'sunrise' : 'caught', age: now - this.endedAt },
+      toast: Math.min(2, Math.floor(this.elapsed(now) / 50)),
       falling: this.falling,
       // Sparks blink before they go out.
       sparks: this.sparks.filter((s) => s.life / s.full > 0.25 || Math.floor(now * 12) % 2),

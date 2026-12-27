@@ -59,28 +59,37 @@ const RINGS = 6;
 const stepped = (value: number, x: number, y: number) =>
   Math.floor(clamp(value) * RINGS + bay(x, y)) / RINGS;
 
-/** Lights the ground and everything drawn so far. `land` tells bare ground from things on it. */
+/**
+ * Lights the ground and everything drawn so far. `air` and `land` are what's there
+ * with nothing in front.
+ * `gloom`, from 0 to 1, darkens whatever the fire can't reach.
+ */
 export function addLight(
   data: Uint32Array,
-  land: Uint32Array,
-  { time, t, fire }: { time: TimeOfDay; t: number; fire: number },
+  { air, land }: { air: Uint32Array; land: Uint32Array },
+  { time, t, fire, gloom }: { time: TimeOfDay; t: number; fire: number; gloom: number },
 ) {
   const { contact, cast } = getShade();
   const { glow, night } = T[time];
   const flicker = 1 + 0.035 * Math.sin(t * 9) + 0.03 * Math.sin(t * 5.3);
   const reach = (30 + fire * 90) * flicker;
   const strongest = 1 - (1 - glow) ** 4;
-  for (let y = HZ; y < H; y++)
+  for (let y = gloom ? 0 : HZ; y < H; y++)
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       const color = data[i];
       const ground = color === land[i];
-      const near = fire > 0.04 ? 1 - Math.hypot(x - FX, (y - FY - 2) * 1.35) / reach : 0;
+      const near = fire > 0.04 && y >= HZ ? 1 - Math.hypot(x - FX, (y - FY - 2) * 1.35) / reach : 0;
       const shadow = ground ? cast[i] : 0;
       const light = near > 0 ? strongest * stepped(near * (1 - shadow * 0.85), x, y) : 0;
       let dark = ground ? stepped(contact[i], x, y) * (0.28 + night * 0.14) : 0;
       if (shadow && near > 0)
         dark = Math.max(dark, stepped(shadow, x, y) * night * Math.min(1, near * 1.6) * 0.75);
+      if (gloom) {
+        const open = color === air[i] ? 0.25 : 0.72;
+        const gone = gloom * night * open * (1 - Math.max(0, near));
+        dark = 1 - (1 - dark) * (1 - stepped(gone, x, y));
+      }
       if (!light && !dark) continue;
       const mix = (shift: number, target: number) => {
         const from = ((color >> shift) & 255) * (1 - dark);
@@ -121,15 +130,16 @@ function fireHaze(seed: number) {
 }
 
 /** Where the moon or sun is, the color of its light and how strong it is. */
-const SKY_LIGHT: Record<TimeOfDay, { x: number; y: number; color: number[]; strength: number }> = {
+const SKY_LIGHT: Record<
+  'Night' | 'Dawn',
+  { x: number; y: number; color: number[]; strength: number }
+> = {
   Dawn: { x: 98, y: 50, color: [255, 214, 140], strength: 0.75 },
-  Midday: { x: 100, y: 32, color: [255, 246, 200], strength: 0.4 },
-  Dusk: { x: 98, y: 51, color: [255, 150, 90], strength: 0.55 },
   Night: { x: 100, y: 32, color: [140, 172, 255], strength: 0.26 },
 };
 
 /** Light from the sky, streaming between the trees. */
-function skyRays(time: TimeOfDay, trees: Uint32Array) {
+function skyRays(time: 'Night' | 'Dawn', trees: Uint32Array) {
   const { x: sunX, y: sunY, color, strength } = SKY_LIGHT[time];
   const STEPS = 40;
   return texture((x, y) => {
@@ -145,9 +155,20 @@ function skyRays(time: TimeOfDay, trees: Uint32Array) {
     const angle = Math.atan2(y - sunY, x - sunX);
     const shafts = 0.6 + 0.4 * vn(angle * 7 + 20, 3);
     const beam = clamp(1 - distance / 170) ** 1.5 * (open / STEPS) ** 3 * shafts * 0.6;
-    return strength * (beam + clamp(1 - distance / 34) ** 2 * 0.8);
+    return strength * beam;
   }, color);
 }
+function halo(time: 'Night' | 'Dawn') {
+  const { x: sunX, y: sunY, color, strength } = SKY_LIGHT[time];
+  return texture(
+    (x, y) => strength * clamp(1 - Math.hypot(x - sunX, y - sunY) / 34) ** 2 * 0.8,
+    color,
+  );
+}
+
+/** How many pixels the moon and sun are below their highest point, and how far they can go. */
+export type Low = Record<'Night' | 'Dawn', number>;
+export const LOWEST: Low = { Night: 36, Dawn: 26 };
 
 const textures = new Map<string, HTMLCanvasElement>();
 function getTexture(name: string, make: () => HTMLCanvasElement) {
@@ -162,27 +183,35 @@ function getTexture(name: string, make: () => HTMLCanvasElement) {
  */
 export function drawGlow(
   context: CanvasRenderingContext2D,
-  { time, t, fire }: { time: TimeOfDay; t: number; fire: number },
+  { t, fire, dawn, low }: { t: number; fire: number; dawn: number; low: Low },
   pixels: (data: Uint32Array) => Parameters<typeof drawTrees>[0],
 ) {
   context.clearRect(0, 0, W, H);
   context.globalCompositeOperation = 'lighter';
-  const draw = (image: HTMLCanvasElement, alpha: number) => {
+  const draw = (image: HTMLCanvasElement, alpha: number, y = 0) => {
+    if (alpha <= 0) return;
     context.globalAlpha = clamp(alpha);
-    context.drawImage(image, 0, 0);
+    context.drawImage(image, 0, y);
   };
-  draw(
-    getTexture(time, () => {
+  for (const time of ['Night', 'Dawn'] as const) {
+    const rays = getTexture(`${time} rays`, () => {
       const trees = new Uint32Array(W * H);
       drawTrees(pixels(trees), time, 0, false);
       drawTrees(pixels(trees), time, 0, true);
       return skyRays(time, trees);
-    }),
-    1,
-  );
+    });
+    const high = 1 - low[time] / LOWEST[time];
+    const amount = time === 'Dawn' ? dawn : 1 - dawn;
+    draw(rays, amount * high);
+    draw(
+      getTexture(`${time} halo`, () => halo(time)),
+      amount * (0.3 + 0.7 * high),
+      low[time],
+    );
+  }
   // Two patterns of shafts, fading in and out of each other, look like drifting smoke.
   const drift = 0.5 + 0.5 * Math.sin(t * 0.9);
-  const strength = fire * (0.25 + T[time].night * 0.75) * (1 + 0.08 * Math.sin(t * 9));
+  const strength = fire * (1 - dawn * 0.75) * (1 + 0.08 * Math.sin(t * 9));
   draw(
     getTexture('haze1', () => fireHaze(3)),
     strength * drift,
