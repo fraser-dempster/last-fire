@@ -17,7 +17,7 @@ interface Spark {
   life: number;
   full: number;
 }
-/** Words drawn over the scene, positioned in art pixels from the foot of the fire. */
+/** Words drawn over the scene. Answers go at the top, and the seconds at (x, y) from the fire. */
 export interface Label {
   id: number;
   kind: 'answer' | 'bonus';
@@ -36,9 +36,9 @@ const SPARKS: Record<Rarity, number> = {
   legendary: 30,
 };
 /** How far an answer shakes the picture, in art pixels. */
-const JOLT: Record<Rarity, number> = { common: 1, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
-/** How high up answers show, in art pixels from the foot of the fire. */
-const POPUP_AT = -78;
+const JOLT: Record<Rarity, number> = { common: 2, uncommon: 2, rare: 3, epic: 4, legendary: 4 };
+/** Higher than any screen, so an answer stops at the top, just under the clocks. */
+const TOP = -1000;
 const FLARE_FOR = 0.6;
 /** How long an answer stays on screen, in seconds. */
 const POPUP_FOR = 2.5;
@@ -48,8 +48,8 @@ const BONUS_FOR = 1.1;
 const DANGER_BELOW = 20;
 /** When the sky starts to lighten, in seconds. */
 const DAWN_FROM = 90;
-/** How hard sparks fall back down, in art pixels. */
-const GRAVITY = 210;
+/** How big the fire is drawn with this much fuel, in seconds. */
+const sizeFor = (fuel: number) => 0.02 + 0.93 * Math.min(1, fuel / START_SECONDS);
 const spread = (size: number) => (Math.random() - 0.5) * size;
 
 /** The moving parts of one run. Knows nothing about React or the network. */
@@ -97,13 +97,16 @@ export class Campfire {
     this.over = true;
   }
 
-  /** Everything happens at once: the seconds, the popup, and the fire pushing back the dark. */
+  /** Everything happens at once: the seconds, the popup, the shake and the bigger fire. */
   addLog(name: string, rarity: Rarity, now: number) {
     // The backend took this answer, so it landed in time even if the reply was slow.
     const at = Math.min(this.elapsed(now), burnTime(this.logs) - 0.001);
     this.logs.push({ at, rarity });
     this.popup = { id: this.nextId++, name, rarity, age: 0 };
     this.flare = { rarity, left: 1 };
+    // It jumps to its new size. Only burning down is slow.
+    this.size = Math.max(this.size, sizeFor(this.fuel(now)));
+    this.shake = JOLT[rarity];
     for (let i = 0; i < SPARKS[rarity]; i++) {
       const angle = -Math.PI / 2 + spread(2.2);
       const speed = 60 + Math.random() * 130;
@@ -127,30 +130,28 @@ export class Campfire {
     let size = 1; // Roaring on the home page
     if (lost) size = 0;
     else if (this.over) size = 0.55;
-    else if (this.started) size = 0.02 + 0.93 * Math.min(1, fuel / START_SECONDS);
+    else if (this.started) size = sizeFor(fuel);
     let danger = this.started ? Math.max(0, 1 - fuel / DANGER_BELOW) : 0;
     if (this.over) danger = lost ? 1 : 0;
     // The sun itself waits until the night is won.
     const late = Math.max(0, this.elapsed(now) - DAWN_FROM) / (NIGHT_SECONDS - DAWN_FROM);
     const dawn = this.over && this.survived ? 1 : 0.7 * late ** 1.5;
     this.size += (size - this.size) * Math.min(1, dt * 3);
-    this.danger += (danger - this.danger) * Math.min(1, dt * 3);
+    // The dark is thrown back much faster than it creeps in.
+    this.danger += (danger - this.danger) * Math.min(1, dt * (danger < this.danger ? 9 : 3));
     this.dawn += (dawn - this.dawn) * Math.min(1, dt * 1.5);
     if (dawn - this.dawn < 0.002) this.dawn = dawn;
     if (this.flare && (this.flare.left -= dt / FLARE_FOR) <= 0) this.flare = null;
-    this.shake = this.flare
-      ? Math.round(
-          JOLT[this.flare.rarity] * Math.max(0, this.flare.left * 2 - 1) * Math.sin(now * 70),
-        )
-      : 0;
+    // From side to side every frame, less and less.
+    const jolt = this.flare ? JOLT[this.flare.rarity] * (this.flare.left * 2 - 1) : 0;
+    this.shake = jolt > 0 ? Math.ceil(jolt) * (this.shake > 0 ? -1 : 1) : 0;
     this.sparks = this.sparks.filter((spark) => {
       spark.life -= dt;
-      spark.vy += GRAVITY * dt;
+      // They slow down and burn out in the air, so nothing falls back on the fire.
       spark.vx -= spark.vx * 1.6 * dt;
+      spark.vy -= spark.vy * 1.6 * dt;
       spark.x += spark.vx * dt;
       spark.y += spark.vy * dt;
-      // Sparks that fall back down bounce once or twice on the ground.
-      if (spark.y > 6 && spark.vy > 0) spark.vy *= -0.45;
       return spark.life > 0;
     });
   }
@@ -179,7 +180,7 @@ export class Campfire {
   labels(): Label[] {
     if (!this.popup) return [];
     const { id, name, rarity, age } = this.popup;
-    const answer: Label = { id, kind: 'answer', text: name, rarity, x: 0, y: POPUP_AT };
+    const answer: Label = { id, kind: 'answer', text: name, rarity, x: 0, y: TOP };
     if (age >= BONUS_FOR) return [answer];
     const text = `+${SECONDS_ADDED[rarity]}s`;
     return [answer, { id, kind: 'bonus', text, rarity, x: 30, y: -44 - age * 22 }];

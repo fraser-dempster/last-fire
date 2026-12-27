@@ -26,11 +26,11 @@ export const flicker = (t: number) => noise(held(t) * 1.7, 5);
 
 /** How much higher the flames leap for an answer. They stay the color of fire. */
 const LEAPS: Record<Rarity, number> = {
-  common: 0.16,
-  uncommon: 0.24,
-  rare: 0.34,
-  epic: 0.46,
-  legendary: 0.6,
+  common: 0.3,
+  uncommon: 0.38,
+  rare: 0.48,
+  epic: 0.6,
+  legendary: 0.75,
 };
 
 interface Log {
