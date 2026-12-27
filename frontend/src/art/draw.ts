@@ -27,6 +27,10 @@ export const hash = (x: number, y = 0) => {
 };
 const smooth = (x: number) => x * x * (3 - 2 * x);
 /** Smooth noise from 0 to 1. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+/** Add this before rounding down to a step, and two colors meet in a neat pattern of dots. */
+export const dither = (x: number, y: number) =>
+  (BAYER[(Math.round(y) & 3) * 4 + (Math.round(x) & 3)] + 0.5) / 16;
 export const noise = (x: number, y = 0) => {
   const a = Math.floor(x);
   const b = Math.floor(y);

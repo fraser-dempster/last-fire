@@ -12,8 +12,8 @@ import { drawParty } from './party';
 import {
   drawBirds,
   drawClouds,
+  drawFallingStar,
   drawMoon,
-  drawShootingStar,
   drawStars,
   drawSun,
   paintSky,
@@ -87,7 +87,7 @@ export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
     drawMoon(d, land, 16, high + (HORIZON + 8 - high) * view.night ** 1.4);
   else if (dawn >= 0.6) drawSun(d, land, -14, HORIZON + 4 - 66 * clamp((dawn - 0.66) / 0.34));
   drawClouds(d, land, { t, fire, dawn });
-  if (dawn < 0.2) drawShootingStar(d, land, t);
+  if (dawn < 0.2) drawFallingStar(d, land, t);
 
   if (sunrise === null) drawEyes(d, { t, danger, caught, width: frame.w });
   if (dawn < 0.5) drawFireflies(d, t);
