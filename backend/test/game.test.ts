@@ -78,8 +78,8 @@ test('a full run', async () => {
     ['accepted', 'accepted', 'unknown', 'repeat', 'unknown', 'finished'],
   );
   assert.deepEqual(results[1], { result: 'accepted', name: 'sea urchin', rarity: 'uncommon' });
-  // 30 to start with, plus 1 for the cactus and 3 for the urchin.
-  assert.ok(Math.abs(finish.seconds - 34) < 0.01);
+  // 20 to start with, plus 4 for the cactus and 5 for the urchin.
+  assert.ok(Math.abs(finish.seconds - 29) < 0.01);
   assert.deepEqual([finish.outlasted, finish.basis], [null, 'none']);
 });
 
@@ -107,7 +107,7 @@ test('the clock starts once, even without an answer', async () => {
   const { runId } = await startRun(db, 'a', at(0));
   await beginRun(db, runId, at(10));
   await beginRun(db, runId, at(20));
-  assert.equal((await finishRun(db, runId, at(400))).seconds, 30);
+  assert.equal((await finishRun(db, runId, at(400))).seconds, 20);
   assert.equal((await startRun(db, 'a', at(401))).counts, false);
   await assert.rejects(beginRun(db, '00000000-0000-0000-0000-000000000000'), /does not exist/);
 });
@@ -116,9 +116,20 @@ test('lasting the whole night stops the clock at sunrise', async () => {
   const best = example.answers
     .filter(({ rarity }) => rarity === 'epic' || rarity === 'legendary')
     .map(({ name }, i): [number, string] => [i * 9, name]);
-  const { results, finish } = await play('a', [...best, [61, 'cactus']]);
+  const { results, finish } = await play('a', [...best, [71, 'cactus']]);
   assert.equal(finish.seconds, NIGHT_SECONDS);
   assert.equal(results.at(-1)!.result, 'finished');
+});
+
+test('a night counts in full as soon as the fire will last until sunrise', async () => {
+  const best = example.answers
+    .filter(({ rarity }) => rarity === 'epic' || rarity === 'legendary')
+    .map(({ name }, i): [number, string] => [i * 2, name]);
+  const { results, finish } = await play('a', best, 40);
+  assert.equal(finish.seconds, NIGHT_SECONDS);
+  assert.equal(results.at(-1)!.result, 'finished');
+  // Stopping early without enough fuel only counts the time that passed.
+  assert.equal((await play('b', [[0, 'cactus']], 5)).finish.seconds, 5);
 });
 
 test('opening the page twice does not use up your try', async () => {

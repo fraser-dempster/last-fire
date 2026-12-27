@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { NIGHT_SECONDS } from '../../shared/rules';
 import { Campfire } from '../src/game/campfire';
 
 const FRAME = 1 / 24;
@@ -12,22 +13,22 @@ function burnFor(seconds: number) {
 const answers = (fire: Campfire) => fire.labels().filter((label) => label.kind === 'answer');
 
 test('everything an answer does happens at the same moment', () => {
-  const fire = burnFor(20);
-  const before = fire.view(20);
+  const fire = burnFor(14);
+  const before = fire.view(14);
   expect(fire.labels()).toEqual([]);
   expect(fire.shake).toBe(0);
-  fire.addLog('Hedgehog', 'rare', 20);
-  const after = fire.view(20);
-  expect(fire.labels().map((label) => label.text)).toEqual(['Hedgehog', '+5s']);
+  fire.addLog('Hedgehog', 'rare', 14);
+  const after = fire.view(14);
+  expect(fire.labels().map((label) => label.text)).toEqual(['Hedgehog', '+6s']);
   expect(fire.shake).not.toBe(0);
   expect(after.fire).toBeGreaterThan(before.fire + 0.1);
   expect(after.flare?.left).toBe(1);
   expect(after.sparks.length).toBeGreaterThan(0);
   // The dark is on its way back out by the next frame, and all the way out soon after.
-  fire.step(FRAME, 20);
-  expect(fire.view(20).danger).toBeLessThan(before.danger);
-  for (let i = 1; i < 10; i++) fire.step(FRAME, 20 + i * FRAME);
-  expect(fire.view(20).danger).toBeLessThan(before.danger - 0.2);
+  fire.step(FRAME, 14);
+  expect(fire.view(14).danger).toBeLessThan(before.danger);
+  for (let i = 1; i < 10; i++) fire.step(FRAME, 14 + i * FRAME);
+  expect(fire.view(14).danger).toBeLessThan(before.danger - 0.2);
 });
 
 test('the shake goes from side to side and dies down', () => {
@@ -67,4 +68,35 @@ test('an answer stays for a couple of seconds, or until the next one', () => {
   expect(answers(fire)[0].leaving).toBe(true);
   for (let i = 0; i < 10; i++) fire.step(FRAME, 10 + i * FRAME);
   expect(answers(fire)).toEqual([]);
+});
+
+test('the rest of the night is skipped once the fire will last until sunrise', () => {
+  const fire = burnFor(12);
+  let now = 12;
+  while (!fire.survived) fire.addLog('Hedgehog', 'legendary', now);
+  const from = fire.untilSunrise(now);
+  expect(from).toBeGreaterThan(50);
+  let last = from;
+  let dawn = fire.view(now).dawn;
+  while (!fire.isDone(now)) {
+    now += FRAME;
+    fire.step(FRAME, now);
+    // The clock runs down quickly, but never jumps, and the sky gets lighter with it.
+    expect(last - fire.untilSunrise(now)).toBeLessThan(from / 40);
+    expect(fire.view(now).dawn).toBeGreaterThanOrEqual(dawn);
+    last = fire.untilSunrise(now);
+    dawn = fire.view(now).dawn;
+    expect(now).toBeLessThan(15);
+  }
+  fire.end(now);
+  expect(fire.elapsed(now)).toBeCloseTo(NIGHT_SECONDS);
+  expect(fire.view(now).ending?.kind).toBe('sunrise');
+});
+
+test('the night is not skipped while the fire could still go out', () => {
+  const fire = burnFor(5);
+  fire.addLog('Hedgehog', 'legendary', 5);
+  for (let i = 1; i <= 24; i++) fire.step(FRAME, 5 + i * FRAME);
+  expect(fire.survived).toBe(false);
+  expect(fire.elapsed(6)).toBe(6);
 });

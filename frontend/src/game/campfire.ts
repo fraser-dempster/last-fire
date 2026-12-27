@@ -51,9 +51,13 @@ const BONUS_FOR = 1.1;
 /** With this much fuel left, in seconds, it starts to get dark and eyes appear. */
 const DANGER_BELOW = 20;
 /** When the sky starts to lighten, in seconds. */
-const DAWN_FROM = 36;
+const DAWN_FROM = 42;
+/** Once the fire will last until sunrise, the rest of the night goes by in this many seconds. */
+const SKIP_FOR = 2.5;
+/** With this much fuel, in seconds, the fire is as big as it gets. */
+const FULL = 30;
 /** How big the fire is drawn with this much fuel, in seconds. */
-const sizeFor = (fuel: number) => 0.02 + 0.93 * Math.min(1, fuel / START_SECONDS);
+const sizeFor = (fuel: number) => 0.02 + 0.93 * Math.min(1, fuel / FULL);
 const spread = (size: number) => (Math.random() - 0.5) * size;
 
 /** The moving parts of one run. Knows nothing about React or the network. */
@@ -67,6 +71,9 @@ export class Campfire {
   private startedAt: number | null = null;
   private endedAt: number | null = null;
   private sparks: Spark[] = [];
+  /** How much of the night has been skipped, and how fast it's being skipped. */
+  private skipped = 0;
+  private skipping = 0;
   private size = 1;
   private danger = 0;
   private dawn = 0;
@@ -80,8 +87,10 @@ export class Campfire {
     this.startedAt ??= now;
   }
   elapsed(now: number) {
-    return this.startedAt === null ? 0 : (this.endedAt ?? now) - this.startedAt;
+    if (this.startedAt === null) return 0;
+    return (this.endedAt ?? now) - this.startedAt + this.skipped;
   }
+  /** Known as soon as the fire has enough fuel to last until sunrise. */
   get survived() {
     return burnTime(this.logs) >= NIGHT_SECONDS;
   }
@@ -97,7 +106,7 @@ export class Campfire {
     return this.started && this.elapsed(now) >= burnTime(this.logs);
   }
   end(now: number) {
-    this.endedAt ??= Math.min(now, this.startedAt! + burnTime(this.logs));
+    this.endedAt ??= Math.min(now, this.startedAt! + burnTime(this.logs) - this.skipped);
     this.over = true;
   }
 
@@ -106,6 +115,7 @@ export class Campfire {
     // The backend took this answer, so it landed in time even if the reply was slow.
     const at = Math.min(this.elapsed(now), burnTime(this.logs) - 0.001);
     this.logs.push({ at, rarity });
+    if (this.survived) this.skipping = Math.max(0, this.untilSunrise(now) / SKIP_FOR - 1);
     this.popup = { id: this.nextId++, name, rarity, age: 0 };
     this.flare = { rarity, left: 1 };
     // It jumps to its new size. Only burning down is slow.
@@ -129,14 +139,17 @@ export class Campfire {
   step(dt: number, now: number) {
     if (this.popup && (this.popup.age += dt) >= POPUP_FOR + FADE_FOR) this.popup = null;
 
+    if (!this.over) this.skipped += Math.min(dt * this.skipping, this.untilSunrise(now));
+
     const fuel = this.fuel(now);
     const lost = this.over && !this.survived;
     let size = 1; // Roaring on the home page
     if (lost) size = 0;
-    else if (this.over) size = 0.55;
+    else if (this.survived) size = 0.55;
     else if (this.started) size = sizeFor(fuel);
     let danger = this.started ? Math.max(0, 1 - fuel / DANGER_BELOW) : 0;
-    if (this.over) danger = lost ? 1 : 0;
+    if (lost) danger = 1;
+    else if (this.survived) danger = 0;
     // The sun itself waits until the night is won.
     const late = Math.max(0, this.elapsed(now) - DAWN_FROM) / (NIGHT_SECONDS - DAWN_FROM);
     const dawn = this.over && this.survived ? 1 : 0.7 * late ** 1.5;
