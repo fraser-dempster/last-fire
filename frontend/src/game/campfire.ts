@@ -138,7 +138,7 @@ export class Campfire {
     let size = 1; // Roaring on the home page
     if (lost) size = 0;
     else if (this.over) size = 0.55;
-    else if (this.started) size = 0.1 + 0.85 * Math.min(1, fuel / START_SECONDS);
+    else if (this.started) size = 0.02 + 0.93 * Math.min(1, fuel / START_SECONDS);
     let danger = this.started ? Math.max(0, 1 - fuel / DANGER_BELOW) : 0;
     if (this.over) danger = lost ? 1 : 0;
     // The sun itself waits until the night is won.

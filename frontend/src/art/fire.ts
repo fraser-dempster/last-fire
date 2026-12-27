@@ -146,6 +146,9 @@ const ring = cached((key) => {
   return d;
 });
 
+/** Below this the flames sink into the logs, until only hot coals are left. */
+const DYING = 0.2;
+
 /** Charred to bare. */
 const WOOD = ramp('#2e1a18', '#4a2b20', '#6e4530', '#8f5a38', '#d9a873');
 const THICK = 3;
@@ -163,13 +166,15 @@ function drawBurningLog(
   const [x1] = log.far;
   const s = new Layer(52, 30, 26, 18);
   const way = Math.sign(x1 - x0);
+  // As the last flames sink, the wood they leave behind still glows, then cools once they're gone.
+  const coals = 0.95 * clamp((DYING - fire) / (DYING * 0.4)) * clamp(fire / 0.015);
   for (let x = x0; x !== x1; x += way) {
     const y = middleOf(log, x);
     const near = 1 - Math.abs(x) / 17;
     for (let v = -THICK; v <= THICK; v++) {
       const depth = (v + THICK) / (THICK * 2);
       const heat =
-        near * Math.min(1, fire * 1.7) -
+        near * Math.max(coals, Math.min(1, fire * 1.7)) -
         depth * 0.75 +
         (noise(x * 0.35, v * 0.6 + t * 1.5) - 0.5) * 0.4;
       const bark = depth < 0.2 ? 3 : depth < 0.65 ? 2 : 1;
@@ -225,13 +230,16 @@ export function drawFire(
   const dark = 0.45 * (1 - Math.round(clamp(fire * 3) * 3) / 3);
   const dim = { tint: DARK, amount: dark };
   const warm = Math.round(clamp(fire * 1.6) * WARMTHS);
-  const high = (6 + 32 * fire) * (1 + leap * left);
+  // Eases the last flames down to a flicker, so the fire never just disappears.
+  const last = clamp(fire / DYING);
+  const high = (6 + 32 * fire) * (1 + leap * left) * (0.3 + 0.7 * last);
+  const wide = (6 + 9.5 * fire) * (1 + leap * left * 0.3) * (0.45 + 0.55 * last);
   drawSmoke(d, t, fire, fire > 0.02 ? high : 2);
   ell(d, 0, 0, 16, 5, hex('#2a1a1c'));
   stamp(d, ring('back ' + warm), 0, 0, dim);
   for (const log of LOGS) drawBurningLog(d, t, fire, log, burning, dark);
   // One fire, with one hot middle, that wraps the wood it burns.
-  if (fire > 0.02) drawFlames(d, t, high, (6 + 9.5 * fire) * (1 + leap * left * 0.3), burning);
+  if (fire > 0.02) drawFlames(d, t, high, wide, burning);
   drawEmbers(d, t);
   stamp(d, ring('front ' + warm), 0, 0, dim);
 }
