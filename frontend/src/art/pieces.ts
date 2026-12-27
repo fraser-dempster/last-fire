@@ -1,5 +1,5 @@
 import type { Rarity } from '../../../shared/api';
-import { drawBear, type Pose } from './bear';
+import { drawBear, drawSeat, type Pose } from './bear';
 import type { Layer } from './draw';
 import { drawFire } from './fire';
 import { PILE } from './layout';
@@ -21,7 +21,10 @@ export const PIECES: Piece[] = [
     name: `Bear, ${pose}`,
     file: 'bear.ts',
     area: [70, 56, 28, 48],
-    draw: (d, view) => drawBear(d, 0, 0, { pose, toast: 0, ...view }),
+    draw: (d, view) => {
+      if (pose !== 'run') drawSeat(d, 0, 0);
+      drawBear(d, 0, 0, { pose, toast: 0, ...view });
+    },
   })),
   {
     name: 'Mug',

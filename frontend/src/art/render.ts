@@ -1,4 +1,4 @@
-import { drawBear, drawHidingBear, type BearState } from './bear';
+import { drawBear, drawHidingBear, drawSeat, type BearState } from './bear';
 import { clamp, hex, Layer } from './draw';
 import { drawFire, drawSparks, flicker } from './fire';
 import { paintGround } from './ground';
@@ -95,6 +95,7 @@ export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
   drawMug(d, MUG.x, MUG.y, t, shade);
   drawFire(d, { t, fire, flare });
   const bear = { t, fire, dawn, danger, toast };
+  drawSeat(d, BEAR.x, BEAR.y, shade);
   if (sunrise !== null) {
     drawBirds(d, t, sunrise);
     const hop = Math.round(Math.abs(Math.sin(t * 5)) * 6);
