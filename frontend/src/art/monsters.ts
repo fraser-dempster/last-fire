@@ -659,10 +659,13 @@ const MIST = ramp('#26345a', '#3a4d78', '#566d98');
 const CREST = hex('#9db4d6');
 /** From back to front. `base` is the ground it lies on, and `drift` how fast it rolls inwards. */
 const BANKS = [
-  { base: -36, high: 13, drift: 0.8, amount: 0.26 },
-  { base: -2, high: 16, drift: 1.1, amount: 0.3 },
-  { base: 44, high: 20, drift: 1.5, amount: 0.34 },
+  { base: -36, high: 19, drift: 0.8, amount: 0.26 },
+  { base: -2, high: 23, drift: 1.1, amount: 0.3 },
+  { base: 44, high: 28, drift: 1.5, amount: 0.34 },
 ];
+
+/** How long the ragged tip of a bank is. */
+const TIP = 30;
 
 /**
  * Low banks of mist that slide in from both sides as the fire dies. Each bank keeps its shape and
@@ -673,22 +676,32 @@ export function drawMist(
   { t, danger, width }: { t: number; danger: number; width: number },
 ) {
   const tile = getField();
-  const long = Math.round(width * 0.45);
+  const long = Math.round(width * 0.5);
   const shown = Math.round(long * danger);
   const above = new Uint8Array(shown);
   BANKS.forEach(({ base, high, drift, amount }, n) => {
     for (const side of [-1, 1]) {
       above.fill(0);
       const slide = TILE * 1000 - Math.floor(t * drift) + n * 47 + (side + 1) * 30;
+      // Where the top and bottom of the bank bulge, so they aren't flat.
+      const bumps = Array.from(
+        { length: shown },
+        (_, edge) => noise((edge + long - shown + slide) * 0.13, n * 7 + side) * 0.5,
+      );
       for (let y = base - high; y <= base + 7; y++) {
         const low = y < base ? (y - base + high) / high : 1 - (y - base) / 8;
         const row = ((y + n * 31 + 256) & (TILE - 1)) * TILE;
         for (let edge = 0; edge < shown; edge++) {
           // Where this is in the bank, from its thick end off the screen to its tip.
           const along = edge + long - shown;
+          // Thins out to nothing at its tip, top and bottom, or a thick patch there would be cut off.
+          const thin =
+            Math.max(0, 1 - (long - along) / TIP) + Math.max(0, 1 - (low - bumps[edge]) * 3);
           const thick =
-            low * 0.5 +
+            low * 0.5 -
+            thin +
             (1 - along / long) * 0.45 +
+            0.1 +
             (tile[row + ((along + slide) & (TILE - 1))] - 0.5) * 1.3;
           const band = thick > 0.86 ? 3 : thick > 0.66 ? 2 : thick > 0.46 ? 1 : 0;
           const lit = band > 1 && above[edge] < band;
