@@ -19,7 +19,6 @@ import {
   paintSky,
 } from './sky';
 import { DARK } from './palette';
-import { paintTent } from './tent';
 import { paintTrees } from './trees';
 import type { SceneView } from './view';
 import { drawVignette } from './vignette';
@@ -43,7 +42,6 @@ function getLand(frame: Frame) {
   paintHills(land);
   paintGround(land);
   paintTrees(land);
-  paintTent(land);
   return land;
 }
 

@@ -1,7 +1,7 @@
-import { noise } from './draw';
+import { hash, noise } from './draw';
 import type { Land } from './land';
 import { TENT } from './layout';
-import { BARK, CANVAS } from './palette';
+import { BARK, CANVAS, GRASS } from './palette';
 
 const HIGH = 44;
 /** Half the width of the front. */
@@ -10,7 +10,7 @@ const HALF = 20;
 const DEEP = 27;
 const LIFT = 9;
 
-/** An old canvas tent, open at the front. The fire is to its left. */
+/** An old canvas tent, open at the front. The fire is to its left, and grass grows up its sides. */
 export function paintTent(land: Land) {
   land.foot = TENT.y;
   const dot = (x: number, y: number, tone = CANVAS, step = 0) =>
@@ -59,5 +59,11 @@ export function paintTent(land: Land) {
     dot(DEEP + k * 0.6, -HIGH - LIFT + k * 1.45, BARK, 2);
   }
   for (let k = 0; k < 5; k++) dot(-32 + k * 0.3, 1 - k, BARK, 3);
+  for (let x = -HALF; x < HALF + DEEP; x++) {
+    if (Math.abs(x) < 12) continue;
+    const foot = -(Math.max(0, x - HALF) / DEEP) * LIFT;
+    const high = hash(x, 77) * 5;
+    for (let k = 0; k < high; k++) dot(x, foot - k, GRASS, k > high - 1 ? 2 : 1);
+  }
   land.foot = null;
 }
