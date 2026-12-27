@@ -68,8 +68,16 @@ export function drawSun(d: Layer, land: Land, x: number, y: number) {
 
 const NIGHT_CLOUD = ramp('#141d40', '#1d2a55', '#2b3d6e', '#5b74a4');
 const DAWN_CLOUD = ramp('#a8729e', '#d18c9f', '#f6b69c', '#ffe9c0');
-export function drawClouds(d: Layer, land: Land, t: number, dawn: number) {
-  const colors = NIGHT_CLOUD.map((color, i) => mix(color, DAWN_CLOUD[i], dawn));
+/** The clouds are drawn over the vignette, so they get darker with the fire by themselves. */
+export function drawClouds(
+  d: Layer,
+  land: Land,
+  { t, fire, dawn }: { t: number; fire: number; dawn: number },
+) {
+  const dim = (0.75 - 0.35 * fire) * (1 - dawn);
+  const colors = NIGHT_CLOUD.map((color, i) =>
+    mix(mix(color, DAWN_CLOUD[i], dawn), SKY.night[0], dim),
+  );
   const wide = land.w + 160;
   for (let c = 0; c < 7; c++) {
     const w = 34 + hash(c, 11) * 46;

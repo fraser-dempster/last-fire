@@ -30,12 +30,12 @@ function getFar({ w, h, ox, oy }: Layer) {
 /** Darkens the picture towards its edges. The smaller the `fire`, the further in the dark comes. */
 export function drawVignette(d: Layer, { fire, dawn }: { fire: number; dawn: number }) {
   const far = getFar(d);
-  const clear = 0.2 + 0.45 * clamp(fire);
-  const darkest = (0.82 - 0.2 * clamp(fire)) * (1 - 0.75 * dawn);
+  const clear = 0.12 + 0.38 * clamp(fire);
+  const darkest = (0.96 - 0.1 * clamp(fire)) * (1 - 0.75 * dawn);
   // Works out each distance once for each kind of dot, instead of once for each pixel.
   const steps = DOTS.map((dot) =>
     Uint8Array.from({ length: 256 }, (_, i) =>
-      Math.floor(clamp((i / UNIT - clear) / 0.8) * STEPS + dot),
+      Math.floor(clamp((i / UNIT - clear) / 0.62) * STEPS + dot),
     ),
   );
   const amounts = Array.from({ length: STEPS + 1 }, (_, i) => (i / STEPS) * darkest);

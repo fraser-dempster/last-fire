@@ -85,7 +85,7 @@ export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
   if (dawn < 0.6 && frame.y > 118)
     drawMoon(d, land, 16, high + (HORIZON + 8 - high) * view.night ** 1.4);
   else if (dawn >= 0.6) drawSun(d, land, -14, HORIZON + 4 - 66 * clamp((dawn - 0.66) / 0.34));
-  drawClouds(d, land, t, dawn);
+  drawClouds(d, land, { t, fire, dawn });
   if (dawn < 0.2) drawShootingStar(d, land, t);
 
   if (sunrise === null) drawMonsters(d, { t, danger, caught, width: frame.w });
