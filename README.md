@@ -68,3 +68,7 @@ For the shared one, set `DATABASE_URL` to any hosted Postgres. See `backend/.env
 1. Make a branch: `git switch -c your-change`
 2. Run `npm run format`, `npm run typecheck` and `npm test`
 3. Push it and open a pull request
+
+## License
+
+[MIT](LICENSE). You can use, change and share this code.
