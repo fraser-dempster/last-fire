@@ -1,10 +1,8 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { NIGHT_SECONDS } from '../../shared/rules';
 import { Result } from './components/Result';
 import { Scene } from './components/Scene';
 import { useGame } from './game/useGame';
-import { formatTime } from './text';
 
 /** Anything that hides this much of the page, in CSS pixels, is a keyboard and not a toolbar. */
 const KEYBOARD = 120;
@@ -78,10 +76,7 @@ export function App() {
         ) : game.phase === 'loading' || game.phase === 'home' ? (
           <section>
             <h1>Eyes in the dark</h1>
-            <p>
-              Only your fire holds them back. Keep it lit for {formatTime(NIGHT_SECONDS)}, until
-              sunrise.
-            </p>
+            <p>Only your fire holds them back. Keep it lit until sunrise.</p>
             <p>Name things that fit the prompt to feed it. Rarer answers burn longer.</p>
             <button className="main" onClick={begin} disabled={game.phase === 'loading'}>
               {game.phase === 'loading' ? 'Gathering wood…' : 'Survive the night'}
