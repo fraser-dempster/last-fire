@@ -5,7 +5,7 @@ import { paintGround } from './ground';
 import { paintHills } from './hills';
 import { Land } from './land';
 import { BEAR, HORIZON, TENT, type Frame } from './layout';
-import { drawLog, drawPile } from './logs';
+import { drawPile } from './logs';
 import { drawMist, drawMonsters } from './monsters';
 import { drawParty } from './party';
 import {
@@ -103,14 +103,12 @@ export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
     drawBear(d, BEAR.x, BEAR.y - hop, { ...bear, pose: 'cheer' }, { flip });
   } else if (caught !== null) drawFleeingBear(d, bear, caught);
   else {
-    const pose = view.falling.length ? 'look up' : 'watch';
-    drawBear(d, BEAR.x, BEAR.y, { ...bear, pose });
+    drawBear(d, BEAR.x, BEAR.y, { ...bear, pose: 'watch' });
   }
   drawFire(d, { t, fire, flare });
   if (sunrise !== null) {
     drawBirds(d, t, sunrise);
     drawParty(d, { t, age: sunrise, width: frame.w });
   }
-  for (const log of view.falling) drawLog(d, log.x, log.y, log.angle, log.rarity);
   drawSparks(d, view.sparks);
 }

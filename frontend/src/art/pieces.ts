@@ -1,9 +1,9 @@
-import type { Rarity } from '../../../shared/api';
+import { RARITIES } from '../../../shared/rules';
 import { drawBear, drawSeat, type Pose } from './bear';
 import type { Layer } from './draw';
 import { drawFire } from './fire';
 import { PILE } from './layout';
-import { drawLog, drawPile, LOG_COLORS } from './logs';
+import { drawPile } from './logs';
 import { MONSTERS, stampMonster } from './monsters';
 
 export interface Piece {
@@ -16,7 +16,7 @@ export interface Piece {
 
 /** Every piece on the art page. Add new art here. The landscape shows up in the whole scene. */
 export const PIECES: Piece[] = [
-  ...(['watch', 'look up', 'run', 'cheer'] as Pose[]).map((pose): Piece => ({
+  ...(['watch', 'run', 'cheer'] as Pose[]).map((pose): Piece => ({
     name: `Bear, ${pose}`,
     file: 'bear.ts',
     area: [70, 56, 28, 48],
@@ -31,23 +31,15 @@ export const PIECES: Piece[] = [
     area: [84, 110, 42, 96],
     draw: (d, { t, fire }) => drawFire(d, { t, fire, flare: null }),
   },
-  ...(Object.keys(LOG_COLORS) as Rarity[]).flatMap((rarity): Piece[] => [
-    {
-      name: `Log, ${rarity}`,
-      file: 'logs.ts',
-      area: [30, 30, 15, 15],
-      draw: (d, { t }) => drawLog(d, 0, 0, t * 4, rarity),
+  ...RARITIES.map((rarity): Piece => ({
+    name: `Fire fed a ${rarity} answer`,
+    file: 'fire.ts',
+    area: [84, 110, 42, 96],
+    draw: (d, { t, fire }) => {
+      const left = 1 - (t % 1.6) / 0.6;
+      drawFire(d, { t, fire, flare: left > 0 ? { rarity, left } : null });
     },
-    {
-      name: `Fire fed a ${rarity} log`,
-      file: 'fire.ts',
-      area: [84, 110, 42, 96],
-      draw: (d, { t, fire }) => {
-        const left = 1 - (t % 1.6) / 0.6;
-        drawFire(d, { t, fire, flare: left > 0 ? { rarity, left } : null });
-      },
-    },
-  ]),
+  })),
   {
     name: 'Log pile',
     file: 'logs.ts',

@@ -7,20 +7,8 @@ import {
   START_SECONDS,
   type Log,
 } from '../../../shared/rules';
-import { FIRE } from '../art/palette';
-import { ramp, type Color } from '../art/draw';
 import type { SceneView } from '../art/view';
 
-interface FallingLog {
-  id: number;
-  name: string;
-  rarity: Rarity;
-  x: number;
-  y: number;
-  speed: number;
-  angle: number;
-  spin: number;
-}
 interface Spark {
   x: number;
   y: number;
@@ -28,8 +16,6 @@ interface Spark {
   vy: number;
   life: number;
   full: number;
-  colors: Color[];
-  gravity: number;
 }
 /** Words drawn over the scene, positioned in art pixels from the foot of the fire. */
 export interface Label {
@@ -41,27 +27,36 @@ export interface Label {
   y: number;
 }
 
-const SPARKS: Record<Rarity, { count: number; colors: Color[] }> = {
-  common: { count: 8, colors: FIRE },
-  uncommon: { count: 11, colors: FIRE },
-  rare: { count: 16, colors: ramp('#ffffff', '#fff3a6', '#ffd04a', '#c48412') },
-  epic: { count: 22, colors: ramp('#ffffff', '#ecc8ff', '#b98af0', '#6b2cc0') },
-  legendary: { count: 30, colors: ramp('#ffffff', '#c8f6ff', '#62d8f2', '#1f6f9c') },
+/** How many sparks an answer throws up. */
+const SPARKS: Record<Rarity, number> = {
+  common: 8,
+  uncommon: 11,
+  rare: 16,
+  epic: 22,
+  legendary: 30,
 };
-/** How far a landing log shakes the picture, in art pixels. */
+/** How far an answer shakes the picture, in art pixels. */
 const JOLT: Record<Rarity, number> = { common: 1, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
+/** How high up answers show, in art pixels from the foot of the fire. */
+const POPUP_AT = -78;
 const FLARE_FOR = 0.6;
+/** How long an answer stays on screen, in seconds. */
+const POPUP_FOR = 2.5;
+/** How long the seconds it added float up beside it. */
+const BONUS_FOR = 1.1;
 /** With this much fuel left, in seconds, it starts to get dark and eyes appear. */
 const DANGER_BELOW = 20;
 /** When the sky starts to lighten, in seconds. */
 const DAWN_FROM = 90;
+/** How hard sparks fall back down, in art pixels. */
+const GRAVITY = 210;
 const spread = (size: number) => (Math.random() - 0.5) * size;
 
 /** The moving parts of one run. Knows nothing about React or the network. */
 export class Campfire {
   logs: Log[] = [];
-  falling: FallingLog[] = [];
-  bonuses: { id: number; rarity: Rarity; age: number }[] = [];
+  /** The last answer. The next one takes its place. */
+  popup: { id: number; name: string; rarity: Rarity; age: number } | null = null;
   /** How far the picture is knocked sideways right now, in art pixels. */
   shake = 0;
   over = false;
@@ -102,36 +97,30 @@ export class Campfire {
     this.over = true;
   }
 
-  /** The seconds count straight away. The log falling is just for show. */
+  /** Everything happens at once: the seconds, the popup, and the fire pushing back the dark. */
   addLog(name: string, rarity: Rarity, now: number) {
     // The backend took this answer, so it landed in time even if the reply was slow.
     const at = Math.min(this.elapsed(now), burnTime(this.logs) - 0.001);
     this.logs.push({ at, rarity });
-    this.falling.push({
-      id: this.nextId++,
-      name,
-      rarity,
-      x: spread(10),
-      y: -170,
-      speed: 90,
-      angle: Math.random() * 3,
-      spin: Math.random() < 0.5 ? -4 : 4,
-    });
+    this.popup = { id: this.nextId++, name, rarity, age: 0 };
+    this.flare = { rarity, left: 1 };
+    for (let i = 0; i < SPARKS[rarity]; i++) {
+      const angle = -Math.PI / 2 + spread(2.2);
+      const speed = 60 + Math.random() * 130;
+      const life = 0.4 + Math.random() * 0.8;
+      this.sparks.push({
+        x: spread(16),
+        y: -10,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life,
+        full: life,
+      });
+    }
   }
 
   step(dt: number, now: number) {
-    this.falling = this.falling.filter((log) => {
-      log.speed += 260 * dt;
-      log.y += log.speed * dt;
-      log.angle += log.spin * dt;
-      if (SECONDS_ADDED[log.rarity] >= SECONDS_ADDED.rare)
-        this.spark(log.x + spread(10), log.y - 4, spread(12), 8, 0.5, SPARKS[log.rarity].colors);
-      if (log.y < -8) return true;
-      this.land(log);
-      return false;
-    });
-    for (const bonus of this.bonuses) bonus.age += dt;
-    this.bonuses = this.bonuses.filter((bonus) => bonus.age < 1.1);
+    if (this.popup && (this.popup.age += dt) >= POPUP_FOR) this.popup = null;
 
     const fuel = this.fuel(now);
     const lost = this.over && !this.survived;
@@ -156,7 +145,7 @@ export class Campfire {
       : 0;
     this.sparks = this.sparks.filter((spark) => {
       spark.life -= dt;
-      spark.vy += spark.gravity * dt;
+      spark.vy += GRAVITY * dt;
       spark.vx -= spark.vx * 1.6 * dt;
       spark.x += spark.vx * dt;
       spark.y += spark.vy * dt;
@@ -179,64 +168,20 @@ export class Campfire {
           ? null
           : { kind: this.survived ? 'sunrise' : 'caught', age: now - this.endedAt },
       toast: Math.min(2, Math.floor(this.elapsed(now) / 50)),
-      falling: this.falling,
-      sparks: this.sparks.map(({ x, y, life, full, colors }) => ({
+      sparks: this.sparks.map(({ x, y, life, full }) => ({
         x,
         y,
         left: life / full,
-        colors,
       })),
     };
   }
 
   labels(): Label[] {
-    return [
-      ...this.falling.map((log): Label => ({
-        id: log.id,
-        kind: 'answer',
-        text: log.name,
-        rarity: log.rarity,
-        x: log.x,
-        y: log.y - 14,
-      })),
-      ...this.bonuses.map((bonus): Label => ({
-        id: bonus.id,
-        kind: 'bonus',
-        text: `+${SECONDS_ADDED[bonus.rarity]}s`,
-        rarity: bonus.rarity,
-        x: 30,
-        y: -44 - bonus.age * 22,
-      })),
-    ];
-  }
-
-  private land(log: FallingLog) {
-    this.bonuses.push({ id: log.id, rarity: log.rarity, age: 0 });
-    this.flare = { rarity: log.rarity, left: 1 };
-    const { count, colors } = SPARKS[log.rarity];
-    for (let i = 0; i < count; i++) {
-      const angle = -Math.PI / 2 + spread(2.2);
-      const speed = 60 + Math.random() * 130;
-      this.spark(
-        spread(16),
-        -10,
-        Math.cos(angle) * speed,
-        Math.sin(angle) * speed,
-        0.4 + Math.random() * 0.8,
-        colors,
-        210,
-      );
-    }
-  }
-  private spark(
-    x: number,
-    y: number,
-    vx: number,
-    vy: number,
-    life: number,
-    colors: Color[],
-    gravity = 0,
-  ) {
-    this.sparks.push({ x, y, vx, vy, life, full: life, colors, gravity });
+    if (!this.popup) return [];
+    const { id, name, rarity, age } = this.popup;
+    const answer: Label = { id, kind: 'answer', text: name, rarity, x: 0, y: POPUP_AT };
+    if (age >= BONUS_FOR) return [answer];
+    const text = `+${SECONDS_ADDED[rarity]}s`;
+    return [answer, { id, kind: 'bonus', text, rarity, x: 30, y: -44 - age * 22 }];
   }
 }

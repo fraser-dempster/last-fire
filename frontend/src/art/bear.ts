@@ -13,7 +13,7 @@ import {
 import { TENT } from './layout';
 import { DARK, INK, WHITE } from './palette';
 
-export type Pose = 'watch' | 'look up' | 'run' | 'cheer';
+export type Pose = 'watch' | 'run' | 'cheer';
 export interface BearState {
   pose: Pose;
   t: number;
@@ -85,7 +85,6 @@ function paintFront(d: Layer, look: Look) {
   const [fur, dark, light, pale] = look.fur;
   const [red, deep, bright] = look.scarf;
   const cheer = pose === 'cheer';
-  const up = pose === 'look up' ? 1 : 0;
 
   // Body, with his side turned away from the fire in the shade
   const by = -breath;
@@ -118,22 +117,21 @@ function paintFront(d: Layer, look: Look) {
   }
 
   // Head
-  const hx = up;
-  const hy = -breath - up;
+  const hy = -breath;
   const ear = (x: number, y: number, r: number) => {
-    ell(d, x + hx, y + hy, r, r, fur);
-    ell(d, x + hx + 0.4, y + hy + 0.7, r - 1.8, r - 1.8, dark);
+    ell(d, x, y + hy, r, r, fur);
+    ell(d, x + 0.4, y + hy + 0.7, r - 1.8, r - 1.8, dark);
   };
   ear(9 - twitch, 4.6 + twitch, 3.4);
   ear(26, 4.4, 3.2);
-  ell(d, 18 + hx, 11.5 + hy, 10.4, 8.4, fur);
+  ell(d, 18, 11.5 + hy, 10.4, 8.4, fur);
   for (let y = 4; y < 21; y++)
     for (let x = 6; x < 12; x++)
-      if (d.get(x + hx, y + hy) && x < 9.5 + Math.sin(y * 0.6) * 0.8) d.set(x + hx, y + hy, dark);
-  ell(d, 20 + hx, 6.6 + hy, 5, 2.4, light);
-  ell(d, 21.5 + hx, 15 + hy, 4.6, 3.2, pale);
-  rect(d, 21 + hx, 12 + hy, 3, 2, INK);
-  d.set(21 + hx, 12 + hy, GLINT);
+      if (d.get(x, y + hy) && x < 9.5 + Math.sin(y * 0.6) * 0.8) d.set(x, y + hy, dark);
+  ell(d, 20, 6.6 + hy, 5, 2.4, light);
+  ell(d, 21.5, 15 + hy, 4.6, 3.2, pale);
+  rect(d, 21, 12 + hy, 3, 2, INK);
+  d.set(21, 12 + hy, GLINT);
   dots(
     d,
     [
@@ -143,7 +141,7 @@ function paintFront(d: Layer, look: Look) {
       [21, 16],
       [22, 16],
       [23, 16],
-    ].map(([x, y]) => [x + hx, y + hy]),
+    ].map(([x, y]) => [x, y + hy]),
     INK,
   );
   for (const x of [14, 24]) {
@@ -156,17 +154,17 @@ function paintFront(d: Layer, look: Look) {
           [x, 10],
           [x + 1, 10],
           [x + 2, 11],
-        ].map(([a, b]) => [a + hx, b + hy]),
+        ].map(([a, b]) => [a, b + hy]),
         INK,
       );
-    } else if (blink) rect(d, x + hx, 11 + hy, 2, 1, INK);
+    } else if (blink) rect(d, x, 11 + hy, 2, 1, INK);
     else {
-      rect(d, x + hx, 9 + hy, 2, 3, INK);
-      d.set(x + 1 + hx, 9 + hy, WHITE);
+      rect(d, x, 9 + hy, 2, 3, INK);
+      d.set(x + 1, 9 + hy, WHITE);
     }
   }
-  rect(d, 12 + hx, 13 + hy, 3, 1, CHEEK);
-  rect(d, 26 + hx, 13 + hy, 2, 1, CHEEK);
+  rect(d, 12, 13 + hy, 3, 1, CHEEK);
+  rect(d, 26, 13 + hy, 2, 1, CHEEK);
 
   // Scarf
   for (let x = 8; x <= 27; x++) {
@@ -307,7 +305,7 @@ const picture = cached((key) => {
   if (pose === 'run') paintSide(d, look);
   else paintFront(d, look);
   finish(d, lit > 0, dawn);
-  if (pose === 'watch' || pose === 'look up') paintMarshmallow(d, breath, toast);
+  if (pose === 'watch') paintMarshmallow(d, breath, toast);
   // Everyone else measures him from the ground under his middle.
   d.ox += MIDDLE;
   d.oy += FEET;

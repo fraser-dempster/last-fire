@@ -17,7 +17,7 @@ Run `npm run dev` and open http://localhost:5173/art.html. It shows the whole sc
 | The bear and how he acts           | `bear.ts`                |
 | The monsters' mugs                 | `mug.ts`                 |
 | The fire, its sparks and its smoke | `fire.ts`                |
-| Falling logs and the log pile      | `logs.ts`                |
+| The log pile                       | `logs.ts`                |
 | The monsters and the mist          | `monsters.ts`            |
 | Breakfast at sunrise               | `party.ts`               |
 | How far the firelight reaches      | `land.ts`                |
