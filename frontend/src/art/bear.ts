@@ -277,16 +277,17 @@ function finish(d: Layer, lit: boolean, dawn: number) {
     }
 }
 
+/** Held down towards the fire, in front of him. */
 function paintMarshmallow(d: Layer, breath: number, toast: number) {
-  const y = -breath;
-  for (let i = 0; i < 9; i++)
-    d.set(31 + i, 23 + y - Math.round(i * 0.62), STICK[i % 4 === 3 ? 1 : 0]);
+  for (let i = 0; i < 11; i++)
+    d.set(32 + i, 24 - breath + Math.round(i * 0.7), STICK[i % 4 === 3 ? 1 : 0]);
+  const [x, y] = [42, 31 - breath];
   const [sugar, crust] = MARSHMALLOW[toast];
-  rect(d, 39, 13 + y, 5, 7, INK);
-  rect(d, 38, 14 + y, 7, 5, INK);
-  rect(d, 39, 14 + y, 5, 5, sugar);
-  rect(d, 39, 18 + y, 5, 1, crust);
-  rect(d, 43, 14 + y, 1, 5, crust);
+  rect(d, x, y - 1, 5, 7, INK);
+  rect(d, x - 1, y, 7, 5, INK);
+  rect(d, x, y, 5, 5, sugar);
+  rect(d, x, y + 4, 5, 1, crust);
+  rect(d, x + 4, y, 1, 5, crust);
 }
 
 const picture = cached((key) => {
@@ -317,19 +318,19 @@ const WOOD = [hex('#7d4a2c'), hex('#5f3622'), hex('#9a633c')];
 const RINGS = [hex('#e8b878'), hex('#cf9a5c')];
 const seat = cached(() => {
   const d = new Layer(50, 20, 25, 16);
-  rect(d, -18, -9, 36, 8, WOOD[0]);
-  rect(d, -18, -9, 36, 2, WOOD[2]);
-  rect(d, -18, -3, 36, 2, WOOD[1]);
+  rect(d, -20, -9, 33, 8, WOOD[0]);
+  rect(d, -20, -9, 33, 2, WOOD[2]);
+  rect(d, -20, -3, 33, 2, WOOD[1]);
   for (const [x, y, w] of [
     [-16, -6, 5],
     [-6, -5, 3],
     [8, -6, 4],
   ])
     rect(d, x, y, w, 1, WOOD[1]);
-  ell(d, -18, -5, 1.6, 3.6, WOOD[1]);
-  ell(d, 18, -5, 3, 3.8, RINGS[0]);
-  ell(d, 18, -5, 1.6, 2.2, RINGS[1]);
-  d.set(18, -5, RINGS[0]);
+  ell(d, -20, -5, 1.6, 3.6, WOOD[1]);
+  ell(d, 13, -5, 3, 3.8, RINGS[0]);
+  ell(d, 13, -5, 1.6, 2.2, RINGS[1]);
+  d.set(13, -5, RINGS[0]);
   outline(d, INK);
   return d;
 });

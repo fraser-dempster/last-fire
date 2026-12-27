@@ -5,7 +5,6 @@ import { drawFire } from './fire';
 import { PILE } from './layout';
 import { drawLog, drawPile, LOG_COLORS } from './logs';
 import { MONSTERS, stampMonster } from './monsters';
-import { drawMug } from './mug';
 
 export interface Piece {
   name: string;
@@ -26,12 +25,6 @@ export const PIECES: Piece[] = [
       drawBear(d, 0, 0, { pose, toast: 0, ...view });
     },
   })),
-  {
-    name: 'Mug',
-    file: 'mug.ts',
-    area: [32, 36, 12, 32],
-    draw: (d, { t }) => drawMug(d, 0, 0, t),
-  },
   {
     name: 'Campfire',
     file: 'fire.ts',
