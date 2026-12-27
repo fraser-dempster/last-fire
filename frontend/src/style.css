@@ -107,8 +107,7 @@ canvas {
 
 /* ---------- Panels: a hard border with the corners cut out, drawn outside the box ---------- */
 
-.panel,
-.clock {
+.panel {
   background: var(--panel);
   box-shadow:
     inset 0 4px var(--panel-light),
@@ -251,41 +250,10 @@ canvas {
 
 /* ---------- Over the scene ---------- */
 
-.clocks,
 .logo {
   position: absolute;
   right: var(--safe-right);
   left: var(--safe-left);
-}
-.clocks {
-  top: calc(var(--safe-top) + 16px);
-  display: flex;
-  justify-content: space-between;
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 0 16px;
-}
-.clock {
-  padding: 8px 8px 6px;
-}
-.clock b {
-  display: block;
-  color: var(--ember-light);
-}
-.clock:last-child {
-  text-align: right;
-}
-.clock.low {
-  --panel: #8a1424;
-  --panel-light: #c4243a;
-  --panel-dark: #5c0c1c;
-  --border: #ff5a4a;
-  --border-light: #ffa08a;
-}
-.clock.low b {
-  color: var(--cream);
-}
-.logo {
   color: #ffdf8e;
   font-size: var(--logo);
   line-height: 1;
@@ -461,24 +429,6 @@ canvas {
     margin-top: 8px;
     padding: 6px;
   }
-  .clocks {
-    top: calc(var(--safe-top) + 12px);
-    padding: 0 12px;
-  }
-  .clock {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 4px 6px 2px;
-  }
-  .clock b {
-    font-size: var(--body);
-  }
-  /* Still read out, just not shown. */
-  .clock .extra {
-    position: absolute;
-    clip-path: inset(50%);
-  }
 }
 /* A small phone with its keyboard open: every line counts. */
 @container app (max-height: 350px) {
@@ -491,9 +441,6 @@ canvas {
   }
   .panel .message {
     margin-top: 4px;
-  }
-  .clocks {
-    top: calc(var(--safe-top) + 10px);
   }
 }
 /* A phone on its side: the panel goes beside the fire. */
@@ -508,7 +455,6 @@ canvas {
     max-height: calc(100% - 24px - var(--safe-top) - var(--safe-bottom));
     margin: auto 0;
   }
-  .clocks,
   .logo {
     right: calc(min(44cqw, 400px) + 24px + var(--safe-right));
   }
@@ -530,15 +476,6 @@ canvas {
   @keyframes pop {
     from {
       transform: translate(-50%, -50%) scale(1.4);
-    }
-  }
-  .clock.low {
-    animation: pulse 1s infinite steps(1);
-  }
-  @keyframes pulse {
-    50% {
-      background: #c4243a;
-      transform: translateY(-2px);
     }
   }
 }

@@ -39,8 +39,6 @@ export function App() {
   const panel = useRef<HTMLDivElement>(null);
   useVisibleScreen();
 
-  const playing = game.phase === 'playing';
-
   function begin() {
     // Phones only open the keyboard if the box is focused during the tap itself.
     flushSync(() => void game.begin());
@@ -58,13 +56,7 @@ export function App() {
         fire={game.fire}
         step={game.step}
         panel={panel}
-        over={
-          game.phase === 'home' || game.phase === 'loading'
-            ? 'logo'
-            : playing || game.phase === 'won'
-              ? 'clocks'
-              : null
-        }
+        logo={game.phase === 'home' || game.phase === 'loading'}
       />
       <div className="panel" ref={panel}>
         {game.phase === 'over' && game.result && game.today ? (

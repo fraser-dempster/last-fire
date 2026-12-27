@@ -39,7 +39,7 @@ const SPARKS: Record<Rarity, number> = {
 };
 /** How far an answer shakes the picture, in art pixels. */
 const JOLT: Record<Rarity, number> = { common: 2, uncommon: 2, rare: 3, epic: 4, legendary: 4 };
-/** Higher than any screen, so an answer stops at the top, just under the clocks. */
+/** Higher than any screen, so an answer stops at the top. */
 const TOP = -1000;
 const FLARE_FOR = 0.6;
 /** How long an answer stays on screen, in seconds. */
