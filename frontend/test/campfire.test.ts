@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { NIGHT_SECONDS } from '../../shared/rules';
+import { MAX_SECONDS, NIGHT_SECONDS } from '../../shared/rules';
 import { Campfire } from '../src/game/campfire';
 
 const FRAME = 1 / 24;
@@ -71,9 +71,12 @@ test('an answer stays for a couple of seconds, or until the next one', () => {
 });
 
 test('the rest of the night is skipped once the fire will last until sunrise', () => {
-  const fire = burnFor(12);
-  let now = 12;
-  while (!fire.survived) fire.addLog('Hedgehog', 'legendary', now);
+  const fire = burnFor(15);
+  for (let i = 0; i < 3; i++) fire.addLog('Hedgehog', 'legendary', 15);
+  // The fire can't hold a whole night, so it can only be won once some of it has passed.
+  let now = NIGHT_SECONDS - MAX_SECONDS + 5;
+  for (let i = 0; i < 6; i++) fire.addLog('Hedgehog', 'legendary', now);
+  expect(fire.survived).toBe(true);
   const from = fire.untilSunrise(now);
   expect(from).toBeGreaterThan(50);
   let last = from;
@@ -86,7 +89,7 @@ test('the rest of the night is skipped once the fire will last until sunrise', (
     expect(fire.view(now).dawn).toBeGreaterThanOrEqual(dawn);
     last = fire.untilSunrise(now);
     dawn = fire.view(now).dawn;
-    expect(now).toBeLessThan(15);
+    expect(now).toBeLessThan(38);
   }
   fire.end(now);
   expect(fire.elapsed(now)).toBeCloseTo(NIGHT_SECONDS);

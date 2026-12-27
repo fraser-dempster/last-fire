@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { NIGHT_SECONDS } from '../../shared/rules';
 import { formatTime, outlastedText, shareText, timeOfDay } from '../src/text';
 
 test('times are shown as minutes and seconds', () => {
@@ -34,9 +35,9 @@ test('sharing shows ten logs to a row, and no percentage without other players',
   expect(shareText('2026-12-28', { seconds: 23, outlasted: 42, basis: 'today' }, rarities)).toBe(
     `Last Fire 2026-12-28\nMy bear lasted 0:23 and outlasted 42% of campers.\n${'🟫'.repeat(10)}\n🟧🟨`,
   );
-  expect(shareText('2026-12-28', { seconds: 70, outlasted: null, basis: 'none' }, [])).toBe(
-    'Last Fire 2026-12-28\nMy bear survived the night 🌅.',
-  );
+  expect(
+    shareText('2026-12-28', { seconds: NIGHT_SECONDS, outlasted: null, basis: 'none' }, []),
+  ).toBe('Last Fire 2026-12-28\nMy bear survived the night 🌅.');
   expect(shareText('2026-12-28', { seconds: 23, outlasted: null, basis: 'none' }, [])).toBe(
     'Last Fire 2026-12-28\nMy bear lasted 0:23.',
   );

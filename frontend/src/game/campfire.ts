@@ -51,7 +51,7 @@ const BONUS_FOR = 1.1;
 /** With this much fuel left, in seconds, it starts to get dark and eyes appear. */
 const DANGER_BELOW = 20;
 /** When the sky starts to lighten, in seconds. */
-const DAWN_FROM = 42;
+const DAWN_FROM = 54;
 /** Once the fire will last until sunrise, the rest of the night goes by in this many seconds. */
 const SKIP_FOR = 2.5;
 /** With this much fuel, in seconds, the fire is as big as it gets. */
