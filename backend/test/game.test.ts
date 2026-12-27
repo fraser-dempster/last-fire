@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { after, before, beforeEach, test } from 'node:test';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 import type { PromptFile } from '../../shared/api.ts';
 import { memoryDb, type Db } from '../src/db.ts';
 import { ENOUGH_CAMPERS, finishRun, getToday, startRun, submitAnswer } from '../src/game.ts';
@@ -15,11 +15,11 @@ const DAY = '2026-12-28';
 const at = (seconds: number) => new Date(Date.parse(`${DAY}T12:00:00Z`) + seconds * 1000);
 let db: Db;
 
-before(async () => {
+beforeAll(async () => {
   process.env.GAME_TIME_ZONE = 'UTC';
   db = await memoryDb();
 });
-after(() => db.close());
+afterAll(() => db.close());
 beforeEach(async () => {
   await db.exec('truncate prompts, answers, answer_keys, runs, guesses cascade');
   await importPrompt(db, { ...example, date: DAY });

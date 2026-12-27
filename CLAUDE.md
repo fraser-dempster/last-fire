@@ -55,7 +55,8 @@ If `main` has moved on, merge it into your branch. If a conflict is in code you 
 - Node runs the backend's TypeScript directly, so imports there end in `.ts`, and `enum` and other syntax that needs compiling won't work.
 - Pass values to SQL as `$1`, `$2`. Never build a query by joining in user text.
 - To change the tables, add the next numbered file in `backend/migrations`. Never edit one that's been merged. If two open pull requests use the same number, the later one renumbers.
-- New behaviour or a bug fix needs a test, in `backend/test` or `frontend/test`. Keep them small. Backend tests use an in-memory database, so they're safe to run any time.
+- Each function handles one piece of logic. Split it when it starts doing a second thing, so it stays simple and can be tested on its own.
+- Add unit tests wherever you can, with Vitest, in `backend/test` or `frontend/test`. New behaviour or a bug fix always needs one. Keep them small. Backend tests use an in-memory database, so they're safe to run any time.
 - Pixel art is drawn by code in `frontend/src/art`. Don't add image files for it.
 - Comments explain why, not what.
 
