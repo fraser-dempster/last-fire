@@ -59,7 +59,11 @@ export function App() {
         step={game.step}
         panel={panel}
         over={
-          game.phase === 'home' || game.phase === 'loading' ? 'logo' : playing ? 'clocks' : null
+          game.phase === 'home' || game.phase === 'loading'
+            ? 'logo'
+            : playing || game.phase === 'won'
+              ? 'clocks'
+              : null
         }
       />
       <div className="panel" ref={panel}>
@@ -81,7 +85,7 @@ export function App() {
           </section>
         ) : game.phase === 'loading' || game.phase === 'home' ? (
           <section>
-            <h1>Monsters are watching</h1>
+            <h1>Eyes in the dark</h1>
             <p>
               Only your fire holds them back. Keep it lit for {formatTime(NIGHT_SECONDS)}, until
               sunrise.
@@ -91,6 +95,11 @@ export function App() {
               {game.phase === 'loading' ? 'Gathering wood…' : 'Survive the night'}
             </button>
             {game.counts && <p className="note">Today’s first try counts.</p>}
+          </section>
+        ) : game.phase === 'won' ? (
+          <section role="status">
+            <h1>Your fire will last!</h1>
+            <p>Here comes the sun.</p>
           </section>
         ) : game.phase === 'finishing' ? (
           <section role="status">

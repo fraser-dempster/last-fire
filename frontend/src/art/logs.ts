@@ -1,4 +1,3 @@
-import type { Rarity } from '../../../shared/api';
 import {
   ball,
   cached,
@@ -6,24 +5,14 @@ import {
   Layer,
   limb,
   line,
-  mix,
   outline,
   ramp,
   stamp,
-  type Color,
   type StampOptions,
 } from './draw';
 import { PILE } from './layout';
 import { EDGE } from './palette';
 
-/** The bark of a log, dark to bright. The fourth step is the color the rest of the game uses. */
-export const LOG_COLORS: Record<Rarity, Color[]> = {
-  common: ramp('#3a1f16', '#5e3623', '#835034', '#a9714a', '#d39a68'),
-  uncommon: ramp('#5a1c10', '#8c2f14', '#bd4a1c', '#e8702a', '#ffa45a'),
-  rare: ramp('#6b3d0c', '#9c6312', '#d0931f', '#ffd04a', '#fff0a0'),
-  epic: ramp('#351a66', '#553093', '#8456c8', '#b98af0', '#e2c6ff'),
-  legendary: ramp('#0d3f63', '#15688f', '#2ba0c4', '#62d8f2', '#c4f8ff'),
-};
 /** Fresh wood, dark to bright. */
 const WOOD = ramp('#7a4628', '#a86b3a', '#d39a5a', '#f0c684', '#ffe6b4');
 const BARK = ramp('#24140f', '#3f2417', '#623a22', '#8a5530', '#b87c42');
@@ -41,46 +30,6 @@ const BLADE = [
   '44333222',
   ' 444433 ',
 ];
-
-const TURNS = 16;
-const LONG = 10;
-const THICK = 4;
-/** A split log: bark on one side, bare wood on the other, and a cut end with rings. */
-const log = cached((key) => {
-  const [rarity, turn] = key.split(' ');
-  const bark = LOG_COLORS[rarity as Rarity];
-  const wood = WOOD.map((color, i) => (rarity === 'common' ? color : mix(color, bark[4], 0.45)));
-  const angle = (Number(turn) / TURNS) * Math.PI * 2;
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
-  const d = new Layer(29, 29, 14, 14);
-  for (let y = -12; y <= 12; y++)
-    for (let x = -12; x <= 12; x++) {
-      const u = x * cos + y * sin;
-      const v = y * cos - x * sin;
-      // The end that faces us is an oval. The other is cut a little unevenly.
-      const end = Math.hypot((u - LONG + 2) / 2.6, v / (THICK - 0.4));
-      if (end <= 1) {
-        d.set(x, y, end > 0.68 ? wood[4] : end > 0.3 ? wood[2] : wood[1]);
-        continue;
-      }
-      if (Math.abs(v) > THICK - 0.4 || u > LONG - 2 || u < -LONG + hash(Math.round(v), 3) * 1.5)
-        continue;
-      // Light comes from above however the log has turned.
-      const up = (-v / THICK) * cos;
-      const grain = hash(Math.floor((u + 20) / 4), Math.round(v) + 9);
-      const split = v > 1.4;
-      const step = Math.round(2.6 + up * 1.8 + (grain > 0.72 ? -1 : grain < 0.16 ? 1 : 0));
-      const colors = split ? wood : bark;
-      d.set(x, y, colors[Math.min(4, Math.max(0, step + (split ? 1 : 0)))]);
-    }
-  outline(d, EDGE);
-  return d;
-});
-export function drawLog(d: Layer, x: number, y: number, angle: number, rarity: Rarity) {
-  const turn = Math.round((angle / (Math.PI * 2)) * TURNS) % TURNS;
-  stamp(d, log(`${rarity} ${(turn + TURNS) % TURNS}`), x, y);
-}
 
 /** A cut log in the stack, seen from the end, with a bit of its top running back. */
 function cut(d: Layer, x: number, y: number, r: number, seed: number) {

@@ -1,7 +1,8 @@
 import { hash, noise } from './draw';
 import type { Land } from './land';
-import { HORIZON } from './layout';
+import { HORIZON, TENT } from './layout';
 import { BARK, GRASS, PINE, STONE } from './palette';
+import { paintTent } from './tent';
 
 /** A pine built from drooping rows of boughs, bright on the side that faces the fire. */
 function paintPine(land: Land, x: number, foot: number, high: number, wide: number, seed: number) {
@@ -69,10 +70,16 @@ function paintBush(land: Land, x: number, foot: number, size: number) {
   land.foot = null;
 }
 
-/** The forest closes in on both sides, however wide the screen is. */
+/** Whether a tree would stick out from behind the tent, as if the tent were stuck onto it. */
+const behindTent = (x: number, foot: number, wide: number) =>
+  foot <= TENT.y && x + wide > TENT.x - 22 && x - wide < TENT.x + 47;
+
+/** The forest closes in on both sides, however wide the screen is. The tent stands in a gap in it. */
 export function paintTrees(land: Land) {
   const things: { y: number; paint(): void }[] = [];
+  things.push({ y: TENT.y, paint: () => paintTent(land) });
   const pine = (x: number, y: number, high: number, wide: number) =>
+    behindTent(x, y, wide) ||
     things.push({ y, paint: () => paintPine(land, x, y, high, wide, Math.abs(x) + y + 200) });
   for (const side of [-1, 1]) {
     const edge = side < 0 ? -land.left : land.right;

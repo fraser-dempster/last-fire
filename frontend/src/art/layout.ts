@@ -3,7 +3,8 @@
  * (0, 0), so the scene can be any size and shape. Up is negative.
  */
 export const HORIZON = -58;
-export const BEAR = { x: -48, y: 17 };
+/** Across the fire from the tent. */
+export const BEAR = { x: -47, y: -13 };
 export const TENT = { x: 46, y: -14 };
 export const PILE = { x: 56, y: 22 };
 

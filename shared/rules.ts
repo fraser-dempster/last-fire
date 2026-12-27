@@ -5,21 +5,21 @@
 import type { Rarity } from './api.ts';
 
 /** Keep the fire going this long and the sun comes up. */
-export const NIGHT_SECONDS = 150;
-export const START_SECONDS = 30;
+export const NIGHT_SECONDS = 70;
+export const START_SECONDS = 20;
 /** The most the fire can hold, so nobody can stockpile early and coast to sunrise. */
 export const MAX_SECONDS = 60;
 export const SECONDS_ADDED: Record<Rarity, number> = {
-  common: 1,
-  uncommon: 3,
-  rare: 5,
-  epic: 10,
-  legendary: 15,
+  common: 4,
+  uncommon: 5,
+  rare: 6,
+  epic: 8,
+  legendary: 10,
 };
 /** Most common first. */
 export const RARITIES = Object.keys(SECONDS_ADDED) as Rarity[];
-/** Shortest gap between two logs, in seconds. */
-export const LOG_GAP = 1.5;
+/** Shortest gap between two logs, in seconds. Just enough to see each one land. */
+export const LOG_GAP = 0.3;
 
 export interface Log {
   /** Seconds since the run started. */

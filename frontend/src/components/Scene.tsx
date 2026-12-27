@@ -165,7 +165,7 @@ export function Scene({ fire, step, panel, over }: Props) {
       {shown.labels.map((label) => (
         <div
           key={`${label.kind}${label.id}`}
-          className={`label ${label.kind} ${label.rarity}`}
+          className={`label ${label.kind} ${label.rarity} ${label.leaving ? 'leaving' : ''}`}
           style={{ left: label.left, top: label.top, maxWidth: label.maxWidth }}
         >
           {label.text}
