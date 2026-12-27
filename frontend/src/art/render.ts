@@ -21,6 +21,7 @@ import { DARK } from './palette';
 import { paintTent } from './tent';
 import { paintTrees } from './trees';
 import type { SceneView } from './view';
+import { drawVignette } from './vignette';
 
 let land: Land | null = null;
 let builtFor: Frame = { w: 0, h: 0, x: 0, y: 0 };
@@ -74,9 +75,11 @@ export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
   const sunrise = ending?.kind === 'sunrise' ? ending.age : null;
 
   const reach =
-    (20 + 165 * fire ** 0.85) * (0.8 + 0.2 * flicker(t)) + (flare ? flare.left * 26 : 0);
+    (18 + 165 * fire ** 1.15) * (0.8 + 0.2 * flicker(t)) + (flare ? flare.left * 26 : 0);
   land.light(data, frame, { reach, dawn, danger });
   drawStars(d, land, t, dawn);
+  // Everything after this stands out from the dark: the moon, eyes, monsters and the camp.
+  drawVignette(d, { fire: fire + (flare ? flare.left * 0.25 : 0), dawn });
   const high = -Math.min(150, frame.y * 0.74);
   // Short screens only have room for the logo up there.
   if (dawn < 0.6 && frame.y > 118)
