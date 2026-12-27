@@ -1,27 +1,19 @@
 import {
-  ball,
   cached,
-  clamp,
-  hash,
+  ell,
   hex,
   Layer,
-  limb,
   mix,
-  noise,
   outline,
-  ramp,
   rect,
-  rim,
   stamp,
   type Color,
-  type Shading,
   type StampOptions,
 } from './draw';
 import { TENT } from './layout';
-import { drawSteam, paintMug } from './mug';
-import { BARK, EDGE, WHITE } from './palette';
+import { DARK, INK, WHITE } from './palette';
 
-export type Pose = 'sit' | 'run' | 'cheer';
+export type Pose = 'watch' | 'look up' | 'run' | 'cheer';
 export interface BearState {
   pose: Pose;
   t: number;
@@ -29,511 +21,350 @@ export interface BearState {
   fire: number;
   /** 0 to 1 */
   dawn: number;
-  /** 0 to 1 */
+  /** 0 to 1. He breathes faster when it gets dark. */
   danger: number;
-  /** a log is falling, or just landed */
-  alert?: boolean;
+  /** how toasted the marshmallow is, 0 to 2 */
+  toast: number;
 }
 
-/** Everything he's made of, by night, by firelight and in the morning. */
-const COATS = {
-  fur: [
-    ramp('#0c0b18', '#151424', '#211e32', '#302a42', '#443a54'),
-    ramp('#200f0f', '#3b1f18', '#5e3522', '#87522d', '#ba7c40'),
-    ramp('#301d1b', '#4f3026', '#714832', '#966641', '#c09160'),
-  ],
-  muzzle: [
-    ramp('#1c192b', '#2c273d', '#433b52', '#5e5268'),
-    ramp('#4c2b1c', '#85552f', '#ba8349', '#e6b872'),
-    ramp('#6b4a36', '#9a7150', '#c79c70', '#e8c898'),
-  ],
-  red: [
-    ramp('#1a0c1c', '#2d1226', '#451a31', '#5d263c'),
-    ramp('#4d0f16', '#86191d', '#bf2f26', '#e8562f'),
-    ramp('#5e1620', '#96222a', '#c93a34', '#e5604a'),
-  ],
-  mixed: [
-    ramp('#100a16', '#1c0f1e', '#2a1428', '#3a1b30'),
-    ramp('#2a0c12', '#480f16', '#6a1a1c', '#8c2a22'),
-    ramp('#360f18', '#54151e', '#762329', '#953432'),
-  ],
-  black: [
-    ramp('#08070f', '#0d0c17', '#151321', '#201c2e'),
-    ramp('#130a10', '#1d1118', '#2e1b20', '#472a29'),
-    ramp('#1b131b', '#281d25', '#3a2b32', '#524045'),
-  ],
-  bark: [BARK.night, BARK.lit ?? BARK.night, BARK.dawn],
-  wood: [
-    ramp('#1c1a2b', '#2c283b', '#40394c'),
-    ramp('#7a4a28', '#b57a40', '#e3ae66'),
-    ramp('#8a6040', '#b98a5c', '#dcb588'),
-  ],
-  claw: [ramp('#3b374b'), ramp('#d8bd92'), ramp('#d9cdb4')],
-  eye: [ramp('#8f93b0', '#b9bdd2'), ramp('#e0c79a', '#fff2cf'), ramp('#dccfb8', '#fffaec')],
-} satisfies Record<string, [Color[], Color[], Color[]]>;
-type Coat = Record<keyof typeof COATS, Color[]> & {
-  /** How bright his edges are. */
-  rim: number;
-  /** How dull his mug is. */
-  dusk: number;
-};
+/** At night, and in the morning. */
+const FUR = [
+  ['#8a5134', '#653725', '#a86a40', '#d9a873'],
+  ['#ad6a3a', '#824a2b', '#c98849', '#efc78d'],
+];
+const SCARF = [
+  ['#cf3f45', '#93283a', '#ec6a5c'],
+  ['#df4640', '#a82f38', '#f47f66'],
+];
+const RIM = ['#ffbe6a', '#e9ad68'];
+/** How many steps the morning light on him comes up in. */
+const DAWN_STEPS = 4;
+const between = (pair: string[][], dawn: number) =>
+  pair[0].map((night, i) => mix(hex(night), hex(pair[1][i]), dawn / DAWN_STEPS));
 
-const RIM = hex('#ffa83e');
-const DUSK = hex('#1b1a34');
-const INK = hex('#0b0709');
-/** The light changes in a few hard steps. */
-const FIRE_STEPS = [0, 0.38, 0.75, 1];
-const RIM_STEPS = [0, 0, 0.6, 1];
-const DAWN_STEPS = 5;
+const STICK = [hex('#9a663c'), hex('#6b4128')];
+const MARSHMALLOW = [
+  [hex('#fff8ea'), hex('#e6cfae')],
+  [hex('#f8dfae'), hex('#d9ab70')],
+  [hex('#e0a45f'), hex('#a5683a')],
+];
+const CHEEK = hex('#e9857c');
+const FRINGE = hex('#f6dfae');
+const GLINT = hex('#fff0d0');
 
-function dress(light: string): Coat {
-  const [fire, dawn] = light.split(',').map(Number);
-  const mixed = Object.entries(COATS).map(([name, [night, lit, day]]) => [
-    name,
-    night.map((color, i) => mix(mix(color, lit[i], FIRE_STEPS[fire]), day[i], dawn / DAWN_STEPS)),
-  ]);
-  return {
-    ...(Object.fromEntries(mixed) as Record<keyof typeof COATS, Color[]>),
-    rim: RIM_STEPS[fire] * (1 - (0.6 * dawn) / DAWN_STEPS),
-    dusk: 0.5 * (1 - FIRE_STEPS[fire]) * (1 - dawn / DAWN_STEPS),
-  };
-}
-const lightOn = ({ fire, dawn }: BearState) => {
-  const step = fire < 0.2 ? 0 : fire < 0.42 ? 1 : fire < 0.68 ? 2 : 3;
-  return `${step},${Math.round(clamp(dawn) * DAWN_STEPS)}`;
-};
+/** How many steps the end of his scarf flaps in. */
+const FLAPS = 8;
+/** Middle of his body and the soles of his feet, in the pictures below. */
+const MIDDLE = 17;
+const FEET = 37;
 
-const LIGHT: [number, number, number] = [0.78, -0.22, 0.58];
-const darker = (colors: Color[], by = 1) => colors.map((_, i) => colors[Math.max(0, i - by)]);
-const lighter = (colors: Color[]) =>
-  colors.map((_, i) => colors[Math.min(colors.length - 1, i + 1)]);
-
-/** Fur in overlapping locks that hang to a point, with a dark gap under some of them. */
-function fur(colors: Color[], lift = 0): Shading {
-  const dark = darker(colors);
-  const light = lighter(colors);
-  return {
-    colors,
-    light: LIGHT,
-    lift,
-    pattern(x, y) {
-      // Bent out of line, or the locks look like bricks.
-      const across = x + noise(x * 0.19 + 9, y * 0.21) * 5;
-      const down = y + noise(x * 0.21, y * 0.13 + 30) * 7;
-      const row = Math.floor(down / 5);
-      const side = across + row * 3.3;
-      const lock = Math.floor(side / 6);
-      const luck = hash(lock, row);
-      const tip = 4.7 - Math.abs(side - lock * 6 - 3) * 1.1;
-      if (down - row * 5 > tip) return luck < 0.5 ? dark : undefined;
-      return luck > 0.78 ? light : undefined;
-    },
-  };
+interface Look {
+  pose: Pose;
+  breath: number;
+  blink: number;
+  twitch: number;
+  flap: number;
+  fur: Color[];
+  scarf: Color[];
 }
-/** Buffalo check that bends with whatever is wearing it. */
-function flannel(coat: Coat, place: (x: number, y: number) => [number, number], lift = 0): Shading {
-  return {
-    colors: coat.red,
-    light: LIGHT,
-    lift,
-    pattern(x, y) {
-      const [across, down] = place(x, y);
-      const a = Math.floor(across / 5) & 1;
-      const b = Math.floor(down / 5) & 1;
-      return a && b ? coat.black : a || b ? coat.mixed : coat.red;
-    },
-  };
-}
-type Joint = [x: number, y: number, r: number];
-function sleeve(coat: Coat, [x0, y0]: Joint, [x1, y1]: Joint, lift = 0): Shading {
-  const long = Math.hypot(x1 - x0, y1 - y0);
-  const dx = (x1 - x0) / long;
-  const dy = (y1 - y0) / long;
-  return flannel(
-    coat,
-    (x, y) => [(x - x0) * dy - (y - y0) * dx + 42, (x - x0) * dx + (y - y0) * dy + 40],
-    lift,
-  );
-}
-
-const canvas = () => new Layer(104, 124, 50, 106);
-/** Cuts off the empty edges, so there's less to copy every frame. */
-function trim(d: Layer) {
-  let [left, top, right, bottom] = [d.w, d.h, 0, 0];
-  d.data.forEach((color, i) => {
-    if (!color) return;
-    const x = i % d.w;
-    const y = Math.floor(i / d.w);
-    left = Math.min(left, x);
-    right = Math.max(right, x);
-    top = Math.min(top, y);
-    bottom = Math.max(bottom, y);
-  });
-  const small = new Layer(right - left + 1, bottom - top + 1, d.ox - left, d.oy - top);
-  stamp(small, d, 0, 0);
-  return small;
-}
-/** Puts a finished part on the picture, with its outline and the firelight along its edge. */
-function add(d: Layer, coat: Coat, lit: boolean, draw: (part: Layer) => void) {
-  const part = canvas();
-  draw(part);
-  outline(part, EDGE);
-  if (lit && coat.rim) rim(part, EDGE, RIM, coat.rim);
-  stamp(d, part, 0, 0);
-}
-
-function claws(d: Layer, coat: Coat, x: number, y: number, count: number) {
-  for (let i = 0; i < count; i++) {
-    rect(d, x + i * 3, y, 1, 2, coat.claw[0]);
-    rect(d, x + i * 3 + 1, y - 2, 1, 2, coat.fur[0]);
+const scarfEnd = (d: Layer, x: number, y: number, long: number, { flap, scarf }: Look) => {
+  for (let i = 0; i < long; i++) {
+    const wave = Math.sin(i * 0.4 + (flap / FLAPS) * Math.PI * 2);
+    const left = x + Math.round(wave * i * 0.12);
+    rect(d, left, y + i, 4, 1, i === long - 3 ? FRINGE : scarf[0]);
+    d.set(left, y + i, scarf[1]);
   }
-}
-
-function paintLog(d: Layer, coat: Coat) {
-  add(d, coat, false, (p) => {
-    for (let x = -31; x <= 27; x++)
-      for (let y = -14; y <= -2; y++) {
-        const round = (y + 8) / 6.5;
-        const crack = hash(Math.floor(x / 7) + y * 3, y) < 0.3;
-        p.set(x, y, coat.bark[crack ? 0 : round < -0.6 ? 3 : round < 0.1 ? 2 : 1]);
-      }
-    ball(p, 27, -8, 3.8, 6.4, { colors: [coat.wood[1]] });
-    ball(p, 27, -8, 2.8, 4.8, { colors: [coat.wood[0]] });
-    ball(p, 27, -8, 1.8, 3.4, { colors: [coat.wood[2]] });
-    ball(p, 27, -8, 0.8, 1.4, { colors: [coat.wood[0]] });
-  });
-}
-
-/** (x, y) is the middle of his belly. His back rises to a hump behind his head. */
-function paintTorso(d: Layer, coat: Coat, x: number, y: number, up = 0, flap = -1) {
-  const cloth = flannel(coat, (px, py) => {
-    const nx = clamp((px - x) / 25, -0.98, 0.98);
-    return [Math.asin(nx) * 21 + 63, py - y + nx * nx * 4 + 69];
-  });
-  add(d, coat, true, (p) => {
-    if (flap >= 0)
-      for (let k = 0; k < 20; k++) {
-        const wave = Math.sin(k * 0.45 - (flap * Math.PI) / 2) * (0.6 + k * 0.17);
-        for (let j = 0; j < 13 - k * 0.3; j++) {
-          const px = x - 13 - k;
-          const py = Math.round(y + 3 + j + wave - k * 0.1);
-          const colors = cloth.pattern?.(px, py - wave) ?? coat.red;
-          p.set(px, py, colors[wave < -0.8 ? 2 : wave > 1 ? 0 : 1]);
-        }
-      }
-    ball(p, x - 8, y - 15 - up, 16, 13, cloth);
-    ball(p, x + 8, y - 10 - up, 14, 10, cloth);
-    ball(p, x, y, 22, 17.6 + up, cloth);
-    // The front edge of the shirt, its buttons and the collar.
-    for (let py = y - 10 - up; py < y + 17; py++) {
-      const px = x + 7 + Math.round(Math.sin((py - y + 9) * 0.11) * 2.4);
-      if (!p.get(px, py)) continue;
-      p.set(px, py, coat.black[0]);
-      if ((py - y + 60) % 6 === 0) p.set(px + 2, py, coat.claw[0]);
-    }
-    for (const side of [-1, 1])
-      for (let k = 0; k < 6; k++)
-        for (let i = 0; i < 7 - k; i++) {
-          const edge = i === 0 || i === 6 - k;
-          const px = x + 7 + side * (1 + i + k * 0.4);
-          p.set(px, y - 7 + k - up, edge ? coat.black[0] : coat.red[side < 0 ? 1 : 2]);
-        }
-  });
-}
-
-/** A leg from the hip to a big flat foot. (x, y) is the ground under the foot. */
-function paintLeg(d: Layer, coat: Coat, hip: Joint, knee: Joint, x: number, y: number, lift = 0) {
-  add(d, coat, true, (p) => {
-    limb(p, [knee[0], knee[1], knee[2] - 1], [x, y - 5, 5.6], fur(coat.fur, lift - 0.1));
-    ball(p, x + 1, y - 3.5, 8.4, 3.7, fur(coat.fur, lift));
-    limb(p, hip, knee, fur(coat.fur, lift));
-    claws(p, coat, x - 3, y - 1, 4);
-  });
-}
-
-/** An arm: shirt down to the rolled-up sleeve, then fur. */
-function paintArm(d: Layer, coat: Coat, a: Joint, b: Joint, c: Joint, near = false) {
-  add(d, coat, !near, (p) => {
-    limb(p, b, c, fur(coat.fur, 0.02));
-    limb(p, a, b, sleeve(coat, a, b, near ? -0.04 : 0.02));
-    if (near) claws(p, coat, c[0] - 3, c[1] + 4, 3);
-  });
-}
-/** The mug, and the fingers around it. */
-function paintHeld(d: Layer, coat: Coat, [x, y, tilt]: [number, number, number]) {
-  const mug = canvas();
-  paintMug(mug, x, y, tilt);
-  stamp(d, mug, 0, 0, { tint: DUSK, amount: coat.dusk });
-  if (tilt > 1) return;
-  for (let i = 0; i < 3; i++) {
-    rect(d, x - 5, y - 6 + i * 2, 3 - (i >> 1), 1, coat.fur[3]);
-    rect(d, x - 5, y - 5 + i * 2, 3 - (i >> 1), 1, coat.fur[0]);
-  }
-}
-
-type Look = 'fire' | 'ahead' | 'left' | 'up' | 'shut' | 'wide';
-/** Where the pupils are, and how many pixels of eye show under the lid. */
-const LOOKS: Record<Look, { side: number; open: number }> = {
-  fire: { side: 1, open: 2 },
-  ahead: { side: 0.5, open: 2 },
-  left: { side: 0, open: 2 },
-  up: { side: 0.5, open: 3 },
-  shut: { side: 0, open: 0 },
-  wide: { side: 0.5, open: 4 },
 };
-/** Each eye's left edge and width. He's half turned, so the far one is narrower. */
-const EYES = [
-  { x: -5, w: 5 },
-  { x: 5, w: 4 },
-];
+const dots = (d: Layer, places: number[][], color: Color) => {
+  for (const [x, y] of places) d.set(x, y, color);
+};
 
-/** (x, y) is the bridge of his nose. */
-function paintHead(d: Layer, coat: Coat, x: number, y: number, look: Look, brow = 0, ear = 0) {
-  const f = coat.fur;
-  const { side, open } = LOOKS[look];
-  add(d, coat, true, (p) => {
-    for (const [ex, ey] of [
-      [x - 10 - ear, y - 6 + ear],
-      [x + 13, y - 6],
-    ]) {
-      ball(p, ex, ey, 3.3, 3.4, fur(f));
-      ball(p, ex + 0.5, ey + 0.8, 1.4, 1.8, { colors: [f[0]] });
+/** Turned towards us, and a little towards the fire on his right. */
+function paintFront(d: Layer, look: Look) {
+  const { pose, breath, blink, twitch } = look;
+  const [fur, dark, light, pale] = look.fur;
+  const [red, deep, bright] = look.scarf;
+  const cheer = pose === 'cheer';
+  const up = pose === 'look up' ? 1 : 0;
+
+  // Body, with his side turned away from the fire in the shade
+  const by = -breath;
+  ell(d, 17, 26 + by * 0.5, 10.5, 9 - by * 0.5, fur);
+  for (let y = 16; y < 36; y++)
+    for (let x = 5; x < 11; x++) if (d.get(x, y) && x < 8.5 + Math.sin(y * 0.6)) d.set(x, y, dark);
+  ell(d, 19, 27 + by * 0.5, 6.5, 6, light);
+
+  // Legs: knees towards us when he sits, straight when he stands
+  for (const [x, sole] of [
+    [9, 9],
+    [25, 26],
+  ]) {
+    ell(d, x, cheer ? 32 : 31, 4.6, cheer ? 4.5 : 3.6, fur);
+    if (cheer) {
+      ell(d, sole, 36, 4.4, 1.8, dark);
+      continue;
     }
-    ball(p, x - 5.5, y + 6, 6.9, 7.4, fur(f, -0.04));
-    ball(p, x + 8.5, y + 6, 6.4, 7.4, fur(f));
-    ball(p, x + 1.5, y, 12.2, 8.8, fur(f, 0.04));
-    ball(p, x + 2, y + 11, 8, 5.6, fur(f, -0.12));
-    // Shaggy cheeks
-    for (const [i, j, step] of [
-      [-13, 6, 1],
-      [-13, 7, 1],
-      [-14, 8, 1],
-      [-12, 11, 1],
-      [-11, 12, 0],
-      [-9, 14, 0],
-      [15, 6, 3],
-      [15, 7, 3],
-      [16, 8, 3],
-      [14, 11, 2],
-      [13, 12, 2],
-    ])
-      p.set(x + i, y + j, f[step]);
-    ball(p, x + 2, y + 8.5, 7, 5.4, { colors: coat.muzzle, light: LIGHT });
+    ell(d, sole, 35, 4, 3.2, dark);
+    ell(d, sole, 35.6, 1.8, 1.4, pale);
+    dots(
+      d,
+      [
+        [sole - 2, 33],
+        [sole, 32],
+        [sole + 2, 33],
+      ],
+      pale,
+    );
+  }
 
-    EYES.forEach((eye, n) => {
-      const left = x + eye.x;
-      const lid = y + 1 - open;
-      const raised = look === 'wide' ? 3 : n ? brow * 3 : 0;
-      // Heavy brow, tired lid, the eye, and the bag under it
-      rect(p, left - 1, y - 4 - raised, eye.w + 1, 1, f[4]);
-      rect(p, left - 1 - (n ? 0 : 1), y - 3 - raised, eye.w + 2, 1, f[0]);
-      rect(p, left - 1, y - 2 - raised, eye.w + 1, 1, f[0]);
-      if (raised) rect(p, left, y - 2, eye.w, 1, f[3]);
-      if (open) {
-        rect(p, left - 1, lid, eye.w + 1, 1, INK);
-        rect(p, left, lid + 1, eye.w, open, coat.eye[1]);
-        rect(p, left + Math.round((eye.w - 2) * side), lid + 1, 2, Math.min(2, open), INK);
-      } else {
-        rect(p, left, y - 1, eye.w, 2, f[2]);
-        rect(p, left - 1, y + 1, eye.w + 1, 1, INK);
-      }
-      rect(p, left, y + 2 + (open ? 0 : 1), eye.w - 1, 1, f[1]);
-    });
-
-    // Nose, and a mouth that has never once smiled
-    rect(p, x, y + 3, 5, 3, INK);
-    rect(p, x + 1, y + 6, 3, 1, INK);
-    rect(p, x + 2, y + 7, 1, 3, INK);
-    rect(p, x + 2, y + 3, 2, 1, mix(INK, coat.eye[1], 0.45));
-    rect(p, x - 2, y + 10, 9, 1, INK);
-    p.set(x - 3, y + 11, INK);
-    p.set(x + 7, y + 11, INK);
-  });
-}
-
-const picture = (paint: (d: Layer, coat: Coat, rest: string[]) => void) =>
-  cached((key) => {
-    const [light, ...rest] = key.split('|');
-    const d = canvas();
-    paint(d, dress(light), rest);
-    return trim(d);
-  });
-
-const seats = picture(paintLog);
-const bodies = picture((d, coat, [up]) => {
-  paintTorso(d, coat, -1, -31, Number(up));
-  paintLeg(d, coat, [8, -17, 8], [15, -16, 8], 17, 0);
-  paintLeg(d, coat, [-10, -17, 9], [-12, -15, 9], -12, 1);
-});
-const heads = picture((d, coat, [look, brow, ear]) =>
-  paintHead(d, coat, 0, 0, look as Look, Number(brow), Number(ear)),
-);
-const resting = picture((d, coat) => {
-  paintArm(d, coat, [-20, -40, 8.5], [-24, -28, 7.5], [-14, -19, 5.5], true);
-});
-
-type Mug = [x: number, y: number, tilt: number];
-interface Reach {
-  shoulder: Joint;
-  elbow: Joint;
-  paw: Joint;
-  mug: Mug;
-}
-/** From resting on his knee to the mug at his lips. */
-const SIP: Reach[] = [
-  { shoulder: [18, -37, 7], elbow: [24, -29, 6.3], paw: [19, -24, 5], mug: [21, -24, 0] },
-  { shoulder: [18, -37, 7], elbow: [25, -30, 6.3], paw: [20, -29, 5], mug: [20, -31, 0] },
-  { shoulder: [17, -37, 7], elbow: [25, -32, 6.3], paw: [18, -36, 5], mug: [16, -38, 1] },
-  { shoulder: [17, -37, 7], elbow: [25, -34, 6.3], paw: [15, -39, 5], mug: [11, -40, 2] },
-];
-/** Standing: a toast to nobody in particular. */
-const TOAST: Reach[] = [
-  { shoulder: [16, -53, 7], elbow: [26, -46, 6.3], paw: [27, -55, 5], mug: [28, -58, 0] },
-  { shoulder: [16, -54, 7], elbow: [28, -52, 6.3], paw: [29, -64, 5], mug: [30, -67, 0] },
-  { shoulder: [16, -55, 7], elbow: [28, -58, 6.3], paw: [28, -72, 5], mug: [29, -76, 0] },
-];
-const reaches = picture((d, coat, [toast, step]) => {
-  const { shoulder, elbow, paw, mug } = (toast === '1' ? TOAST : SIP)[Number(step)];
-  paintArm(d, coat, shoulder, elbow, paw);
-  paintHeld(d, coat, mug);
-});
-
-const standing = picture((d, coat, [up]) => {
-  paintLeg(d, coat, [9, -24, 9], [11, -14, 7.5], 12, 0);
-  paintLeg(d, coat, [-11, -24, 9.5], [-12, -14, 8], -12, 1);
-  paintTorso(d, coat, -1, -45, Number(up));
-  paintArm(d, coat, [-21, -54, 8.5], [-27, -40, 7.5], [-25, -28, 5.5], true);
-});
-
-const RUN_FRAMES = 8;
-const running = picture((d, coat, [step]) => {
-  const turn = (Number(step) / RUN_FRAMES) * Math.PI * 2;
-  const up = Math.round(Math.abs(Math.sin(turn)) * 4);
-  const leg = (angle: number, lift: number) => {
-    const reach = Math.cos(angle);
-    const high = Math.max(0, Math.sin(angle));
-    const x = Math.round(reach * 17 + 1);
-    const y = -Math.round(high * 13) - (reach < -0.7 ? 3 : 0);
-    paintLeg(d, coat, [1, -24 - up, 9], [reach * 9 + 7, -16 - high * 8 - up, 7.5], x, y, lift);
+  // Head
+  const hx = up;
+  const hy = -breath - up;
+  const ear = (x: number, y: number, r: number) => {
+    ell(d, x + hx, y + hy, r, r, fur);
+    ell(d, x + hx + 0.4, y + hy + 0.7, r - 1.8, r - 1.8, dark);
   };
-  const swing = Math.cos(turn);
-  leg(turn + Math.PI, -0.16);
-  paintTorso(d, coat, 0, -39 - up, 0, Number(step) % 4);
-  leg(turn, 0);
-  // The mug goes first. It always has.
-  const lift = Math.round(Math.sin(turn * 2) * 2);
-  paintArm(d, coat, [18, -46 - up, 7], [27, -39 - up, 6.2], [33, -46 - up + lift, 5]);
-  paintHeld(d, coat, [36, -47 - up + lift, 0]);
-  paintHead(d, coat, 9, -61 - up, 'wide', 0, 1);
-  paintArm(
+  ear(9 - twitch, 4.6 + twitch, 3.4);
+  ear(26, 4.4, 3.2);
+  ell(d, 18 + hx, 11.5 + hy, 10.4, 8.4, fur);
+  for (let y = 4; y < 21; y++)
+    for (let x = 6; x < 12; x++)
+      if (d.get(x + hx, y + hy) && x < 9.5 + Math.sin(y * 0.6) * 0.8) d.set(x + hx, y + hy, dark);
+  ell(d, 20 + hx, 6.6 + hy, 5, 2.4, light);
+  ell(d, 21.5 + hx, 15 + hy, 4.6, 3.2, pale);
+  rect(d, 21 + hx, 12 + hy, 3, 2, INK);
+  d.set(21 + hx, 12 + hy, GLINT);
+  dots(
     d,
-    coat,
-    [-15, -48 - up, 8.2],
-    [-21 - swing * 7, -37 - up, 7],
-    [-17 - swing * 13, -29 - up - Math.abs(swing) * 5, 5.4],
-    true,
+    [
+      [22, 14],
+      [20, 15],
+      [24, 15],
+      [21, 16],
+      [22, 16],
+      [23, 16],
+    ].map(([x, y]) => [x + hx, y + hy]),
+    INK,
   );
+  for (const x of [14, 24]) {
+    if (cheer) {
+      // Eyes squeezed shut with joy
+      dots(
+        d,
+        [
+          [x - 1, 11],
+          [x, 10],
+          [x + 1, 10],
+          [x + 2, 11],
+        ].map(([a, b]) => [a + hx, b + hy]),
+        INK,
+      );
+    } else if (blink) rect(d, x + hx, 11 + hy, 2, 1, INK);
+    else {
+      rect(d, x + hx, 9 + hy, 2, 3, INK);
+      d.set(x + 1 + hx, 9 + hy, WHITE);
+    }
+  }
+  rect(d, 12 + hx, 13 + hy, 3, 1, CHEEK);
+  rect(d, 26 + hx, 13 + hy, 2, 1, CHEEK);
+
+  // Scarf
+  for (let x = 8; x <= 27; x++) {
+    const y = 18 + by + Math.round((1 - ((x - 17.5) / 9.5) ** 2) * 2);
+    rect(d, x, y, 1, 3, red);
+    d.set(x, y, bright);
+    if (x < 12 || x % 5 === 0) d.set(x, y + 2, deep);
+  }
+  scarfEnd(d, 12, 22 + by, 8, look);
+
+  // Arms
+  if (cheer)
+    for (const [x, lean] of [
+      [6, -1],
+      [28, 1],
+    ]) {
+      for (let i = 0; i < 9; i++) ell(d, x + lean * i * 0.5, 24 - i * 1.6, 2.4, 2.2, fur);
+      ell(d, x + lean * 4.5, 9, 2.6, 2.4, light);
+    }
+  else {
+    ell(d, 7.5, 25.5 + by, 2.8, 4, dark);
+    ell(d, 9, 29 + by, 2.6, 2, fur);
+    ell(d, 26, 25 + by, 3.6, 2.8, fur);
+    rect(d, 23, 27 + by, 6, 1, dark);
+    ell(d, 29.5, 24.5 + by, 2.2, 2, light);
+  }
+}
+
+/** From the side, for when he runs. */
+function paintSide(d: Layer, look: Look) {
+  const [fur, dark, light, pale] = look.fur;
+  const [red, deep, bright] = look.scarf;
+  const { twitch } = look;
+  // Far foot, body, near leg and tail
+  ell(d, 27, 35, 4.6, 2.6, dark);
+  dots(
+    d,
+    [
+      [30, 34],
+      [31, 35],
+    ],
+    pale,
+  );
+  ell(d, 16, 27, 10.5, 9.5, fur);
+  for (let y = 18; y < 36; y++)
+    for (let x = 4; x < 11; x++) if (d.get(x, y) && x < 8 + Math.sin(y * 0.5)) d.set(x, y, dark);
+  ell(d, 20, 25, 4.5, 5, light);
+  ell(d, 18, 27, 5, 5, fur);
+  ell(d, 14, 33, 8, 4.4, fur);
+  dots(
+    d,
+    [
+      [8, 30],
+      [9, 29],
+      [11, 28],
+      [13, 28],
+      [15, 28],
+    ],
+    dark,
+  );
+  ell(d, 20, 35, 4.4, 2, dark);
+  ell(d, 10, 31, 4, 3.4, dark);
+  rect(d, 9, 28, 3, 5, pale);
+  rect(d, 8, 29, 5, 3, pale);
+  d.set(9, 29, GLINT);
+  // Head
+  const ear = (x: number, y: number, r: number) => {
+    ell(d, x, y, r, r, fur);
+    ell(d, x + 0.6, y + 0.7, r - 1.8, r - 1.8, dark);
+  };
+  ear(26, 4.6, 3);
+  ell(d, 19, 12, 10, 8.6, fur);
+  for (let y = 4; y < 22; y++)
+    for (let x = 8; x < 14; x++)
+      if (d.get(x, y) && x < 11.5 + Math.sin(y * 0.6) * 0.8) d.set(x, y, dark);
+  ell(d, 22, 8, 5, 3, light);
+  ear(13 - twitch, 5 + twitch, 3.5);
+  ell(d, 29, 12.5, 2.6, 2.4, pale);
+  rect(d, 30, 10, 2, 2, INK);
+  d.set(30, 14, INK);
+  rect(d, 26, 8, 2, 3, INK);
+  d.set(27, 8, WHITE);
+  rect(d, 25, 13, 2, 1, CHEEK);
+  // Scarf and arm
+  for (let x = 8; x <= 27; x++) {
+    const y = 19 + Math.round((1 - ((x - 17.5) / 9.5) ** 2) * 1.6);
+    rect(d, x, y, 1, 3, red);
+    d.set(x, y, bright);
+    if (x < 12 || x % 5 === 0) d.set(x, y + 2, deep);
+  }
+  scarfEnd(d, 15, 22, 9, look);
+  ell(d, 24.5, 26, 4.6, 2.8, fur);
+  rect(d, 22, 28, 6, 1, dark);
+  ell(d, 28.5, 25, 2, 2, light);
+}
+
+/** A warm edge on the side facing the fire, then a dark outline. */
+function finish(d: Layer, lit: boolean, dawn: number) {
+  const drawn = new Layer(d.w, d.h, d.ox, d.oy, d.data.slice());
+  const edge = mix(hex(RIM[0]), hex(RIM[1]), dawn / DAWN_STEPS);
+  for (let y = -d.oy; y < d.h - d.oy; y++)
+    for (let x = -d.ox; x < d.w - d.ox; x++) {
+      const has = (i: number, j: number) => drawn.get(x + i, y + j) !== 0;
+      if (!has(0, 0)) {
+        if (has(1, 0) || has(-1, 0) || has(0, 1) || has(0, -1)) d.set(x, y, INK);
+      } else if (lit && y <= 33 && x >= 12 && drawn.get(x, y) !== INK)
+        if (!has(1, 0) || (!has(0, -1) && x > 14)) d.set(x, y, edge);
+    }
+}
+
+/** Held down towards the fire, in front of him. */
+function paintMarshmallow(d: Layer, breath: number, toast: number) {
+  for (let i = 0; i < 11; i++)
+    d.set(32 + i, 24 - breath + Math.round(i * 0.7), STICK[i % 4 === 3 ? 1 : 0]);
+  const [x, y] = [42, 31 - breath];
+  const [sugar, crust] = MARSHMALLOW[toast];
+  rect(d, x, y - 1, 5, 7, INK);
+  rect(d, x - 1, y, 7, 5, INK);
+  rect(d, x, y, 5, 5, sugar);
+  rect(d, x, y + 4, 5, 1, crust);
+  rect(d, x + 4, y, 1, 5, crust);
+}
+
+const picture = cached((key) => {
+  const [name, ...numbers] = key.split('|');
+  const [breath, blink, twitch, flap, toast, lit, dawn] = numbers.map(Number);
+  const pose = name as Pose;
+  const d = new Layer(70, 56, 12, 10);
+  const look = {
+    pose,
+    breath,
+    blink,
+    twitch,
+    flap,
+    fur: between(FUR, dawn),
+    scarf: between(SCARF, dawn),
+  };
+  if (pose === 'run') paintSide(d, look);
+  else paintFront(d, look);
+  finish(d, lit > 0, dawn);
+  if (pose === 'watch' || pose === 'look up') paintMarshmallow(d, breath, toast);
+  // Everyone else measures him from the ground under his middle.
+  d.ox += MIDDLE;
+  d.oy += FEET;
+  return d;
 });
 
-/** 0 to 3: how far up the mug is. He never hurries. */
-function sip(t: number, danger: number) {
-  const every = danger > 0.66 ? 5 : danger > 0.33 ? 8 : 13;
-  const k = (t % every) - (every - 3.6);
-  return k < 0 ? 0 : k < 0.25 ? 1 : k < 0.5 ? 2 : k < 2.9 ? 3 : k < 3.15 ? 2 : 1;
-}
+const WOOD = [hex('#7d4a2c'), hex('#5f3622'), hex('#9a633c')];
+const RINGS = [hex('#e8b878'), hex('#cf9a5c')];
+const seat = cached(() => {
+  const d = new Layer(50, 20, 25, 16);
+  rect(d, -17, -9, 33, 8, WOOD[0]);
+  rect(d, -17, -9, 33, 2, WOOD[2]);
+  rect(d, -17, -3, 33, 2, WOOD[1]);
+  for (const [x, y, w] of [
+    [-16, -6, 5],
+    [-6, -5, 3],
+    [8, -6, 4],
+  ])
+    rect(d, x, y, w, 1, WOOD[1]);
+  ell(d, -17, -5, 1.6, 3.6, WOOD[1]);
+  ell(d, 16, -5, 3, 3.8, RINGS[0]);
+  ell(d, 16, -5, 1.6, 2.2, RINGS[1]);
+  d.set(16, -5, RINGS[0]);
+  outline(d, INK);
+  return d;
+});
 
-/** The log he sits on, for when he's left it. */
-export function drawSeat(d: Layer, x: number, y: number, state: BearState) {
-  stamp(d, seats(lightOn(state)), x, y);
-}
+/** The log he sits on. (x, y) is the same place as the bear's. */
+export const drawSeat = (d: Layer, x: number, y: number, options?: StampOptions) =>
+  stamp(d, seat(''), x, y, options);
 
-/** (x, y) is the ground under him. */
+/** (x, y) is the ground under him. He shrinks towards his feet as he gets further away. */
 export function drawBear(
   d: Layer,
   x: number,
   y: number,
-  state: BearState,
+  { pose, t, fire, dawn, danger, toast }: BearState,
   options: StampOptions = {},
 ) {
-  const { pose, t, danger, alert } = state;
-  const { flip = false, scale = 1 } = options;
-  const light = lightOn(state);
-  const place = (part: Layer, dx = 0, dy = 0) =>
-    stamp(d, part, x + dx * scale * (flip ? -1 : 1), y + dy * scale, options);
-
-  if (pose === 'run') {
-    place(running(`${light}|${Math.floor(t * 15) % RUN_FRAMES}`));
-    drawSlosh(d, x, y, state, flip ? -scale : scale);
-    return;
-  }
-
-  const up = Math.sin(t * 1.5) > 0.1 ? 1 : 0;
-  const blink = t % 4.3 < 0.14 || (t % 12.9 > 0.3 && t % 12.9 < 0.42);
-  const ear = t % 7.1 < 0.12 || (t % 7.1 > 0.24 && t % 7.1 < 0.34) ? 1 : 0;
-  const look = blink ? 'shut' : alert ? 'up' : danger > 0.4 ? 'left' : 'fire';
-  if (pose === 'cheer') {
-    const k = t % 3.2;
-    const step = k < 0.5 ? 0 : k < 0.64 ? 1 : k < 2.5 ? 2 : k < 2.7 ? 1 : 0;
-    const nod = k > 1.2 && k < 1.9 ? 2 : 0;
-    place(seats(light));
-    place(standing(`${light}|${up}`));
-    place(reaches(`${light}|1|${step}`), 0, -up);
-    place(heads(`${light}|${blink || nod ? 'shut' : 'ahead'}|0|${ear}`), 3, -67 - up + nod);
-    return;
-  }
-
-  const step = sip(t, danger);
-  const head = heads(`${light}|${look}|${danger > 0.85 ? 1 : 0}|${ear}`);
-  const arm = reaches(`${light}|0|${step}`);
-  place(seats(light));
-  place(bodies(`${light}|${up}`));
-  if (step < 2) place(arm, 0, -up);
-  place(head, 3, -53 - up);
-  if (step > 1) place(arm, 0, -up);
-  place(resting(light), 0, -up);
-  if (!step && !flip && scale === 1) drawSteam(d, x + 21, y - 24 - up, t);
+  const breath = pose !== 'run' && Math.sin(t * (2.1 + danger * 4)) > 0 ? 1 : 0;
+  const blink = t % 3.7 < 0.15 ? 1 : 0;
+  const twitch = t % 5.3 < 0.18 || (t % 5.3 > 0.34 && t % 5.3 < 0.5) ? 1 : 0;
+  const speed = pose === 'run' ? 9 : pose === 'cheer' ? 6 : 2.2;
+  const flap = Math.floor(((t * speed) / (Math.PI * 2)) * FLAPS) % FLAPS;
+  const lit = fire > 0.12 ? 1 : 0;
+  const morning = Math.round(dawn * DAWN_STEPS);
+  const s = picture([pose, breath, blink, twitch, flap, toast, lit, morning].join('|'));
+  const dim = Math.round(Math.max(0, 1 - fire * 1.8 - dawn) * 3) / 3;
+  stamp(d, s, x, y, { tint: DARK, amount: dim * 0.42, ...options });
 }
 
-const COFFEE = ramp('#4a2212', '#8a4c26', '#c98a4e');
-/** Coffee leaves the mug a gulp at a time, and lands behind him. */
-function drawSlosh(d: Layer, x: number, y: number, { t, fire, dawn }: BearState, scale: number) {
-  const tall = Math.abs(scale);
-  const dim = Math.max(fire, dawn) < 0.42 ? 0.5 : 0;
-  const [dark, middle, bright] = COFFEE.map((color) => mix(color, DUSK, dim));
-  for (let i = 0; i < 6; i++) {
-    const turn = t * 1.7 + i / 6;
-    const age = turn % 1;
-    const luck = hash(i, Math.floor(turn));
-    const px = x + (36 - age * (14 + luck * 30)) * scale;
-    const py = y + (-58 - age * (44 + luck * 26) + age * age * 84) * tall;
-    const big = age < 0.75 && tall > 0.6 ? 2 : 1;
-    rect(d, px, py, big, big + (luck > 0.5 ? 1 : 0), dark);
-    rect(d, px, py, big, 1, middle);
-    if (big > 1) d.set(px, py, bright);
-  }
-}
-
-const RIM_BLUE = ramp('#2a4274', '#5f86c8');
-/** All that can be seen of him once he's in the tent: two eyes and the rim of a mug. */
+/** All that can be seen of him once he's in the tent. */
 export function drawHidingBear(d: Layer, t: number) {
-  const shake = Math.floor(t * 12) % 2;
-  const x = TENT.x - 5 + (t % 1.9 < 1.2 ? shake : 0);
-  const y = TENT.y - 18;
-  if (t % 3.1 > 0.14) {
-    const glance = t % 5.3;
-    const side = glance < 2.4 ? 0 : glance < 4 ? 2 : 1;
-    const white = COATS.eye[1][1];
-    for (const eye of [x, x + 7]) {
-      rect(d, eye, y, 4, 5, white);
-      rect(d, eye + side, y + 2, 2, 2, INK);
-    }
+  if (t % 2.7 < 0.15) return;
+  const x = TENT.x - 4 + (Math.floor(t * 12) % 2);
+  for (const eye of [x, x + 6]) {
+    rect(d, eye, TENT.y - 13, 3, 3, WHITE);
+    rect(d, eye + 1, TENT.y - 12, 1, 2, INK);
   }
-  // The rim of the mug he saved, held close
-  const mx = TENT.x + 1;
-  const my = TENT.y - 9;
-  rect(d, mx + 1, my, 6, 1, RIM_BLUE[1]);
-  rect(d, mx + 1, my + 2, 6, 1, RIM_BLUE[0]);
-  d.set(mx, my + 1, RIM_BLUE[1]);
-  d.set(mx + 7, my + 1, RIM_BLUE[1]);
-  rect(d, mx + 1 + (Math.floor(t * 1.5) % 4), my, 2, 1, WHITE);
 }

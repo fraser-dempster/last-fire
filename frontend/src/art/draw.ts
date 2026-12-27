@@ -72,6 +72,12 @@ export class Layer {
 export function rect(d: Layer, x: number, y: number, w: number, h: number, color: Color) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) d.set(x + i, y + j, color);
 }
+/** A flat ellipse. */
+export function ell(d: Layer, cx: number, cy: number, rx: number, ry: number, color: Color) {
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
+    for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++)
+      if (((x - cx) / (rx + 0.2)) ** 2 + ((y - cy) / (ry + 0.2)) ** 2 <= 1) d.set(x, y, color);
+}
 export function line(d: Layer, x0: number, y0: number, x1: number, y1: number, color: Color) {
   const steps = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
   for (let i = 0; i <= steps; i++)
@@ -146,17 +152,6 @@ export function outline(d: Layer, color: Color) {
       }
     }
 }
-/** Catches the light along the edges that face right, just inside the outline. */
-export function rim(d: Layer, edge: Color, color: Color, amount: number) {
-  const drawn = d.data.slice();
-  for (let y = 0; y < d.h; y++)
-    for (let x = 0; x < d.w - 2; x++) {
-      const i = y * d.w + x;
-      if (drawn[i] && drawn[i] !== edge && drawn[i + 1] === edge && !drawn[i + 2])
-        d.data[i] = mix(drawn[i], color, amount);
-    }
-}
-
 /** Keeps pictures that are slow to draw. */
 export function cached(draw: (key: string) => Layer) {
   const kept = new Map<string, Layer>();

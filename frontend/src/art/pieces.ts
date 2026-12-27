@@ -1,5 +1,5 @@
 import type { Rarity } from '../../../shared/api';
-import { drawBear, type Pose } from './bear';
+import { drawBear, drawSeat, type Pose } from './bear';
 import type { Layer } from './draw';
 import { drawFire } from './fire';
 import { PILE } from './layout';
@@ -16,11 +16,14 @@ export interface Piece {
 
 /** Every piece on the art page. Add new art here. The landscape shows up in the whole scene. */
 export const PIECES: Piece[] = [
-  ...(['sit', 'run', 'cheer'] as Pose[]).map((pose): Piece => ({
+  ...(['watch', 'look up', 'run', 'cheer'] as Pose[]).map((pose): Piece => ({
     name: `Bear, ${pose}`,
     file: 'bear.ts',
-    area: [84, 92, 40, 86],
-    draw: (d, view) => drawBear(d, 0, 0, { pose, ...view }),
+    area: [70, 56, 28, 48],
+    draw: (d, view) => {
+      if (pose !== 'run') drawSeat(d, 0, 0);
+      drawBear(d, 0, 0, { pose, toast: 0, ...view });
+    },
   })),
   {
     name: 'Campfire',

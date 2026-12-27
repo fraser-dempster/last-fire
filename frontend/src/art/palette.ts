@@ -82,18 +82,10 @@ export const FLOWER: Tone = {
 
 /** The outline around characters and props. */
 export const EDGE = hex('#160d12');
+/** The outline around the bear. */
+export const INK = hex('#3a1c14');
 export const DARK = hex('#0a0f20');
 export const WHITE = hex('#ffffff');
 /** Hottest first. */
-export const FIRE = ramp(
-  '#ffffff',
-  '#fff3a6',
-  '#ffe26b',
-  '#ffc23d',
-  '#ff8a2a',
-  '#f2561d',
-  '#c9281f',
-  '#8a1f17',
-  '#4a1712',
-);
-export const SMOKE = ramp('#6f6470', '#565060', '#403c4c', '#2c2a3a', '#1c1c2c');
+export const FIRE = ramp('#fff0b0', '#fdc23e', '#f7812a', '#cf3b24');
+export const SMOKE = hex('#4a4a58');

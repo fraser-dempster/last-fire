@@ -41,13 +41,12 @@ export interface Label {
   y: number;
 }
 
-const HOT = FIRE.slice(1, 7);
 const SPARKS: Record<Rarity, { count: number; colors: Color[] }> = {
-  common: { count: 14, colors: HOT },
-  uncommon: { count: 20, colors: HOT },
-  rare: { count: 30, colors: ramp('#ffffff', '#fff3a6', '#ffd04a', '#c48412') },
-  epic: { count: 44, colors: ramp('#ffffff', '#ecc8ff', '#b98af0', '#6b2cc0') },
-  legendary: { count: 60, colors: ramp('#ffffff', '#c8f6ff', '#62d8f2', '#1f6f9c') },
+  common: { count: 8, colors: FIRE },
+  uncommon: { count: 11, colors: FIRE },
+  rare: { count: 16, colors: ramp('#ffffff', '#fff3a6', '#ffd04a', '#c48412') },
+  epic: { count: 22, colors: ramp('#ffffff', '#ecc8ff', '#b98af0', '#6b2cc0') },
+  legendary: { count: 30, colors: ramp('#ffffff', '#c8f6ff', '#62d8f2', '#1f6f9c') },
 };
 /** How far a landing log shakes the picture, in art pixels. */
 const JOLT: Record<Rarity, number> = { common: 1, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
@@ -139,7 +138,7 @@ export class Campfire {
     let size = 1; // Roaring on the home page
     if (lost) size = 0;
     else if (this.over) size = 0.55;
-    else if (this.started) size = 0.1 + 0.85 * Math.min(1, fuel / START_SECONDS);
+    else if (this.started) size = 0.02 + 0.93 * Math.min(1, fuel / START_SECONDS);
     let danger = this.started ? Math.max(0, 1 - fuel / DANGER_BELOW) : 0;
     if (this.over) danger = lost ? 1 : 0;
     // The sun itself waits until the night is won.
@@ -179,8 +178,14 @@ export class Campfire {
         this.endedAt === null
           ? null
           : { kind: this.survived ? 'sunrise' : 'caught', age: now - this.endedAt },
+      toast: Math.min(2, Math.floor(this.elapsed(now) / 50)),
       falling: this.falling,
-      sparks: this.sparks.map(({ life, full, ...spark }) => ({ ...spark, left: life / full })),
+      sparks: this.sparks.map(({ x, y, life, full, colors }) => ({
+        x,
+        y,
+        left: life / full,
+        colors,
+      })),
     };
   }
 
