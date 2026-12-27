@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { after, before, beforeEach, test } from 'node:test';
+import type { PromptFile } from '../../shared/api.ts';
+import { memoryDb, type Db } from '../src/db.ts';
+import { ENOUGH_CAMPERS, finishRun, getToday, startRun, submitAnswer } from '../src/game.ts';
+import { findAnswer, toKey } from '../src/match.ts';
+import { approvePrompt, checkFile, importPrompt, reopenPrompt } from '../src/prompts.ts';
+import { buildServer } from '../src/server.ts';
+
+const example: PromptFile = JSON.parse(
+  readFileSync(new URL('../examples/spikes.json', import.meta.url), 'utf8'),
+);
+const DAY = '2026-12-28';
+const at = (seconds: number) => new Date(Date.parse(`${DAY}T12:00:00Z`) + seconds * 1000);
+let db: Db;
+
+before(async () => {
+  process.env.GAME_TIME_ZONE = 'UTC';
+  db = await memoryDb();
+});
+after(() => db.close());
+beforeEach(async () => {
+  await db.exec('truncate prompts, answers, answer_keys, runs, guesses cascade');
+  await importPrompt(db, { ...example, date: DAY });
+  await approvePrompt(db, DAY);
+});
+
+async function play(device: string, answers: [number, string][], end = 400) {
+  const { runId, counts } = await startRun(db, device, at(0));
+  const results = [];
+  for (const [time, text] of answers) results.push(await submitAnswer(db, runId, text, at(time)));
+  return { runId, counts, results, finish: await finishRun(db, runId, at(end)) };
+}
+
+test('spelling variations count as the same answer', () => {
+  for (const text of ['Sea Urchins', 'the sea-urchin', ' SEA  URCHIN '])
+    assert.equal(toKey(text), toKey('sea urchin'));
+  assert.equal(toKey('cactus'), 'cactus');
+  assert.equal(toKey('Brushes'), toKey('brush'));
+});
+
+test('small typos are forgiven, unless two answers are equally close', () => {
+  const keys = new Map([
+    ['hedgehog', 1],
+    ['pineapple', 2],
+    ['spear', 3],
+    ['spean', 4],
+    ['pin', 5],
+  ]);
+  assert.equal(findAnswer('hegdehog', keys), 1);
+  assert.equal(findAnswer('pinaple', keys), undefined);
+  assert.equal(findAnswer('pineaple', keys), 2);
+  assert.equal(findAnswer('speat', keys), undefined);
+  assert.equal(findAnswer('pig', keys), undefined);
+});
+
+test('a full run', async () => {
+  const { results, finish, counts } = await play('a', [
+    [0, 'cactus'],
+    [2, 'Sea Urchins'],
+    [4, 'cacti?'],
+    [5, 'the cactus'],
+    [6, 'zzzzzzzz'],
+    [60, 'hedgehog'],
+  ]);
+  assert.equal(counts, true);
+  assert.deepEqual(
+    results.map((r) => r.result),
+    ['accepted', 'accepted', 'unknown', 'repeat', 'unknown', 'finished'],
+  );
+  assert.deepEqual(results[1], { result: 'accepted', name: 'sea urchin', rarity: 'rare' });
+  // Full at 2 seconds with 15 to burn: 13 before the speed-up, then 2 at 1.25x.
+  assert.ok(Math.abs(finish.seconds - (15 + 2 / 1.25)) < 0.01);
+  assert.deepEqual([finish.outlasted, finish.basis], [null, 'none']);
+});
+
+test('logs can not be thrown on faster than the rules allow', async () => {
+  const { results } = await play('a', [
+    [0, 'cactus'],
+    [0.3, 'nail'],
+  ]);
+  assert.equal(results[1].result, 'too_fast');
+});
+
+test('only the first run counts, and finishing twice gives the same time', async () => {
+  const first = await play('a', [[0, 'cactus']]);
+  assert.deepEqual(await finishRun(db, first.runId, at(999)), first.finish);
+  assert.equal((await play('a', [[0, 'mace']])).counts, false);
+  assert.equal((await db.query('select 1 from runs where counts')).length, 1);
+});
+
+test('opening the page twice does not use up your try', async () => {
+  const one = await startRun(db, 'a', at(0));
+  assert.deepEqual(await startRun(db, 'a', at(5)), one);
+});
+
+test('the percentage comes from real runs, today only once enough people have played', async () => {
+  for (let i = 0; i < 4; i++) await play(`short${i}`, [[0, 'zzzzzzzz']]);
+  const early = await play('me', [[0, 'cactus']]);
+  assert.deepEqual([early.finish.outlasted, early.finish.basis], [100, 'all']);
+  const slow = await play('other', [[0, 'zzzzzzzz']]);
+  assert.equal(slow.finish.outlasted, 0);
+  for (let i = 0; i < ENOUGH_CAMPERS; i++) await play(`more${i}`, [[0, 'zzzzzzzz']]);
+  const { campers } = await getToday(db, at(0));
+  assert.equal(campers.basis, 'today');
+  assert.equal(campers.times.length, 20);
+});
+
+test('drafts stay hidden, and approved days are protected', async () => {
+  const next = { ...example, date: '2026-12-29' };
+  await importPrompt(db, next);
+  await assert.rejects(getToday(db, new Date('2026-12-29T12:00:00Z')), /no prompt/);
+  await approvePrompt(db, next.date);
+  await assert.rejects(importPrompt(db, next), /already approved/);
+  await reopenPrompt(db, next.date, DAY);
+  await importPrompt(db, next);
+  await assert.rejects(reopenPrompt(db, DAY, DAY), /has started/);
+});
+
+test('a file with clashing answers is refused with a reason', () => {
+  const { problems } = checkFile({
+    date: 'soon',
+    prompt: 'x',
+    answers: [
+      { name: 'urchin', rarity: 'rare' },
+      { name: 'sea urchin', aliases: ['urchins'], rarity: 'rare' },
+    ],
+  });
+  assert.equal(problems.length, 2);
+  assert.match(problems[1], /belongs to both/);
+});
+
+test('the API never sends the answers, and rejects bad requests', async () => {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' }).format(new Date());
+  if (today !== DAY) {
+    await importPrompt(db, { ...example, date: today });
+    await approvePrompt(db, today);
+  }
+  const app = buildServer(db);
+  const response = await app.inject('/api/today');
+  assert.deepEqual(Object.keys(response.json()).sort(), ['campers', 'date', 'prompt']);
+  const send = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
+  assert.equal((await send('/api/runs', {})).statusCode, 400);
+  assert.equal((await send('/api/runs/nope/answers', { text: 'x' })).statusCode, 400);
+  const { runId } = (await send('/api/runs', { deviceId: 'a' })).json();
+  assert.equal(
+    (await send(`/api/runs/${runId}/answers`, { text: 'nail' })).json().rarity,
+    'common',
+  );
+  await app.close();
+});

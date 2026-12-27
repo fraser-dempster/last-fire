@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.DS_Store
+*.log
+# Local database
+backend/.data
+# This repo is public. Real answer lists would spoil upcoming days.
+backend/answers/*
+!backend/answers/README.md

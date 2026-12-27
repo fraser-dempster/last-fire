@@ -1,0 +1,70 @@
+# Last Fire
+
+A daily word game for your phone. Everyone gets the same prompt, like "Name things with spikes". Each answer throws a log on the campfire, and rarer answers burn longer. How long can you keep the bear warm?
+
+"Last Fire" is a working title.
+
+<img src="design/screenshots/playing.png" width="280" alt="A pixel-art bear by a campfire at night, with a prompt and a text box below" />
+
+## Get started
+
+You need [Node 24 or newer](https://nodejs.org). There is no database to install.
+
+```sh
+npm install
+npm run dev
+```
+
+- **The game:** http://localhost:5173
+- **The art page:** http://localhost:5173/art.html
+
+An example prompt loads by itself. Add `?time=Dawn`, `Midday`, `Dusk` or `Night` to the game's address to see each time of day.
+
+## Where things live
+
+| Folder      | What's in it                                                     |
+| ----------- | ---------------------------------------------------------------- |
+| `frontend/` | The game, in React. `src/game` is the play, `src/art` is the art |
+| `backend/`  | The Node server, the database and the tools for loading answers  |
+| `shared/`   | What the two sides agree on: the API and the rules of the fire   |
+| `design/`   | How design works here, and screenshots                           |
+
+## Who can work on what
+
+Each part can move without waiting for the others.
+
+| Part           | Mostly works in                                | Start with                                   |
+| -------------- | ---------------------------------------------- | -------------------------------------------- |
+| Design and art | Figma, `frontend/src/art`                      | The art page and [design/](design/README.md) |
+| Game           | `frontend/src/game`, `frontend/src/components` | `useGame.ts`                                 |
+| Backend        | `backend/src`                                  | `game.ts` and `migrations/`                  |
+| Answer maker   | `backend/src/prompts.ts`, new files            | `backend/examples/spikes.json`               |
+
+`shared/` affects everyone, so mention it to the others before you change it. To make the game easier or harder, change the numbers in `shared/rules.ts`.
+
+## Getting a day ready
+
+Answers are loaded before the day they're needed. Nothing is shown to players until it's approved.
+
+```sh
+npm run answers import backend/answers/2026-12-31.json   # saves a draft
+npm run answers approve 2026-12-31                       # players will see it that day
+npm run answers status                                   # what's ready for the next 14 days
+npm run answers misses 2026-12-31                        # what players tried that wasn't listed
+```
+
+**Never commit real answers.** This repo is public, so they would spoil upcoming days. Git ignores `backend/answers/` for this reason.
+
+On your own computer, stop `npm run dev` before running these. The local database only allows one program at a time.
+
+## The database
+
+It's Postgres. On your computer it runs inside the backend and saves to `backend/.data`. Delete that folder to start fresh.
+
+For the shared one, set `DATABASE_URL` to any hosted Postgres. See `backend/.env.example` for the other settings. To change the tables, add a new numbered file to `backend/migrations`. It runs the next time the backend starts. Don't edit one that has already been merged.
+
+## Making a change
+
+1. Make a branch: `git switch -c your-change`
+2. Run `npm run format`, `npm run typecheck` and `npm test`
+3. Push it and open a pull request

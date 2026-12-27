@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { FinishResponse, Rarity, Today } from '../../../shared/api';
+import { LOG_GAP } from '../../../shared/rules';
+import { finishRun, getToday, sendAnswer, startRun } from '../api';
+import { Campfire } from './campfire';
+
+export const clock = () => performance.now() / 1000;
+const wait = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+
+export type Phase = 'loading' | 'ready' | 'playing' | 'finishing' | 'over' | 'error';
+
+/** Connects one run of the game to the backend. */
+export function useGame() {
+  const [phase, setPhase] = useState<Phase>('loading');
+  const [today, setToday] = useState<Today | null>(null);
+  const [result, setResult] = useState<FinishResponse | null>(null);
+  const [message, setMessage] = useState('');
+  const [counts, setCounts] = useState(true);
+  const fire = useRef(new Campfire());
+  const run = useRef({ id: '', waiting: [] as string[], busy: false, lastLog: -Infinity });
+
+  const load = useCallback(async () => {
+    setPhase('loading');
+    fire.current = new Campfire();
+    try {
+      const [today, started] = await Promise.all([getToday(), startRun()]);
+      run.current = { id: started.runId, waiting: [], busy: false, lastLog: -Infinity };
+      setToday(today);
+      setCounts(started.counts);
+      setResult(null);
+      setMessage(
+        started.counts
+          ? 'Your first answer starts the clock.'
+          : 'You’ve had today’s try. This one is for fun.',
+      );
+      setPhase('ready');
+    } catch (error) {
+      setMessage((error as Error).message);
+      setPhase('error');
+    }
+  }, []);
+
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (loaded.current) return; // React runs effects twice in development.
+    loaded.current = true;
+    void load();
+  }, [load]);
+
+  /** Sends answers one at a time, leaving the rules' gap between logs. */
+  const sendWaiting = useCallback(async () => {
+    const current = run.current;
+    if (current.busy) return;
+    current.busy = true;
+    try {
+      while (current.waiting.length) {
+        await wait(Math.max(0, current.lastLog + LOG_GAP - clock()));
+        const text = current.waiting[0];
+        const reply = await sendAnswer(current.id, text);
+        current.waiting.shift();
+        if (reply.result === 'finished') {
+          current.waiting = [];
+          break;
+        }
+        if (reply.result === 'accepted') {
+          current.lastLog = clock();
+          fire.current.addLog(reply.name, reply.rarity, clock());
+          setMessage('');
+        } else if (reply.result === 'repeat') setMessage(`“${reply.name}” is already on the fire.`);
+        else if (reply.result === 'unknown') setMessage(`“${text}” isn’t on today’s list.`);
+        else setMessage('One log at a time!');
+      }
+    } catch (error) {
+      current.waiting = [];
+      setMessage((error as Error).message);
+    } finally {
+      current.busy = false;
+    }
+  }, []);
+
+  const submit = useCallback(
+    (text: string) => {
+      const now = clock();
+      if (!text.trim() || fire.current.over || !run.current.id) return;
+      if (!fire.current.started) {
+        fire.current.start(now);
+        setPhase('playing');
+      }
+      setMessage('');
+      run.current.waiting.push(text.trim());
+      void sendWaiting();
+    },
+    [sendWaiting],
+  );
+
+  const finish = useCallback(async () => {
+    setPhase('finishing');
+    try {
+      setResult(await finishRun(run.current.id));
+      setPhase('over');
+    } catch (error) {
+      setMessage((error as Error).message);
+      setPhase('error');
+    }
+  }, []);
+
+  /** Moves the scene on. Called for every frame that gets drawn. */
+  const step = useCallback(
+    (dt: number) => {
+      const now = clock();
+      fire.current.step(dt, now);
+      // An answer already on its way can still save you.
+      if (!fire.current.over && !run.current.busy && fire.current.isOut(now)) {
+        fire.current.end(now);
+        void finish();
+      }
+    },
+    [finish],
+  );
+
+  const rarities: Rarity[] = fire.current.logs.map((log) => log.rarity);
+  return { phase, today, result, message, counts, fire, rarities, submit, step, reload: load };
+}

@@ -1,0 +1,61 @@
+/**
+ * The agreement between the game and the backend.
+ * Change it together: both sides import these types, so a mismatch fails `npm run typecheck`.
+ */
+export type Rarity = 'common' | 'uncommon' | 'rare';
+
+/** GET /api/today */
+export interface Today {
+  date: string;
+  prompt: string;
+  campers: Campers;
+}
+
+/** Real finishing times, used to put out the campfires on the hills. */
+export interface Campers {
+  /** Which players these are. `none` means nobody has finished a run yet. */
+  basis: 'today' | 'all' | 'none';
+  /** 20 times in seconds. Passing the first means you outlasted 5% of campers, and so on. */
+  times: number[];
+}
+
+/** POST /api/runs */
+export interface StartRunRequest {
+  deviceId: string;
+}
+export interface StartRunResponse {
+  runId: string;
+  /** Only the first run each day counts towards the percentages. */
+  counts: boolean;
+}
+
+/** POST /api/runs/:id/answers */
+export interface AnswerRequest {
+  text: string;
+}
+export type AnswerResponse =
+  | { result: 'accepted'; name: string; rarity: Rarity }
+  | { result: 'repeat'; name: string }
+  | { result: 'unknown' | 'too_fast' | 'finished' };
+
+/** POST /api/runs/:id/finish */
+export interface FinishResponse {
+  seconds: number;
+  /** Whole percent, or null when there is nobody to compare with. Never made up. */
+  outlasted: number | null;
+  basis: Campers['basis'];
+}
+
+/** One day's answers. This is what the answer maker produces and `npm run answers import` reads. */
+export interface PromptFile {
+  /** YYYY-MM-DD */
+  date: string;
+  prompt: string;
+  answers: {
+    name: string;
+    aliases?: string[];
+    rarity: Rarity;
+    /** How well known it is, if we measured it. Higher is more familiar. */
+    familiarity?: number;
+  }[];
+}

@@ -1,0 +1,31 @@
+import type { FinishResponse, Rarity } from '../../shared/api';
+import type { TimeOfDay } from './art/palette';
+
+export const formatTime = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+export function timeOfDay(hour = new Date().getHours()): TimeOfDay {
+  if (hour < 5 || hour >= 20) return 'Night';
+  if (hour < 10) return 'Dawn';
+  return hour < 16 ? 'Midday' : 'Dusk';
+}
+
+export function outlastedText({ outlasted, basis }: FinishResponse) {
+  if (outlasted === null) return 'You’re the first camper here!';
+  return `You outlasted ${outlasted}% of campers${basis === 'all' ? ' so far' : ' today'}`;
+}
+
+const SQUARES: Record<Rarity, string> = { common: '🟫', uncommon: '🟧', rare: '🟨' };
+
+/** Shows how you did without giving away any answers. */
+export function shareText(date: string, result: FinishResponse, rarities: Rarity[]) {
+  const squares = rarities.map((rarity) => SQUARES[rarity]);
+  const rows = [];
+  while (squares.length) rows.push(squares.splice(0, 10).join(''));
+  const percent = result.outlasted === null ? '' : ` and outlasted ${result.outlasted}% of campers`;
+  return [
+    `Last Fire ${date}`,
+    `My bear lasted ${formatTime(result.seconds)}${percent}.`,
+    ...rows,
+  ].join('\n');
+}
