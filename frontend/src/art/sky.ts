@@ -1,4 +1,4 @@
-import { at, cached, clamp, dither, hash, hex, Layer, mix, noise, ramp } from './draw';
+import { cached, clamp, dither, hash, hex, Layer, mix, noise, ramp } from './draw';
 import type { Land } from './land';
 import { HORIZON } from './layout';
 import { SKY, WHITE } from './palette';
@@ -36,15 +36,20 @@ export function drawStars(d: Layer, land: Land, t: number, dawn: number) {
   }
 }
 
-const MOON = ramp('#8f9cc4', '#c9d2ec', '#f1f3fb', '#ffffff');
-/** A crescent, darker along its inner edge. */
+const MOON = ramp('#56648f', '#8290ba', '#b3bfdf', '#dde4f5', '#ffffff');
+/** A crescent, bright along its outer edge and fading into shadow. */
 export function drawMoon(d: Layer, land: Land, x: number, y: number) {
   const r = 12;
   for (let j = -r; j <= r; j++)
     for (let i = -r; i <= r; i++) {
       const inner = Math.hypot(i + 6, j + 4) - 10.6;
       if (Math.hypot(i, j) > r + 0.2 || inner < 0 || !land.isSky(x + i, y + j)) continue;
-      d.set(x + i, y + j, at(MOON, inner * 0.5 + dither(i, j)));
+      const crater =
+        (i - 6) ** 2 + (j - 2) ** 2 < 4 ||
+        (i - 2) ** 2 + (j - 8) ** 2 < 3 ||
+        (i - 8) ** 2 + (j + 3) ** 2 < 2;
+      const step = Math.floor(inner * 0.46 - (crater ? 1 : 0) + dither(i, j));
+      d.set(x + i, y + j, MOON[clamp(step, 0, 4)]);
     }
 }
 
@@ -60,26 +65,30 @@ export function drawSun(d: Layer, land: Land, x: number, y: number) {
 
 const NIGHT_CLOUD = ramp('#141d40', '#1d2a55', '#2b3d6e', '#5b74a4');
 const DAWN_CLOUD = ramp('#a8729e', '#d18c9f', '#f6b69c', '#ffe9c0');
-/** One heap of puffs on a flat base. Each pixel holds its step in the colors above, plus one. */
-const cloud = cached((key) => {
+/** One heap of puffs. Each pixel holds its step in the colors above, plus one. */
+export const cloud = cached((key) => {
   const c = Number(key);
-  const half = 20 + Math.round(hash(c, 11) * 22);
-  const d = new Layer(half * 2 + 12, 34, half + 6, 28);
-  const count = 4 + Math.floor(half / 14);
+  const half = 22 + Math.round(hash(c, 11) * 22);
+  const d = new Layer(half * 2 + 3, 52, half + 1, 38);
+  const count = 4 + Math.floor(half / 12);
   const peak = 0.3 + hash(c, 16) * 0.4;
   const puffs = Array.from({ length: count }, (_, i) => {
     const along = i / (count - 1);
     const tall = 1 - Math.abs(along - peak) / Math.max(peak, 1 - peak);
-    const r = 4 + tall * half * 0.2 + hash(c, i + 20) * 5;
-    return { x: (along * 2 - 1) * (half - 3), y: -r * 0.3 - tall * hash(c, i + 40) * 7, r };
+    const r = 4 + tall * half * 0.2 + hash(c, i + 20) * 4;
+    // Kept inside the picture, or its side would be cut off in a straight line.
+    const x = (along * 2 - 1) * (half - r);
+    return { x, y: -r * 0.3 - tall * hash(c, i + 40) * 6 + hash(c, i + 60) * 4, r };
   });
-  for (let y = -27; y <= 0; y++)
-    for (let x = -half - 5; x <= half + 5; x++) {
+  for (let y = -d.oy; y < d.h - d.oy; y++)
+    for (let x = -d.ox; x < d.w - d.ox; x++) {
       let step = 0;
       for (const puff of puffs) {
-        if (Math.hypot(x - puff.x, y - puff.y) > puff.r) continue;
+        // Round on top, and only gently rounded underneath.
+        const down = (y - puff.y) * (y > puff.y ? 1.7 : 1);
+        if (Math.hypot(x - puff.x, down) > puff.r) continue;
         // Moonlight comes from above, so every puff is bright on top.
-        const up = (puff.y - y + (x - puff.x) * 0.3) / puff.r;
+        const up = ((x - puff.x) * 0.3 - down) / puff.r;
         step = Math.max(step, 1 + clamp(Math.floor(1.1 + up * 1.7 + dither(x, y)), 0, 3));
       }
       if (step) d.set(x, y, step);
