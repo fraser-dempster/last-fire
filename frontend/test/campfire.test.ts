@@ -62,6 +62,9 @@ test('an answer stays for a couple of seconds, or until the next one', () => {
   expect(answers(fire)).toHaveLength(1);
   fire.addLog('Cactus', 'common', 7);
   expect(answers(fire).map((label) => label.text)).toEqual(['Cactus']);
-  for (let i = 0; i < 72; i++) fire.step(FRAME, 7 + i * FRAME);
+  expect(answers(fire)[0].leaving).toBe(false);
+  for (let i = 0; i < 62; i++) fire.step(FRAME, 7 + i * FRAME);
+  expect(answers(fire)[0].leaving).toBe(true);
+  for (let i = 0; i < 10; i++) fire.step(FRAME, 10 + i * FRAME);
   expect(answers(fire)).toEqual([]);
 });

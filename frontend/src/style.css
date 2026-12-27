@@ -518,6 +518,15 @@ canvas {
   .label.answer {
     animation: pop 0.2s steps(3);
   }
+  .label.answer.leaving {
+    animation: fade 0.25s steps(4) forwards;
+  }
+  @keyframes fade {
+    to {
+      transform: translate(-50%, -50%) scale(0.7);
+      opacity: 0;
+    }
+  }
   @keyframes pop {
     from {
       transform: translate(-50%, -50%) scale(1.4);

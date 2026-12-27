@@ -25,6 +25,8 @@ export interface Label {
   rarity: Rarity;
   x: number;
   y: number;
+  /** It's fading out. */
+  leaving?: boolean;
 }
 
 /** How many sparks an answer throws up. */
@@ -42,6 +44,8 @@ const TOP = -1000;
 const FLARE_FOR = 0.6;
 /** How long an answer stays on screen, in seconds. */
 const POPUP_FOR = 2.5;
+/** How long it then takes to fade out. The same as `fade` in style.css. */
+const FADE_FOR = 0.25;
 /** How long the seconds it added float up beside it. */
 const BONUS_FOR = 1.1;
 /** With this much fuel left, in seconds, it starts to get dark and eyes appear. */
@@ -123,7 +127,7 @@ export class Campfire {
   }
 
   step(dt: number, now: number) {
-    if (this.popup && (this.popup.age += dt) >= POPUP_FOR) this.popup = null;
+    if (this.popup && (this.popup.age += dt) >= POPUP_FOR + FADE_FOR) this.popup = null;
 
     const fuel = this.fuel(now);
     const lost = this.over && !this.survived;
@@ -180,7 +184,8 @@ export class Campfire {
   labels(): Label[] {
     if (!this.popup) return [];
     const { id, name, rarity, age } = this.popup;
-    const answer: Label = { id, kind: 'answer', text: name, rarity, x: 0, y: TOP };
+    const leaving = age >= POPUP_FOR;
+    const answer: Label = { id, kind: 'answer', text: name, rarity, x: 0, y: TOP, leaving };
     if (age >= BONUS_FOR) return [answer];
     const text = `+${SECONDS_ADDED[rarity]}s`;
     return [answer, { id, kind: 'bonus', text, rarity, x: 30, y: -44 - age * 22 }];
