@@ -650,59 +650,53 @@ function getField() {
     for (let x = 0; x < TILE; x++) {
       const k = x / TILE;
       const one = (from: number) =>
-        noise((x + from) * 0.05, y * 0.1) * 0.65 + noise((x + from) * 0.12, y * 0.22 + 50) * 0.35;
+        noise((x + from) * 0.055, y * 0.17) * 0.7 + noise((x + from) * 0.15, y * 0.4 + 50) * 0.3;
       field[y * TILE + x] = one(0) * (1 - k) + one(-TILE) * k;
     }
   return field;
 }
-const MIST = hex('#6d83ad');
-/** How many flat steps the mist gets thicker in. */
-const MIST_STEPS = 8;
-/** From back to front. `base` is the ground it lies on. */
+const MIST = ramp('#26345a', '#3a4d78', '#566d98');
+const CREST = hex('#9db4d6');
+/** From back to front. `base` is the ground it lies on, and `drift` how fast it rolls inwards. */
 const BANKS = [
-  { base: -34, high: 26, drift: 2.2, amount: 0.44 },
-  { base: 0, high: 30, drift: -3, amount: 0.46 },
-  { base: 46, high: 38, drift: 4, amount: 0.5 },
+  { base: -36, high: 13, drift: 0.8, amount: 0.26 },
+  { base: -2, high: 16, drift: 1.1, amount: 0.3 },
+  { base: 44, high: 20, drift: 1.5, amount: 0.34 },
 ];
-/** How far the banks rise and dip. */
-const DIP = 14;
-/** How wide the thin front of the mist is, as a part of the way to the middle. */
-const FRONT_WIDTH = 0.55;
 
 /**
- * Low mist that creeps in from both sides as the fire dies. Its front starts just off the screen
- * and moves with `danger`, so there's no moment when it appears.
+ * Low banks of mist that slide in from both sides as the fire dies. Each bank keeps its shape and
+ * waits off the screen, so it moves in instead of growing or appearing.
  */
 export function drawMist(
   d: Layer,
   { t, danger, width }: { t: number; danger: number; width: number },
 ) {
-  if (danger <= 0) return;
   const tile = getField();
-  const half = width / 2;
-  const front = half * danger * 1.15;
-  const left = -d.ox;
+  const long = Math.round(width * 0.45);
+  const shown = Math.round(long * danger);
+  const above = new Uint8Array(shown);
   BANKS.forEach(({ base, high, drift, amount }, n) => {
-    const slide = Math.floor(t * drift) + n * 47 + TILE * 1000;
-    // The banks rise and dip along the way, or they'd be straight stripes on a wide screen.
-    const dips = Array.from({ length: width }, (_, i) =>
-      Math.round((noise((left + i) * 0.028 + t * drift * 0.01, n * 9) - 0.5) * 2 * DIP),
-    );
-    for (let y = base - high - DIP; y <= base + 15 + DIP; y++) {
-      const row = ((y + n * 31 + 256) & (TILE - 1)) * TILE;
-      for (let i = 0; i < width; i++) {
-        const edge = Math.min(i, width - 1 - i);
-        if (edge > front) {
-          i = width - 1 - Math.floor(front);
-          continue;
+    for (const side of [-1, 1]) {
+      above.fill(0);
+      const slide = TILE * 1000 - Math.floor(t * drift) + n * 47 + (side + 1) * 30;
+      for (let y = base - high; y <= base + 7; y++) {
+        const low = y < base ? (y - base + high) / high : 1 - (y - base) / 8;
+        const row = ((y + n * 31 + 256) & (TILE - 1)) * TILE;
+        for (let edge = 0; edge < shown; edge++) {
+          // Where this is in the bank, from its thick end off the screen to its tip.
+          const along = edge + long - shown;
+          const thick =
+            low * 0.5 +
+            (1 - along / long) * 0.45 +
+            (tile[row + ((along + slide) & (TILE - 1))] - 0.5) * 1.3;
+          const band = thick > 0.86 ? 3 : thick > 0.66 ? 2 : thick > 0.46 ? 1 : 0;
+          const lit = band > 1 && above[edge] < band;
+          above[edge] = band;
+          const x = (side < 0 ? edge : width - 1 - edge) - d.ox;
+          if (!band || (n === 0 && hidden(x, y))) continue;
+          d.blend(x, y, lit ? CREST : MIST[band - 1], amount * (lit ? 1.3 : 0.6 + band * 0.25));
         }
-        const up = base + dips[i] - y;
-        const low = smooth(clamp(up > 0 ? 1 - up / high : 1 + up / 16));
-        const cover = Math.min(1, (front - edge) / (half * FRONT_WIDTH));
-        const wisp = tile[row + ((i + slide) & (TILE - 1))];
-        const step = Math.round(cover * low * clamp(wisp * 2.2 - 0.35) * MIST_STEPS);
-        if (!step || (n === 0 && hidden(left + i, y))) continue;
-        d.blend(left + i, y, MIST, (step / MIST_STEPS) * amount);
       }
     }
   });
