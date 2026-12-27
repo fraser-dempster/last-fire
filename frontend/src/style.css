@@ -56,6 +56,15 @@ canvas {
   width: 100%;
   image-rendering: pixelated;
 }
+/* Soft light over the pixels */
+.glow {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  image-rendering: auto;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
 
 /* Wooden frames */
 .sign,
@@ -307,7 +316,8 @@ canvas {
   align-items: flex-end;
   gap: 24px;
 }
-.preview canvas {
+.layers {
+  position: relative;
   max-width: 100%;
 }
 figcaption {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Campers } from '../../../shared/api';
 import { H, W } from '../art/layout';
 import type { TimeOfDay } from '../art/palette';
-import { renderScene } from '../art/render';
+import { renderGlow, renderScene } from '../art/render';
 import type { Campfire, Label } from '../game/campfire';
 import { clock } from '../game/useGame';
 import { formatTime } from '../text';
@@ -18,10 +18,12 @@ interface Props {
 
 export function Scene({ time, fire, campers, step }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const glow = useRef<HTMLCanvasElement>(null);
   const [shown, setShown] = useState({ seconds: 0, out: 0, bump: false, labels: [] as Label[] });
 
   useEffect(() => {
     const context = canvas.current!.getContext('2d')!;
+    const light = glow.current!.getContext('2d')!;
     const image = context.createImageData(W, H);
     const data = new Uint32Array(image.data.buffer);
     let last = clock();
@@ -34,8 +36,10 @@ export function Scene({ time, fire, campers, step }: Props) {
       step(Math.min(dt, 0.1));
       const seconds = fire.current.elapsed(now);
       const out = campers?.times.filter((time) => time < seconds).length ?? 0;
-      renderScene(data, { ...fire.current.view(now), time, campsOut: out });
+      const view = { ...fire.current.view(now), time };
+      renderScene(data, view);
       context.putImageData(image, 0, 0);
+      renderGlow(light, view);
       setShown({ seconds, out, bump: fire.current.bump > 0, labels: fire.current.labels() });
     });
     return () => cancelAnimationFrame(frame);
@@ -51,6 +55,7 @@ export function Scene({ time, fire, campers, step }: Props) {
         role="img"
         aria-label="A bear sitting by a campfire"
       />
+      <canvas ref={glow} width={W} height={H} className="glow" aria-hidden="true" />
       <div className="sign time">{formatTime(shown.seconds)}</div>
       {campers && campers.basis !== 'none' && (
         <div className="sign outlasted">

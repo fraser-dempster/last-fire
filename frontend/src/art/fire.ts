@@ -1,16 +1,8 @@
-import { bay, ell, hsh, rect, vn, type Surface } from './draw';
+import { ell, hsh, rect, vn, type Surface } from './draw';
 import { FX, FY } from './layout';
 import { logRot } from './logs';
 
 // Fire size `s` goes from 0 (out) to 1 (roaring). `t` is time in seconds.
-// warm light in 4 dithered rings: returns 0 (dark) to 4 (brightest)
-export const lightAt = (x: number, y: number, R: number) => {
-  const q = Math.hypot(x - FX, (y - FY - 2) * 1.35) / R;
-  let v = (1 - q) * 4.4;
-  if (v <= 0) return 0;
-  const b = Math.floor(v);
-  return Math.min(4, b + (v - b > bay(x, y) ? 1 : 0));
-};
 export const STONE = ['#b3b0b8', '#87869a', '#5a5870'];
 export function stones(d: Surface, front: boolean) {
   for (let i = 0; i < 14; i++) {

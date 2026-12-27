@@ -157,7 +157,6 @@ export function bear(tm: TimeOfDay, s: BearState) {
   return d.M;
 }
 export function drawBear(d: Surface, tm: TimeOfDay, s: BearState) {
-  ell(d, BX + 16, BY + 37, 17, 3, T[tm].dirt[1]);
   bear(tm, s).forEach((c, k) => {
     const q = k.split(',');
     d.set(BX + +q[0], BY + +q[1], c);

@@ -133,7 +133,7 @@ export class Campfire {
     });
   }
 
-  view(now: number): Omit<SceneView, 'time' | 'campsOut'> {
+  view(now: number): Omit<SceneView, 'time'> {
     return {
       t: now,
       fire: Math.min(1, this.size + this.flare * 0.28),

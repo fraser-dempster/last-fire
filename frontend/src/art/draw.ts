@@ -54,18 +54,26 @@ export const sprite = (): Sprite => {
     },
   };
 };
+/** Finding a sprite's outline is slow, so sprites that get stamped again keep theirs. */
+const stamped = new WeakMap<Sprite, [x: number, y: number, color: string][]>();
 export const stamp = (d: Surface, s: Sprite, ox: number, oy: number, ol?: string) => {
-  const P = [...s.M.keys()].map((k) => k.split(',').map(Number));
-  if (ol)
-    P.forEach(([x, y]) =>
-      [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ].forEach((q) => {
-        if (!s.has(x + q[0], y + q[1])) d.set(ox + x + q[0], oy + y + q[1], ol);
-      }),
+  let dots = stamped.get(s);
+  if (!dots) {
+    dots = [];
+    const P = [...s.M].map(
+      ([k, c]) => [...k.split(',').map(Number), c] as [number, number, string],
     );
-  P.forEach(([x, y]) => d.set(ox + x, oy + y, s.M.get(x + ',' + y)!));
+    if (ol)
+      for (const [x, y] of P)
+        for (const [i, j] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ])
+          if (!s.has(x + i, y + j)) dots.push([x + i, y + j, ol]);
+    dots.push(...P);
+    stamped.set(s, dots);
+  }
+  for (const [x, y, c] of dots) d.set(ox + x, oy + y, c);
 };

@@ -1,10 +1,11 @@
 import type { Rarity } from '../../../shared/api';
 import { BEAR_POSES, drawBear } from './bear';
 import { rect, type Surface } from './draw';
-import { drawFire, fireLogs, flameTongue, lightAt, stones } from './fire';
+import { drawFire, fireLogs, flameTongue, stones } from './fire';
 import { drawGround } from './ground';
-import { drawCamps, drawHills } from './hills';
-import { H, HZ, W } from './layout';
+import { drawHills } from './hills';
+import { H, W } from './layout';
+import { addLight, drawGlow } from './light';
 import { drawPile, LOGC, logRot } from './logs';
 import { drawMug } from './mug';
 import { T, type TimeOfDay } from './palette';
@@ -19,8 +20,6 @@ export interface SceneView {
   t: number;
   /** 0 (out) to 1 (roaring). */
   fire: number;
-  /** How many of the 20 campfires on the hills have gone out. */
-  campsOut: number;
   asleep: boolean;
   /** How toasted the marshmallow is, 0 to 2. */
   toast: number;
@@ -63,24 +62,6 @@ function getStill(time: TimeOfDay) {
   return layers;
 }
 
-function addLight(data: Uint32Array, view: SceneView) {
-  const flicker = 1 + 0.035 * Math.sin(view.t * 9) + 0.03 * Math.sin(view.t * 5.3);
-  const reach = (30 + view.fire * 84) * flicker;
-  for (let y = HZ + 14; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const level = lightAt(x, y, reach);
-      if (!level) continue;
-      const amount = 1 - (1 - T[view.time].glow) ** level;
-      const color = data[y * W + x];
-      const mix = (shift: number, target: number) => {
-        const from = (color >> shift) & 255;
-        return Math.round(from + (target - from) * amount) << shift;
-      };
-      data[y * W + x] = ((255 << 24) | mix(16, 64) | mix(8, 148) | mix(0, 255)) >>> 0;
-    }
-  }
-}
-
 function drawFireflies(d: Surface, t: number) {
   for (let i = 0; i < 7; i++) {
     if (Math.sin(t * 1.6 + i * 2.1) < 0.2) continue;
@@ -119,10 +100,10 @@ export function renderScene(data: Uint32Array, view: SceneView) {
   drawClouds(d, time, t);
   if (time === 'Night') drawShootingStar(d, t);
   for (let i = 0; i < data.length; i++) if (land[i]) data[i] = land[i];
-  drawTrees(d, time, t);
+  drawTrees(d, time, t, false);
   drawTent(d, time);
-  if (fire > 0.04) addLight(data, view);
-  drawCamps(d, time, t, view.campsOut);
+  drawTrees(d, time, t, true);
+  addLight(data, land, view);
   if (T[time].night) drawFireflies(d, t);
   stones(d, false);
   fireLogs(d, fire);
@@ -150,3 +131,7 @@ export function renderScene(data: Uint32Array, view: SceneView) {
   });
   if (view.asleep) drawSnores(d, t);
 }
+
+/** Draws the soft light that goes over the scene. */
+export const renderGlow = (context: CanvasRenderingContext2D, view: SceneView) =>
+  drawGlow(context, view, (data) => pixels(data, W, H));

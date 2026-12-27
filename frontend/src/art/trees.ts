@@ -59,20 +59,27 @@ export function bush(d: Surface, tm: TimeOfDay, cx: number, cy: number, sz: numb
   }
   stamp(d, s, cx, cy, OL[tm]);
 }
-export function drawTrees(d: Surface, tm: TimeOfDay, t: number) {
+/** Where each fir stands, its half width, its tiers, and whether it's mirrored. */
+export const TREES: [x: number, y: number, w: number, tiers: number, flip: number][] = [
+  [27, 101, 15, 4, 0],
+  [166, 100, 15, 4, 1],
+  [4, 116, 20, 6, 0],
+  [190, 118, 20, 6, 1],
+  [171, 124, 17, 4, 1],
+  [2, 150, 17, 4, 0],
+];
+export const BUSHES: [x: number, y: number, size: number, berries: number][] = [
+  [77, 104, 7, 1],
+  [184, 142, 9, 0],
+  [12, 164, 9, 1],
+];
+/** Anything standing lower than this is in front of the tent. */
+const FRONT = 130;
+export function drawTrees(d: Surface, tm: TimeOfDay, t: number, front: boolean) {
   const sw = (k: number) => (Math.sin(t * 0.8 + k) > 0.86 ? 1 : 0);
-  [
-    [27, 101, 15, 4, 0],
-    [166, 100, 15, 4, 1],
-    [4, 116, 20, 6, 0],
-    [190, 118, 20, 6, 1],
-    [171, 124, 17, 4, 1],
-    [2, 150, 17, 4, 0],
-  ].forEach((a, i) => {
-    ell(d, a[0], a[1] + 1, a[2] * 0.8, 3, T[tm].g[1]);
-    stamp(d, fir(tm, a[2], a[3], a[4]), a[0] + sw(i), a[1], OL[tm]);
+  TREES.forEach(([x, y, w, tiers, flip], i) => {
+    if (y > FRONT === front) stamp(d, fir(tm, w, tiers, flip), x + sw(i), y, OL[tm]);
   });
-  bush(d, tm, 66, 112, 8, 1);
-  bush(d, tm, 184, 142, 9, 0);
-  bush(d, tm, 12, 164, 9, 1);
+  for (const [x, y, size, berries] of BUSHES)
+    if (y > FRONT === front) bush(d, tm, x, y, size, berries);
 }

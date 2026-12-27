@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { H, W } from './art/layout';
 import { T, TIMES, type TimeOfDay } from './art/palette';
 import { PIECES, type Piece } from './art/pieces';
-import { pixels, renderScene } from './art/render';
+import { pixels, renderGlow, renderScene, type SceneView } from './art/render';
 
 interface Options {
   time: TimeOfDay;
@@ -23,6 +23,7 @@ const scene: Piece & { whole: true } = {
 
 function Tile({ piece, time, fire }: Options & { piece: Piece }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const glow = useRef<HTMLCanvasElement>(null);
   const [x, y, width, height] = piece.area;
   const zoom = width > 100 ? 2 : 4;
   useEffect(() => {
@@ -32,18 +33,19 @@ function Tile({ piece, time, fire }: Options & { piece: Piece }) {
     const draw = () => {
       const t = performance.now() / 1000;
       data.fill(0);
-      if ('whole' in piece)
-        renderScene(data, {
+      if ('whole' in piece) {
+        const view: SceneView = {
           time,
           t,
           fire,
-          campsOut: 8,
           asleep: fire === 0,
           toast: 0,
           falling: [],
           sparks: [],
-        });
-      else piece.draw(pixels(data, width, height, x, y), { time, t, fire });
+        };
+        renderScene(data, view);
+        renderGlow(glow.current!.getContext('2d')!, view);
+      } else piece.draw(pixels(data, width, height, x, y), { time, t, fire });
       context.putImageData(image, 0, 0);
     };
     draw();
@@ -52,12 +54,10 @@ function Tile({ piece, time, fire }: Options & { piece: Piece }) {
   }, [piece, time, fire, x, y, width, height]);
   return (
     <figure>
-      <canvas
-        ref={canvas}
-        width={width}
-        height={height}
-        style={{ width: width * zoom, background: T[time].g[0] }}
-      />
+      <div className="layers" style={{ width: width * zoom }}>
+        <canvas ref={canvas} width={width} height={height} style={{ background: T[time].g[0] }} />
+        {'whole' in piece && <canvas ref={glow} width={width} height={height} className="glow" />}
+      </div>
       <figcaption>
         <b>{piece.name}</b> {piece.file}
       </figcaption>

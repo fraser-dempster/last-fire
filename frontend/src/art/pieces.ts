@@ -3,7 +3,7 @@ import { BEAR_POSES, drawBear } from './bear';
 import type { Surface } from './draw';
 import { drawFire, fireLogs, flameTongue, stones } from './fire';
 import { drawGround } from './ground';
-import { drawCamps, drawHills } from './hills';
+import { drawHills } from './hills';
 import { FX, FY, H, W } from './layout';
 import { drawPile, LOGC, logRot } from './logs';
 import { drawMug } from './mug';
@@ -63,14 +63,17 @@ export const PIECES: Piece[] = [
   {
     name: 'Tent',
     file: 'tent.ts',
-    area: [16, 88, 60, 38],
+    area: [4, 80, 76, 60],
     draw: (d, { time }) => drawTent(d, time),
   },
   {
     name: 'Trees and bushes',
     file: 'trees.ts',
     area: [0, 36, W, 140],
-    draw: (d, { time, t }) => drawTrees(d, time, t),
+    draw: (d, { time, t }) => {
+      drawTrees(d, time, t, false);
+      drawTrees(d, time, t, true);
+    },
   },
   {
     name: 'Sky',
@@ -83,13 +86,10 @@ export const PIECES: Piece[] = [
     },
   },
   {
-    name: 'Hills and campfires',
+    name: 'Hills',
     file: 'hills.ts',
     area: [0, 36, W, 50],
-    draw: (d, { time, t }) => {
-      drawHills(d, time);
-      drawCamps(d, time, t, 8);
-    },
+    draw: (d, { time }) => drawHills(d, time),
   },
   {
     name: 'Ground',
