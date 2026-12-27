@@ -15,7 +15,7 @@ async function call<T>(path: string, body?: object): Promise<T> {
   return response.status === 204 ? (undefined as T) : response.json();
 }
 
-/** A random name for this browser, so only the first try each day counts. */
+/** A random name for this browser, so everyone gets one night a day. */
 function deviceId() {
   try {
     const saved = localStorage.getItem('device');

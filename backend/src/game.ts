@@ -60,22 +60,16 @@ export async function startRun(
   now = new Date(),
 ): Promise<StartRunResponse> {
   const prompt = await todaysPrompt(db, now);
-  const add = (counts: boolean) =>
-    db.query(
-      `insert into runs (prompt_id, device_id, counts) values ($1, $2, $3)
-       on conflict do nothing returning id`,
-      [prompt.id, deviceId, counts],
-    );
-  // Opening the page isn't a try. Reuse today's counted run until its clock has started.
-  const [waiting] = await db.query(
-    `select id from runs where prompt_id = $1 and device_id = $2 and counts and started_at is null`,
+  // Everyone gets one run a day. Opening the page doesn't use it up, starting its clock does.
+  await db.query(
+    `insert into runs (prompt_id, device_id, counts) values ($1, $2, true) on conflict do nothing`,
     [prompt.id, deviceId],
   );
-  if (waiting) return { runId: waiting.id, counts: true };
-  const [first] = await add(true);
-  if (first) return { runId: first.id, counts: true };
-  const [replay] = await add(false);
-  return { runId: replay.id, counts: false };
+  const [run] = await db.query(
+    'select id, started_at from runs where prompt_id = $1 and device_id = $2 and counts',
+    [prompt.id, deviceId],
+  );
+  return { runId: run.id, played: run.started_at !== null };
 }
 
 /** Locks the run, so two answers sent at once are handled one after the other. */
@@ -149,9 +143,10 @@ export function submitAnswer(
 export async function finishRun(db: Db, runId: string, now = new Date()): Promise<FinishResponse> {
   return db.transaction(async (tx) => {
     const { run, logs } = await lockRun(tx, runId);
+    const rarities = logs.map((log) => log.rarity);
     let seconds: number = run.seconds;
     if (!run.finished_at) {
-      if (!run.started_at) return { seconds: 0, outlasted: null, basis: 'none' };
+      if (!run.started_at) return { seconds: 0, outlasted: null, basis: 'none', rarities };
       seconds = burnTime(logs);
       // The game skips ahead once the fire will last until sunrise, so a won night counts in full.
       if (seconds < NIGHT_SECONDS) seconds = Math.min(seconds, secondsSince(run.started_at, now));
@@ -162,12 +157,12 @@ export async function finishRun(db: Db, runId: string, now = new Date()): Promis
       ]);
     }
     const basis = await getBasis(tx, run.prompt_id, runId);
-    if (basis === 'none') return { seconds, outlasted: null, basis };
+    if (basis === 'none') return { seconds, outlasted: null, basis, rarities };
     const [row] = await tx.query(
       `select floor(100.0 * count(*) filter (where seconds < $3) / count(*))::int as outlasted
        from runs where counts and finished_at is not null and id <> $4 and ($2 or prompt_id = $1)`,
       [run.prompt_id, basis === 'all', seconds, runId],
     );
-    return { seconds, outlasted: row.outlasted, basis };
+    return { seconds, outlasted: row.outlasted, basis, rarities };
   });
 }

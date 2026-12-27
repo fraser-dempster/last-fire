@@ -35,10 +35,10 @@ beforeEach(async () => {
 });
 
 async function play(device: string, answers: [number, string][], end = 400) {
-  const { runId, counts } = await startRun(db, device, at(0));
+  const { runId, played } = await startRun(db, device, at(0));
   const results = [];
   for (const [time, text] of answers) results.push(await submitAnswer(db, runId, text, at(time)));
-  return { runId, counts, results, finish: await finishRun(db, runId, at(end)) };
+  return { runId, played, results, finish: await finishRun(db, runId, at(end)) };
 }
 
 test('spelling variations count as the same answer', () => {
@@ -64,7 +64,7 @@ test('small typos are forgiven, unless two answers are equally close', () => {
 });
 
 test('a full run', async () => {
-  const { results, finish, counts } = await play('a', [
+  const { results, finish, played } = await play('a', [
     [0, 'cactus'],
     [2, 'Sea Urchins'],
     [4, 'cacti?'],
@@ -72,7 +72,7 @@ test('a full run', async () => {
     [6, 'zzzzzzzz'],
     [60, 'hedgehog'],
   ]);
-  assert.equal(counts, true);
+  assert.equal(played, false);
   assert.deepEqual(
     results.map((r) => r.result),
     ['accepted', 'accepted', 'unknown', 'repeat', 'unknown', 'finished'],
@@ -81,6 +81,7 @@ test('a full run', async () => {
   // 20 to start with, plus 4 for the cactus and 5 for the urchin.
   assert.ok(Math.abs(finish.seconds - 29) < 0.01);
   assert.deepEqual([finish.outlasted, finish.basis], [null, 'none']);
+  assert.deepEqual(finish.rarities, ['common', 'uncommon']);
 });
 
 test('logs can not be thrown on faster than the rules allow', async () => {
@@ -96,11 +97,29 @@ test('logs can not be thrown on faster than the rules allow', async () => {
   );
 });
 
-test('only the first run counts, and finishing twice gives the same time', async () => {
+test('everyone gets one night a day, and coming back shows how it went', async () => {
   const first = await play('a', [[0, 'cactus']]);
   assert.deepEqual(await finishRun(db, first.runId, at(999)), first.finish);
-  assert.equal((await play('a', [[0, 'mace']])).counts, false);
-  assert.equal((await db.query('select 1 from runs where counts')).length, 1);
+  const again = await play('a', [[0, 'mace']]);
+  assert.equal(again.played, true);
+  assert.equal(again.runId, first.runId);
+  assert.deepEqual(again.results, [{ result: 'finished' }]);
+  assert.deepEqual(again.finish, first.finish);
+  assert.equal((await db.query('select 1 from runs')).length, 1);
+  // Someone else on the same day, and the same player the next day, start fresh.
+  assert.equal((await startRun(db, 'b', at(0))).played, false);
+  await importPrompt(db, { ...example, date: '2026-12-29' });
+  await approvePrompt(db, '2026-12-29');
+  assert.equal((await startRun(db, 'a', at(86400))).played, false);
+});
+
+test('leaving halfway uses up the night', async () => {
+  const { runId } = await startRun(db, 'a', at(0));
+  await beginRun(db, runId, at(0));
+  await submitAnswer(db, runId, 'cactus', at(2));
+  assert.deepEqual(await startRun(db, 'a', at(10)), { runId, played: true });
+  const finish = await finishRun(db, runId, at(10));
+  assert.deepEqual([finish.seconds, finish.rarities], [10, ['common']]);
 });
 
 test('the clock starts once, even without an answer', async () => {
@@ -108,7 +127,7 @@ test('the clock starts once, even without an answer', async () => {
   await beginRun(db, runId, at(10));
   await beginRun(db, runId, at(20));
   assert.equal((await finishRun(db, runId, at(400))).seconds, 20);
-  assert.equal((await startRun(db, 'a', at(401))).counts, false);
+  assert.equal((await startRun(db, 'a', at(401))).played, true);
   await assert.rejects(beginRun(db, '00000000-0000-0000-0000-000000000000'), /does not exist/);
 });
 

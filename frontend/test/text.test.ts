@@ -1,12 +1,7 @@
 import { expect, test } from 'vitest';
+import type { Rarity } from '../../shared/api';
 import { NIGHT_SECONDS } from '../../shared/rules';
-import { formatTime, outlastedText, shareText, timeOfDay } from '../src/text';
-
-test('times are shown as minutes and seconds', () => {
-  expect(formatTime(0)).toBe('0:00');
-  expect(formatTime(9.99)).toBe('0:09');
-  expect(formatTime(125)).toBe('2:05');
-});
+import { outlastedText, shareText, timeOfDay } from '../src/text';
 
 test('each hour has a time of day', () => {
   expect([4, 5, 9, 10, 15, 16, 19, 20].map(timeOfDay)).toEqual([
@@ -22,23 +17,25 @@ test('each hour has a time of day', () => {
 });
 
 test('the percentage says who it compares with', () => {
-  expect(outlastedText({ seconds: 1, outlasted: 0, basis: 'today' })).toBe(
+  expect(outlastedText({ seconds: 1, outlasted: 0, basis: 'today', rarities: [] })).toBe(
     'You outlasted 0% of campers today',
   );
-  expect(outlastedText({ seconds: 1, outlasted: 5, basis: 'all' })).toBe(
+  expect(outlastedText({ seconds: 1, outlasted: 5, basis: 'all', rarities: [] })).toBe(
     'You outlasted 5% of campers so far',
   );
 });
 
-test('sharing shows ten logs to a row, and no percentage without other players', () => {
-  const rarities = [...Array(10).fill('common'), 'uncommon', 'rare'];
-  expect(shareText('2026-12-28', { seconds: 23, outlasted: 42, basis: 'today' }, rarities)).toBe(
-    `Last Fire 2026-12-28\nMy bear lasted 0:23 and outlasted 42% of campers.\n${'🟫'.repeat(10)}\n🟧🟨`,
-  );
+test('sharing shows ten logs to a row and a link, and gives away no times', () => {
+  const link = 'https://last.fire';
+  const rarities: Rarity[] = [...Array<Rarity>(10).fill('common'), 'uncommon', 'rare'];
   expect(
-    shareText('2026-12-28', { seconds: NIGHT_SECONDS, outlasted: null, basis: 'none' }, []),
-  ).toBe('Last Fire 2026-12-28\nMy bear survived the night 🌅.');
-  expect(shareText('2026-12-28', { seconds: 23, outlasted: null, basis: 'none' }, [])).toBe(
-    'Last Fire 2026-12-28\nMy bear lasted 0:23.',
+    shareText('2026-12-28', { seconds: 23, outlasted: 42, basis: 'today', rarities }, link),
+  ).toBe(
+    `Last Fire 2026-12-28\nMy fire went out before sunrise and outlasted 42% of campers.\n${'🟫'.repeat(10)}\n🟧🟨\n${link}`,
+  );
+  // No percentage without other players
+  const alone = { seconds: NIGHT_SECONDS, outlasted: null, basis: 'none', rarities: [] } as const;
+  expect(shareText('2026-12-28', { ...alone, rarities: [] }, link)).toBe(
+    `Last Fire 2026-12-28\nMy bear survived the night 🌅.\n${link}`,
   );
 });

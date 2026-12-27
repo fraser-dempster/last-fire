@@ -233,20 +233,6 @@ canvas {
   color: var(--cream);
   cursor: default;
 }
-.quiet {
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 0 8px;
-  background: none;
-  border: 0;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
-}
-.quiet:hover,
-.quiet:active {
-  color: var(--ember-light);
-}
 
 /* ---------- Over the scene ---------- */
 
@@ -320,10 +306,6 @@ canvas {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-.result .score {
-  font-size: var(--logo);
-  line-height: 1.2;
 }
 .result .outlasted {
   color: var(--ember-light);
@@ -418,12 +400,6 @@ canvas {
   .main {
     min-height: 44px;
     margin-top: 10px;
-  }
-  .quiet {
-    margin-top: 0;
-  }
-  .result .score {
-    line-height: 1;
   }
   .logs {
     margin-top: 8px;

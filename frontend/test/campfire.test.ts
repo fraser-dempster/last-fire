@@ -103,3 +103,20 @@ test('the night is not skipped while the fire could still go out', () => {
   expect(fire.survived).toBe(false);
   expect(fire.elapsed(6)).toBe(6);
 });
+
+test('coming back later shows how the night ended', () => {
+  for (const [seconds, kind] of [
+    [NIGHT_SECONDS, 'sunrise'],
+    [23, 'caught'],
+  ] as const) {
+    const fire = new Campfire();
+    fire.showEnding(seconds, 100);
+    for (let i = 0; i < 48; i++) fire.step(FRAME, 100 + i * FRAME);
+    expect(fire.survived).toBe(kind === 'sunrise');
+    expect(fire.elapsed(102)).toBeCloseTo(seconds);
+    const { ending, fire: size, dawn } = fire.view(102);
+    expect(ending?.kind).toBe(kind);
+    expect(size > 0.1).toBe(kind === 'sunrise');
+    expect(dawn > 0.5).toBe(kind === 'sunrise');
+  }
+});

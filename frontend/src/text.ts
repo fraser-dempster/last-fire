@@ -3,9 +3,6 @@ import { NIGHT_SECONDS } from '../../shared/rules';
 
 type TimeOfDay = 'Dawn' | 'Midday' | 'Dusk' | 'Night';
 
-export const formatTime = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-
 export function timeOfDay(hour = new Date().getHours()): TimeOfDay {
   if (hour < 5 || hour >= 20) return 'Night';
   if (hour < 10) return 'Dawn';
@@ -25,15 +22,15 @@ const SQUARES: Record<Rarity, string> = {
   legendary: '🟦',
 };
 
-/** Shows how you did without giving away any answers. */
-export function shareText(date: string, result: FinishResponse, rarities: Rarity[]) {
-  const squares = rarities.map((rarity) => SQUARES[rarity]);
+/** Shows how you did without giving away any answers, and where to play. */
+export function shareText(date: string, result: FinishResponse, link: string) {
+  const squares = result.rarities.map((rarity) => SQUARES[rarity]);
   const rows = [];
   while (squares.length) rows.push(squares.splice(0, 10).join(''));
   const percent = result.outlasted === null ? '' : ` and outlasted ${result.outlasted}% of campers`;
-  const lasted =
+  const ending =
     result.seconds >= NIGHT_SECONDS
-      ? 'survived the night 🌅'
-      : `lasted ${formatTime(result.seconds)}`;
-  return [`Last Fire ${date}`, `My bear ${lasted}${percent}.`, ...rows].join('\n');
+      ? 'My bear survived the night 🌅'
+      : 'My fire went out before sunrise';
+  return [`Last Fire ${date}`, `${ending}${percent}.`, ...rows, link].join('\n');
 }

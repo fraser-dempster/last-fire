@@ -58,13 +58,7 @@ export function App() {
       />
       <div className="panel" ref={panel}>
         {game.phase === 'over' && game.result && game.today ? (
-          <Result
-            date={game.today.date}
-            result={game.result}
-            rarities={game.rarities}
-            counts={game.counts}
-            onAgain={game.reload}
-          />
+          <Result date={game.today.date} result={game.result} />
         ) : game.phase === 'error' ? (
           <section>
             <h1>The fire won’t light</h1>
@@ -81,7 +75,7 @@ export function App() {
             <button className="main" onClick={begin} disabled={game.phase === 'loading'}>
               {game.phase === 'loading' ? 'Gathering wood…' : 'Survive the night'}
             </button>
-            {game.counts && <p className="note">Today’s first try counts.</p>}
+            <p className="note">You get one night a day.</p>
           </section>
         ) : game.phase === 'won' ? (
           <section role="status">
