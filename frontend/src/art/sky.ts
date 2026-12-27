@@ -36,20 +36,15 @@ export function drawStars(d: Layer, land: Land, t: number, dawn: number) {
   }
 }
 
-const MOON = ramp('#56648f', '#8290ba', '#b3bfdf', '#dde4f5', '#ffffff');
-/** A crescent, bright along its outer edge and fading into shadow. */
+const MOON = ramp('#a3b0d4', '#dde4f5', '#ffffff');
+/** A crescent in three flat tones, darkest along its inner edge. */
 export function drawMoon(d: Layer, land: Land, x: number, y: number) {
   const r = 12;
   for (let j = -r; j <= r; j++)
     for (let i = -r; i <= r; i++) {
       const inner = Math.hypot(i + 6, j + 4) - 10.6;
       if (Math.hypot(i, j) > r + 0.2 || inner < 0 || !land.isSky(x + i, y + j)) continue;
-      const crater =
-        (i - 6) ** 2 + (j - 2) ** 2 < 4 ||
-        (i - 2) ** 2 + (j - 8) ** 2 < 3 ||
-        (i - 8) ** 2 + (j + 3) ** 2 < 2;
-      const step = Math.floor(inner * 0.46 - (crater ? 1 : 0) + dither(i, j));
-      d.set(x + i, y + j, MOON[clamp(step, 0, 4)]);
+      d.set(x + i, y + j, MOON[inner < 1.6 ? 0 : inner < 4 ? 1 : 2]);
     }
 }
 
