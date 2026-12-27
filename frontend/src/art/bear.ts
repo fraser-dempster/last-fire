@@ -318,19 +318,19 @@ const WOOD = [hex('#7d4a2c'), hex('#5f3622'), hex('#9a633c')];
 const RINGS = [hex('#e8b878'), hex('#cf9a5c')];
 const seat = cached(() => {
   const d = new Layer(50, 20, 25, 16);
-  rect(d, -20, -9, 33, 8, WOOD[0]);
-  rect(d, -20, -9, 33, 2, WOOD[2]);
-  rect(d, -20, -3, 33, 2, WOOD[1]);
+  rect(d, -17, -9, 33, 8, WOOD[0]);
+  rect(d, -17, -9, 33, 2, WOOD[2]);
+  rect(d, -17, -3, 33, 2, WOOD[1]);
   for (const [x, y, w] of [
     [-16, -6, 5],
     [-6, -5, 3],
     [8, -6, 4],
   ])
     rect(d, x, y, w, 1, WOOD[1]);
-  ell(d, -20, -5, 1.6, 3.6, WOOD[1]);
-  ell(d, 13, -5, 3, 3.8, RINGS[0]);
-  ell(d, 13, -5, 1.6, 2.2, RINGS[1]);
-  d.set(13, -5, RINGS[0]);
+  ell(d, -17, -5, 1.6, 3.6, WOOD[1]);
+  ell(d, 16, -5, 3, 3.8, RINGS[0]);
+  ell(d, 16, -5, 1.6, 2.2, RINGS[1]);
+  d.set(16, -5, RINGS[0]);
   outline(d, INK);
   return d;
 });
