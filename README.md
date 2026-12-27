@@ -44,18 +44,21 @@ Each part can move without waiting for the others.
 
 ## Getting a day ready
 
-Answers are loaded before the day they're needed. Nothing is shown to players until it's approved.
+Prompts and their answers are loaded ahead of time, without a day. Players see a prompt only on the day it's scheduled for, so have a person check it first.
 
 ```sh
-npm run answers import backend/answers/2026-12-31.json   # saves a draft
-npm run answers approve 2026-12-31                       # players will see it that day
-npm run answers status                                   # what's ready for the next 14 days
-npm run answers misses 2026-12-31                        # what players tried that wasn't listed
+npm run answers import backend/answers/melting.json   # saves it and prints its number
+npm run answers schedule 12 2026-12-31                # players will see prompt 12 that day
+npm run answers unschedule 12                         # takes it off, until its day starts
+npm run answers status                                # the next 14 days, and prompts without a day
+npm run answers misses 2026-12-31                     # what players tried that wasn't listed
 ```
 
 **Never commit real answers.** This repo is public, so they would spoil upcoming days. Git ignores `backend/answers/` for this reason.
 
-To play another day's approved prompt while testing, run `PROMPT_DATE=2026-12-31 npm run dev`. It's ignored in production. Runs are saved against that day, so use a development database.
+The backend works out which day it is. The game can't ask for another one, so nobody can peek ahead.
+
+To play another day's prompt while testing, run `PROMPT_DATE=2026-12-31 npm run dev`. It's ignored in production. Runs are saved against that day, so use a development database.
 
 On your own computer, stop `npm run dev` before running these. The local database only allows one program at a time.
 
