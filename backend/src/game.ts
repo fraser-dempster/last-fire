@@ -137,7 +137,8 @@ export function submitAnswer(
       return { result: 'repeat', name: answer.name };
     }
     const last = logs.at(-1);
-    if (last && at - last.at < LOG_GAP - GRACE) return { result: 'too_fast' };
+    // The game leaves the whole gap. Half of it here allows for an uneven connection.
+    if (last && at - last.at < LOG_GAP / 2) return { result: 'too_fast' };
     await save('accepted', answerId);
     return { result: 'accepted', name: answer.name, rarity: answer.rarity };
   });

@@ -18,8 +18,8 @@ export const SECONDS_ADDED: Record<Rarity, number> = {
 };
 /** Most common first. */
 export const RARITIES = Object.keys(SECONDS_ADDED) as Rarity[];
-/** Shortest gap between two logs, in seconds. */
-export const LOG_GAP = 1.5;
+/** Shortest gap between two logs, in seconds. Just enough to see each one land. */
+export const LOG_GAP = 0.3;
 
 export interface Log {
   /** Seconds since the run started. */

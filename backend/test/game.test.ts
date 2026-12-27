@@ -86,9 +86,14 @@ test('a full run', async () => {
 test('logs can not be thrown on faster than the rules allow', async () => {
   const { results } = await play('a', [
     [0, 'cactus'],
+    [0.1, 'nail'],
     [0.3, 'nail'],
+    [0.6, 'mace'],
   ]);
-  assert.equal(results[1].result, 'too_fast');
+  assert.deepEqual(
+    results.map((r) => r.result),
+    ['accepted', 'too_fast', 'accepted', 'accepted'],
+  );
 });
 
 test('only the first run counts, and finishing twice gives the same time', async () => {
