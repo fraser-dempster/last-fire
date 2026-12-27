@@ -1,66 +1,79 @@
-import { hsh, vn, type Surface } from './draw';
-import { ridgeC } from './hills';
-import { FX, FY, H, HZ, W } from './layout';
-import { T, type TimeOfDay } from './palette';
+import { hash, noise } from './draw';
+import type { Land } from './land';
+import { HORIZON } from './layout';
+import { DIRT, FLOWER, GRASS, STONE } from './palette';
 
-export const dirtQ = (x: number, y: number) =>
-  ((x - FX) / 50) ** 2 + ((y - FY - 8) / 25) ** 2 + vn(x * 0.16, y * 0.2) * 0.34;
-export function drawGround(d: Surface, tm: TimeOfDay) {
-  const p = T[tm];
-  for (let x = 0; x < W; x++)
-    for (let y = ridgeC(x) + 6; y < H; y++) {
-      let c = p.g[0];
-      const q = dirtQ(x, y);
-      if (q < 1) {
-        c = p.dirt[0];
-        const k = hsh(x >> 1, y >> 1);
-        if (k > 0.93) c = p.dirt[1];
-        if (dirtQ(x, y - 2) >= 1) c = p.dirt[1];
-      } else if (dirtQ(x, y - 1) < 1 || dirtQ(x - 1, y) < 1 || dirtQ(x + 1, y) < 1) c = p.g[1];
-      else if (vn(x * 0.07 + 40, y * 0.1) > 0.6) c = p.g[1];
-      d.set(x, y, c);
+/** How far out of the clearing a spot is. Below 1 is bare earth. */
+const clearing = (x: number, y: number) =>
+  Math.hypot(x / 82, (y - 6) / 30) + (noise(x * 0.09, y * 0.16) - 0.5) * 0.42;
+
+function tuft(land: Land, x: number, y: number, high: number) {
+  land.foot = y;
+  for (const [dx, lean, share] of [
+    [-2, -1, 0.6],
+    [-1, 0, 1],
+    [0, 1, 0.8],
+    [1, 0, 0.5],
+    [2, 1, 0.7],
+  ])
+    for (let k = 0; k <= high * share; k++)
+      land.set(x + dx + (k > high * 0.5 ? lean : 0), y - k, GRASS, k > high * share - 1 ? 3 : 1);
+  land.foot = null;
+}
+
+export function paintGround(land: Land) {
+  for (let y = HORIZON + 4; y < land.bottom; y++)
+    for (let x = land.left; x < land.right; x++) {
+      if (y < HORIZON + 7 + noise(x * 0.06, 2) * 6) continue;
+      const out = clearing(x, y);
+      // Patches get bigger nearer the bottom, as if they were closer.
+      const near = 1 / (1 + Math.max(0, y - HORIZON) * 0.012);
+      const patch = noise(x * 0.07 * near + 9, y * 0.2 * near);
+      if (out < 1) {
+        const grit = hash(x >> 1, y);
+        const packed = noise(x * 0.11 + 30, y * 0.3 + 8);
+        land.set(
+          x,
+          y,
+          DIRT,
+          out > 0.93 ? 0 : grit > 0.988 ? 3 : grit < 0.014 ? 0 : packed > 0.58 ? 2 : 1,
+        );
+      } else {
+        const blade = hash(x, y >> 1);
+        land.set(x, y, GRASS, blade > 0.988 ? 3 : patch > 0.6 ? 2 : patch < 0.32 ? 0 : 1);
+      }
     }
-  for (let i = 0; i < 230; i++) {
-    const x = Math.floor(hsh(i, 21) * W),
-      y = Math.floor(HZ + 24 + hsh(i, 22) * (H - HZ - 26));
-    if (dirtQ(x, y) < 1.12) continue;
-    const c = p.g[hsh(i, 23) > 0.4 ? 2 : 1];
-    d.set(x, y, c);
-    d.set(x - 1, y - 1, c);
-    d.set(x + 1, y - 1, c);
-    if (hsh(i, 24) > 0.5) {
-      d.set(x - 1, y - 2, c);
-      d.set(x + 2, y - 2, c);
+  const spots = Math.round((land.w * land.h) / 420);
+  const placed = Array.from({ length: spots }, (_, i) => ({
+    i,
+    x: land.left + Math.floor(hash(i, 31) * land.w),
+    y: HORIZON + 14 + Math.floor(hash(i, 32) * (land.bottom - HORIZON)),
+  })).sort((a, b) => a.y - b.y);
+  for (const { i, x, y } of placed) {
+    const out = clearing(x, y);
+    const kind = hash(i, 33);
+    if (out < 0.9) {
+      if (kind > 0.8 && Math.hypot(x, y * 2) > 30) {
+        land.set(x, y, STONE, 1);
+        land.set(x + 1, y, STONE, 1);
+        land.set(x, y - 1, STONE, 2);
+        land.set(x + 1, y - 1, STONE, 3);
+      }
+      continue;
+    }
+    tuft(land, x, y, 2 + kind * 4 + Math.max(0, y) * 0.025);
+    if (kind > 0.86 && out > 1.1) {
+      land.foot = y;
+      const high = 6 + Math.floor(hash(i, 34) * 3);
+      for (const [dx, dy, step] of [
+        [0, 0, 1],
+        [1, 0, 0],
+        [-1, 0, 0],
+        [0, -1, 0],
+        [0, 1, 0],
+      ])
+        land.set(x + dx, y - high + dy, FLOWER, step);
+      land.foot = null;
     }
   }
-  [
-    [20, 150],
-    [33, 186],
-    [150, 192],
-    [172, 160],
-    [60, 196],
-    [128, 184],
-    [22, 170],
-    [182, 184],
-    [74, 104],
-    [160, 132],
-  ].forEach(([x, y], i) => {
-    const c =
-      i % 3 === 0
-        ? ['#f7a8c4', '#ffe27a']
-        : i % 3 === 1
-          ? ['#fff3dc', '#f4b73f']
-          : ['#9db4ff', '#fff3dc'];
-    const n = p.night === 1;
-    [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ].forEach((q) =>
-      d.set(x + q[0], y + q[1], n ? ['#a56f9a', '#b9b6c9', '#7282cf'][i % 3] : c[0]),
-    );
-    d.set(x, y, n ? '#d8c27a' : c[1]);
-    d.set(x, y + 2, p.g[1]);
-  });
 }

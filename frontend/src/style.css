@@ -1,31 +1,51 @@
 :root {
-  --ink: #4a2412;
-  --ink-soft: #6f452a;
-  --wood: #a9632f;
-  --wood-light: #c98243;
-  --wood-dark: #5b2e16;
-  --parchment: #fbe3ae;
-  --paper: #fff6dc;
-  --orange: #ff9a3d;
+  --night: #070918;
+  --panel: #0e1430;
+  --panel-light: #1d2856;
+  --panel-dark: #080c20;
+  --border: #46599c;
+  --border-light: #8498dc;
+  --ink: #04060f;
+  --cream: #ffeccb;
+  --soft: #b6c1e6;
+  --ember: #ff8a2a;
+  --ember-light: #ffc873;
+  --ember-dark: #b8441a;
   --common: #a9714a;
   --uncommon: #e8702a;
   --rare: #ffd04a;
   --epic: #b98af0;
   --legendary: #62d8f2;
-  --pixel: 'Press Start 2P', monospace;
+
+  /* The only three sizes of type. The font is drawn on an 8 pixel grid. */
+  --logo: 32px;
+  --title: 16px;
+  --body: 12px;
 }
 * {
   box-sizing: border-box;
   margin: 0;
 }
 body {
-  min-height: 100dvh;
-  background: #080b18;
-  color: var(--ink);
+  background: var(--night);
+  color: var(--cream);
+  /* The pixel font covers Latin, Greek and Cyrillic. Anything else falls to the phone's own. */
   font:
-    500 16px 'DM Sans',
-    system-ui,
-    sans-serif;
+    var(--body) / 1.6 'Press Start 2P',
+    ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  font-synthesis: none;
+  /* Its joined-up "fi" is squashed into one square. */
+  font-variant-ligatures: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+b,
+h1 {
+  font-size: var(--title);
+  font-weight: 400;
 }
 button,
 input {
@@ -34,301 +54,481 @@ input {
 }
 button {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 :focus-visible {
-  outline: 3px solid var(--orange);
-  outline-offset: 2px;
+  outline: 4px solid var(--cream);
+  outline-offset: 4px;
 }
 
-.phone {
-  width: min(100vw, 420px);
-  min-height: 100dvh;
-  margin: 0 auto;
-  background: var(--wood);
+/* ---------- The screen ---------- */
+
+.game,
+.game body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.app {
+  --gap: 14px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  position: fixed;
+  top: var(--screen-top, 0);
+  left: 0;
+  width: 100%;
+  height: var(--screen-height, 100dvh);
+  overflow: hidden;
+  container: app / size;
+  /* Dragging mustn't slide the page about, but people can still zoom in. */
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The keyboard already covers the home bar. */
+.keyboard .app {
+  --safe-bottom: 0px;
 }
 .scene {
-  position: relative;
-  overflow: hidden;
-  height: var(--full);
-  --full: calc(min(100vw, 420px) * 205 / 195);
-}
-/* With the keyboard open, cut off some sky so the clocks and the answer box both fit. */
-.playing .scene {
-  height: clamp(170px, calc(var(--room, 100dvh) - 190px), var(--full));
-}
-.stage {
   position: absolute;
-  bottom: 0;
-  width: 100%;
-  aspect-ratio: 195 / 205;
+  inset: 0;
+  overflow: hidden;
 }
 canvas {
   display: block;
-  width: 100%;
   image-rendering: pixelated;
 }
-/* Soft light over the pixels */
-.glow {
+.scene canvas {
   position: absolute;
-  inset: 0;
-  height: 100%;
-  image-rendering: auto;
-  mix-blend-mode: screen;
-  pointer-events: none;
+  top: 0;
 }
 
-/* Wooden frames */
-.sign,
-.card {
-  background: var(--parchment);
-  border: 3px solid var(--wood-dark);
+/* ---------- Panels: a hard border with the corners cut out, drawn outside the box ---------- */
+
+.panel,
+.clock {
+  background: var(--panel);
   box-shadow:
-    0 0 0 3px var(--wood-light),
-    0 0 0 6px var(--wood-dark);
+    inset 0 4px var(--panel-light),
+    inset 0 -4px var(--panel-dark),
+    0 -4px var(--border-light),
+    0 4px var(--border),
+    -4px 0 var(--border),
+    4px 0 var(--border),
+    0 0 0 4px var(--ink),
+    0 -8px var(--ink),
+    0 8px var(--ink),
+    -8px 0 var(--ink),
+    8px 0 var(--ink);
 }
-.sign {
+.panel {
   position: absolute;
-  top: 18px;
-  padding: 6px 8px;
-  border-width: 2px;
-  box-shadow:
-    0 0 0 3px var(--wood-light),
-    0 0 0 5px var(--wood-dark);
-  font-weight: 700;
-  font-size: 13px;
-}
-.sign b {
-  display: block;
-  margin-top: 4px;
-  font: 16px var(--pixel);
-}
-.fuel {
-  left: 18px;
-}
-.sunrise {
-  right: 18px;
-  text-align: right;
-}
-.fuel.low {
-  background: #ffc2a1;
-  color: #8c1d18;
-}
-.title {
-  position: absolute;
-  top: 25%;
-  width: 100%;
+  right: 0;
+  bottom: calc(var(--gap) + var(--safe-bottom));
+  left: 0;
+  display: flex;
+  width: min(100% - 2 * var(--gap), 480px);
+  /* However many logs there are, leave some of the scene to look at. */
+  max-height: calc(100% - var(--gap) - var(--safe-top) - var(--safe-bottom) - min(120px, 22%));
+  margin: 0 auto;
+  padding: 14px 10px;
+  /* Only for sizes nobody makes, so a button can never be out of reach. */
+  overflow-y: auto;
+  touch-action: pan-y pinch-zoom;
   text-align: center;
-  color: #ffd98a;
-  font: clamp(26px, 9vw, 38px) var(--pixel);
-  text-shadow:
-    0 4px #a33a1c,
-    0 8px #2a1420,
-    0 0 28px #ff8a2b99;
 }
-.card {
-  margin: 14px;
-  padding: 14px;
+.panel > * {
+  flex: 1;
+  min-width: 0;
 }
-.card h1 {
-  margin-bottom: 10px;
-  font-size: 22px;
-  line-height: 1.2;
+.panel h1 {
+  line-height: 1.4;
+  color: var(--ember-light);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
-.card input {
+.panel p {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.panel .note {
+  color: var(--soft);
+  text-wrap: balance;
+}
+.panel input {
+  display: block;
   width: 100%;
-  height: 52px;
-  padding: 0 14px;
-  background: var(--paper);
-  border: 3px solid #8a4b26;
+  height: 48px;
+  margin-top: 12px;
+  padding: 0 12px;
+  background: var(--ink);
+  border: 4px solid var(--border);
   border-radius: 0;
-  font-size: 19px;
-  caret-color: var(--uncommon);
+  /* Anything under 16px makes an iPhone zoom in. */
+  font-size: var(--title);
+  line-height: 1.4;
+  caret-color: var(--ember);
+  user-select: text;
+  -webkit-user-select: text;
+  appearance: none;
 }
-.card input::placeholder {
-  color: #86603f;
+.panel input:focus {
+  border-color: var(--ember);
+  outline: 0;
+}
+.panel input::placeholder {
+  color: #8f9cc8;
   opacity: 1;
 }
-.message,
-.note {
-  min-height: 22px;
-  margin-top: 8px;
-  color: var(--ink-soft);
-  font-size: 15px;
+/* Room for two lines, so the fire doesn't hop about when a message appears. */
+.panel .message {
+  min-height: calc(var(--body) * 1.6 * 2);
 }
 
-.home p {
+/* ---------- Buttons ---------- */
+
+.main {
+  display: block;
+  width: calc(100% - 8px);
+  min-height: 48px;
+  margin: 20px 4px 4px;
+  padding: 8px 0;
+  background: var(--ember);
+  border: 0;
+  border-radius: 0;
+  box-shadow:
+    inset 0 4px var(--ember-light),
+    inset 0 -4px var(--ember-dark),
+    0 -4px var(--ink),
+    0 4px var(--ink),
+    -4px 0 var(--ink),
+    4px 0 var(--ink);
+  color: #1c0a08;
+  font-size: var(--title);
   line-height: 1.4;
 }
-.home .note {
-  margin-top: 14px;
-  text-align: center;
+.main:hover {
+  background: #ff9d47;
+}
+.main:active {
+  background: #f07a1c;
+  box-shadow:
+    inset 0 4px var(--ember-dark),
+    0 -4px var(--ink),
+    0 4px var(--ink),
+    -4px 0 var(--ink),
+    4px 0 var(--ink);
+  padding: 12px 0 4px;
+}
+.main:disabled {
+  background: #2a3562;
+  box-shadow:
+    inset 0 -4px var(--panel-light),
+    0 -4px var(--ink),
+    0 4px var(--ink),
+    -4px 0 var(--ink),
+    4px 0 var(--ink);
+  color: var(--cream);
+  cursor: default;
+}
+.quiet {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.quiet:hover,
+.quiet:active {
+  color: var(--ember-light);
 }
 
-/* Words over the scene */
-.label {
+/* ---------- Over the scene ---------- */
+
+.clocks,
+.logo {
   position: absolute;
-  transform: translate(-50%, -50%);
+  right: var(--safe-right);
+  left: var(--safe-left);
+}
+.clocks {
+  top: calc(var(--safe-top) + 16px);
+  display: flex;
+  justify-content: space-between;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.clock {
+  padding: 8px 8px 6px;
+}
+.clock b {
+  display: block;
+  color: var(--ember-light);
+}
+.clock:last-child {
+  text-align: right;
+}
+.clock.low {
+  --panel: #8a1424;
+  --panel-light: #c4243a;
+  --panel-dark: #5c0c1c;
+  --border: #ff5a4a;
+  --border-light: #ffa08a;
+}
+.clock.low b {
+  color: var(--cream);
+}
+.logo {
+  color: #ffdf8e;
+  font-size: var(--logo);
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
   white-space: nowrap;
   pointer-events: none;
-  font-weight: 700;
+  text-shadow:
+    0 4px var(--ember),
+    0 8px #a33a1c,
+    4px 0 var(--ink),
+    -4px 0 var(--ink),
+    0 -4px var(--ink),
+    4px 8px var(--ink),
+    -4px 8px var(--ink),
+    0 12px var(--ink);
+}
+.label {
+  position: absolute;
+  width: max-content;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
 }
 .label.answer {
-  padding: 4px 8px;
-  border: 2px solid #24140f;
-  color: #24140f;
-  font-size: 15px;
+  padding: 5px 8px 3px;
+  background: var(--shade);
+  box-shadow:
+    0 -4px var(--ink),
+    0 4px var(--ink),
+    -4px 0 var(--ink),
+    4px 0 var(--ink);
+  color: #14080a;
 }
 .label.answer.common {
   background: #7f5135;
   color: #fff;
 }
-.label.answer.uncommon {
-  background: var(--uncommon);
-}
-.label.answer.rare {
-  background: var(--rare);
-}
-.label.answer.epic {
-  background: var(--epic);
-}
-.label.answer.legendary {
-  background: var(--legendary);
-}
 .label.bonus {
   color: #fff;
-  font: 14px var(--pixel);
+  font-size: var(--title);
   text-shadow:
-    2px 0 #3a1c14,
-    -2px 0 #3a1c14,
-    0 2px #3a1c14,
-    0 -2px #3a1c14;
+    2px 0 var(--ink),
+    -2px 0 var(--ink),
+    0 2px var(--ink),
+    0 -2px var(--ink);
 }
 
-/* Result */
+/* ---------- Result ---------- */
+
 .result {
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Lets the list of logs scroll instead of pushing the buttons away. */
+  min-height: 0;
 }
-.card .score {
-  margin: 12px 0;
-  font: 40px var(--pixel);
+.result > * {
+  flex-shrink: 0;
 }
-.outlasted-text {
+.result .scroll {
+  flex: 0 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.result .score {
+  font-size: var(--logo);
+  line-height: 1.2;
+}
+.result .outlasted {
+  color: var(--ember-light);
   text-wrap: balance;
-  margin-top: 10px;
-  font-size: 18px;
-  font-weight: 700;
+}
+.common {
+  --shade: var(--common);
+}
+.uncommon {
+  --shade: var(--uncommon);
+}
+.rare {
+  --shade: var(--rare);
+}
+.epic {
+  --shade: var(--epic);
+}
+.legendary {
+  --shade: var(--legendary);
 }
 .logs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
+  /* Ten to a row, like the squares people share. */
   width: fit-content;
-  max-width: 306px;
-  margin: 14px auto 0;
+  max-width: 252px;
+  margin: 12px auto 0;
   padding: 8px;
-  background: var(--wood-dark);
+  background: var(--ink);
 }
 .logs i {
-  width: 24px;
+  width: 20px;
   height: 12px;
-  border-left: 6px solid #f3dcb8;
-  border-bottom: 3px solid #0003;
-  background: var(--common);
+  background: var(--shade);
+  border-left: 4px solid #f3dcb8;
+  box-shadow: inset 0 -4px #0005;
 }
-.logs .uncommon {
-  background-color: var(--uncommon);
-}
-.logs .rare {
-  background-color: var(--rare);
-}
-.logs .epic {
-  background-color: var(--epic);
-}
-.logs .legendary {
-  background-color: var(--legendary);
-}
-.key {
+.panel .key {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 14px;
-  margin-top: 10px;
-  font-size: 14px;
+  gap: 2px 14px;
 }
 .key span::before {
   content: '';
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   margin-right: 6px;
-  border: 1px solid var(--wood-dark);
-  background: var(--common);
+  background: var(--shade);
 }
-.key .uncommon::before {
-  background: var(--uncommon);
+
+/* ---------- Awkward screens ---------- */
+
+/* "Survive the night" needs the smaller size to stay on one line. */
+@container app (max-width: 335px) {
+  .main {
+    font-size: var(--body);
+  }
 }
-.key .rare::before {
-  background: var(--rare);
+/* The oldest small phones, and any phone while its browser's bars are showing. */
+@container app (max-height: 600px) {
+  .panel {
+    padding: 10px;
+  }
+  .panel h1 {
+    line-height: 1.25;
+  }
+  .panel p {
+    margin-top: 8px;
+  }
+  .main {
+    margin-top: 14px;
+  }
 }
-.key .epic::before {
-  background: var(--epic);
+/* Not much height, usually because the keyboard is open. */
+@container app (max-height: 480px) {
+  .panel {
+    bottom: calc(12px + var(--safe-bottom));
+  }
+  .panel p {
+    margin-top: 6px;
+  }
+  .panel input {
+    height: 44px;
+    margin-top: 8px;
+  }
+  .panel .message {
+    min-height: calc(var(--body) * 1.6);
+  }
+  .main {
+    min-height: 44px;
+    margin-top: 10px;
+  }
+  .quiet {
+    margin-top: 0;
+  }
+  .result .score {
+    line-height: 1;
+  }
+  .logs {
+    margin-top: 8px;
+    padding: 6px;
+  }
+  .clocks {
+    top: calc(var(--safe-top) + 12px);
+    padding: 0 12px;
+  }
+  .clock {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 6px 2px;
+  }
+  .clock b {
+    font-size: var(--body);
+  }
+  /* Still read out, just not shown. */
+  .clock .extra {
+    position: absolute;
+    clip-path: inset(50%);
+  }
 }
-.key .legendary::before {
-  background: var(--legendary);
+/* A small phone with its keyboard open: every line counts. */
+@container app (max-height: 350px) {
+  .panel {
+    bottom: calc(10px + var(--safe-bottom));
+    padding: 6px 8px;
+  }
+  .panel input {
+    margin-top: 6px;
+  }
+  .panel .message {
+    margin-top: 4px;
+  }
+  .clocks {
+    top: calc(var(--safe-top) + 10px);
+  }
 }
-.main {
-  width: 100%;
-  min-height: 54px;
-  margin-top: 14px;
-  background: var(--orange);
-  border: 3px solid #2a1a1f;
-  box-shadow: 0 5px #2a1a1f;
-  color: #2a1a1f;
-  font: 15px var(--pixel);
-}
-.main:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-.main:active {
-  transform: translateY(3px);
-  box-shadow: 0 2px #2a1a1f;
-}
-.quiet {
-  min-height: 44px;
-  margin-top: 10px;
-  background: none;
-  border: 0;
-  text-decoration: underline;
-}
-.note {
-  margin-top: 0;
+/* A phone on its side: the panel goes beside the fire. */
+@container app (max-height: 520px) and (min-width: 560px) and (min-aspect-ratio: 5/4) {
+  .panel {
+    top: calc(12px + var(--safe-top));
+    right: calc(16px + var(--safe-right));
+    bottom: calc(12px + var(--safe-bottom));
+    left: auto;
+    width: min(44cqw, 400px);
+    height: fit-content;
+    max-height: calc(100% - 24px - var(--safe-top) - var(--safe-bottom));
+    margin: auto 0;
+  }
+  .clocks,
+  .logo {
+    right: calc(min(44cqw, 400px) + 24px + var(--safe-right));
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .bump {
-    transform: translateY(2px);
-  }
-  .fuel.low {
-    animation: pulse 0.7s infinite alternate;
+  .clock.low {
+    animation: pulse 1s infinite steps(1);
   }
   @keyframes pulse {
-    to {
-      transform: scale(1.08);
+    50% {
+      background: #c4243a;
+      transform: translateY(-2px);
     }
   }
 }
-@media (min-width: 500px) {
-  .phone {
-    min-height: 0;
-    margin: 24px auto;
-    padding-bottom: 1px;
-  }
-}
 
-/* Art preview page */
+/* ---------- Art preview page ---------- */
+
 .preview {
-  color: #e7ecfb;
   padding: 0 20px 40px;
 }
 .preview header {
@@ -340,21 +540,17 @@ canvas {
   align-items: center;
   gap: 12px 24px;
   padding: 14px 0;
-  background: #080b18;
-}
-.preview h1 {
-  font-size: 22px;
+  background: var(--night);
 }
 .preview button {
   padding: 8px 12px;
   margin-right: 6px;
   border: 0;
-  border-radius: 6px;
-  background: #1c2440;
+  background: var(--panel-light);
 }
 .preview button[aria-pressed='true'] {
-  background: var(--orange);
-  color: #24140f;
+  background: var(--ember);
+  color: #1c0a08;
 }
 .preview label {
   display: flex;
@@ -367,15 +563,11 @@ canvas {
   align-items: flex-end;
   gap: 24px;
 }
-.layers {
-  position: relative;
-  max-width: 100%;
-}
 figcaption {
   margin-top: 6px;
-  font-size: 14px;
-  color: #a9b5d6;
+  color: var(--soft);
 }
 figcaption b {
   color: #fff;
+  font-size: inherit;
 }

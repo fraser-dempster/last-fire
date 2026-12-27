@@ -7,8 +7,9 @@ import {
   START_SECONDS,
   type Log,
 } from '../../../shared/rules';
-import { FX, FY } from '../art/layout';
-import type { SceneView } from '../art/render';
+import { FIRE } from '../art/palette';
+import { ramp, type Color } from '../art/draw';
+import type { SceneView } from '../art/view';
 
 interface FallingLog {
   id: number;
@@ -27,10 +28,10 @@ interface Spark {
   vy: number;
   life: number;
   full: number;
-  color: string;
+  colors: Color[];
   gravity: number;
 }
-/** Words drawn over the scene, positioned in art pixels. */
+/** Words drawn over the scene, positioned in art pixels from the foot of the fire. */
 export interface Label {
   id: number;
   kind: 'answer' | 'bonus';
@@ -40,13 +41,17 @@ export interface Label {
   y: number;
 }
 
-const SPARKS: Record<Rarity, { count: number; colors: string[] }> = {
-  common: { count: 18, colors: ['#ff8a2b', '#ffb13d'] },
-  uncommon: { count: 24, colors: ['#ff8a2b', '#ffd257'] },
-  rare: { count: 36, colors: ['#ffe07a', '#ffffff'] },
-  epic: { count: 50, colors: ['#c08cf0', '#ffffff'] },
-  legendary: { count: 70, colors: ['#8cecff', '#ffffff'] },
+const HOT = FIRE.slice(1, 7);
+const SPARKS: Record<Rarity, { count: number; colors: Color[] }> = {
+  common: { count: 14, colors: HOT },
+  uncommon: { count: 20, colors: HOT },
+  rare: { count: 30, colors: ramp('#ffffff', '#fff3a6', '#ffd04a', '#c48412') },
+  epic: { count: 44, colors: ramp('#ffffff', '#ecc8ff', '#b98af0', '#6b2cc0') },
+  legendary: { count: 60, colors: ramp('#ffffff', '#c8f6ff', '#62d8f2', '#1f6f9c') },
 };
+/** How far a landing log shakes the picture, in art pixels. */
+const JOLT: Record<Rarity, number> = { common: 1, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
+const FLARE_FOR = 0.6;
 /** With this much fuel left, in seconds, it starts to get dark and eyes appear. */
 const DANGER_BELOW = 20;
 /** When the sky starts to lighten, in seconds. */
@@ -58,7 +63,8 @@ export class Campfire {
   logs: Log[] = [];
   falling: FallingLog[] = [];
   bonuses: { id: number; rarity: Rarity; age: number }[] = [];
-  bump = 0;
+  /** How far the picture is knocked sideways right now, in art pixels. */
+  shake = 0;
   over = false;
   private startedAt: number | null = null;
   private endedAt: number | null = null;
@@ -66,7 +72,7 @@ export class Campfire {
   private size = 1;
   private danger = 0;
   private dawn = 0;
-  private flare = 0;
+  private flare: { rarity: Rarity; left: number } | null = null;
   private nextId = 1;
 
   get started() {
@@ -106,9 +112,9 @@ export class Campfire {
       id: this.nextId++,
       name,
       rarity,
-      x: FX + spread(10),
-      y: -8,
-      speed: 60,
+      x: spread(10),
+      y: -170,
+      speed: 90,
       angle: Math.random() * 3,
       spin: Math.random() < 0.5 ? -4 : 4,
     });
@@ -116,12 +122,12 @@ export class Campfire {
 
   step(dt: number, now: number) {
     this.falling = this.falling.filter((log) => {
-      log.speed += 190 * dt;
+      log.speed += 260 * dt;
       log.y += log.speed * dt;
       log.angle += log.spin * dt;
       if (SECONDS_ADDED[log.rarity] >= SECONDS_ADDED.rare)
-        this.spark(log.x + spread(10), log.y - 4, 0, 8, 0.5, SPARKS[log.rarity].colors[0]);
-      if (log.y < FY - 2) return true;
+        this.spark(log.x + spread(10), log.y - 4, spread(12), 8, 0.5, SPARKS[log.rarity].colors);
+      if (log.y < -8) return true;
       this.land(log);
       return false;
     });
@@ -143,33 +149,29 @@ export class Campfire {
     this.danger += (danger - this.danger) * Math.min(1, dt * 3);
     this.dawn += (dawn - this.dawn) * Math.min(1, dt * 1.5);
     if (dawn - this.dawn < 0.002) this.dawn = dawn;
-    this.flare = Math.max(0, this.flare - dt * 1.6);
-    this.bump = Math.max(0, this.bump - dt);
-
-    if (this.size > 0.05 && Math.random() < this.size * 0.55)
-      this.spark(
-        FX + spread(18),
-        FY - 10 - this.size * 20,
-        spread(10),
-        -18 - Math.random() * 22,
-        0.8 + Math.random() * 1.4,
-        Math.random() < 0.5 ? '#ff8a2b' : '#ffd257',
-      );
-    if (this.size < 0.2 && Math.random() < 0.18)
-      this.spark(FX + spread(8), FY - 6, spread(4), -10, 2.4, '#7d8399');
+    if (this.flare && (this.flare.left -= dt / FLARE_FOR) <= 0) this.flare = null;
+    this.shake = this.flare
+      ? Math.round(
+          JOLT[this.flare.rarity] * Math.max(0, this.flare.left * 2 - 1) * Math.sin(now * 70),
+        )
+      : 0;
     this.sparks = this.sparks.filter((spark) => {
       spark.life -= dt;
       spark.vy += spark.gravity * dt;
-      spark.x += (spark.vx + Math.sin(now * 5 + spark.y * 0.2) * 4) * dt;
+      spark.vx -= spark.vx * 1.6 * dt;
+      spark.x += spark.vx * dt;
       spark.y += spark.vy * dt;
-      return spark.life > 0 && !(spark.gravity && spark.y > FY + 8);
+      // Sparks that fall back down bounce once or twice on the ground.
+      if (spark.y > 6 && spark.vy > 0) spark.vy *= -0.45;
+      return spark.life > 0;
     });
   }
 
   view(now: number): SceneView {
     return {
       t: now,
-      fire: Math.min(1, this.size + this.flare * 0.28),
+      fire: this.size,
+      flare: this.flare,
       night: Math.min(1, this.elapsed(now) / NIGHT_SECONDS),
       dawn: this.dawn,
       danger: this.danger < 0.01 ? 0 : this.danger,
@@ -177,10 +179,8 @@ export class Campfire {
         this.endedAt === null
           ? null
           : { kind: this.survived ? 'sunrise' : 'caught', age: now - this.endedAt },
-      toast: Math.min(2, Math.floor(this.elapsed(now) / 50)),
       falling: this.falling,
-      // Sparks blink before they go out.
-      sparks: this.sparks.filter((s) => s.life / s.full > 0.25 || Math.floor(now * 12) % 2),
+      sparks: this.sparks.map(({ life, full, ...spark }) => ({ ...spark, left: life / full })),
     };
   }
 
@@ -192,34 +192,36 @@ export class Campfire {
         text: log.name,
         rarity: log.rarity,
         x: log.x,
-        y: Math.max(36, log.y - 13),
+        y: log.y - 14,
       })),
       ...this.bonuses.map((bonus): Label => ({
         id: bonus.id,
         kind: 'bonus',
         text: `+${SECONDS_ADDED[bonus.rarity]}s`,
         rarity: bonus.rarity,
-        x: FX + 34,
-        y: FY - 32 - bonus.age * 20,
+        x: 30,
+        y: -44 - bonus.age * 22,
       })),
     ];
   }
 
   private land(log: FallingLog) {
     this.bonuses.push({ id: log.id, rarity: log.rarity, age: 0 });
-    this.flare = 1;
-    this.bump = 0.12;
+    this.flare = { rarity: log.rarity, left: 1 };
     const { count, colors } = SPARKS[log.rarity];
-    for (let i = 0; i < count; i++)
+    for (let i = 0; i < count; i++) {
+      const angle = -Math.PI / 2 + spread(2.2);
+      const speed = 60 + Math.random() * 130;
       this.spark(
-        FX + spread(20),
-        FY - 4,
-        spread(70),
-        -30 - Math.random() * 70,
-        0.5 + Math.random() * 0.8,
-        colors[i % 2],
-        70,
+        spread(16),
+        -10,
+        Math.cos(angle) * speed,
+        Math.sin(angle) * speed,
+        0.4 + Math.random() * 0.8,
+        colors,
+        210,
       );
+    }
   }
   private spark(
     x: number,
@@ -227,9 +229,9 @@ export class Campfire {
     vx: number,
     vy: number,
     life: number,
-    color: string,
+    colors: Color[],
     gravity = 0,
   ) {
-    this.sparks.push({ x, y, vx, vy, life, full: life, color, gravity });
+    this.sparks.push({ x, y, vx, vy, life, full: life, colors, gravity });
   }
 }

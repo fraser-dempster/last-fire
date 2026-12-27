@@ -1,11 +1,16 @@
-/** Where things sit in the scene. Everything is measured in art pixels, not screen pixels. */
-export const W = 195;
-export const H = 205;
-/** Horizon line. */
-export const HZ = 64;
-/** Centre of the campfire. */
-export const FX = 112;
-export const FY = 131;
-/** Top-left corner of the bear. */
-export const BX = 48;
-export const BY = 142;
+/**
+ * Where things stand, in art pixels. Everything is measured from the foot of the fire, which is
+ * (0, 0), so the scene can be any size and shape. Up is negative.
+ */
+export const HORIZON = -58;
+export const BEAR = { x: -48, y: 17 };
+export const TENT = { x: 46, y: -14 };
+export const PILE = { x: 56, y: 22 };
+
+/** What part of the world is on screen: its size in art pixels, and where the fire is in it. */
+export interface Frame {
+  w: number;
+  h: number;
+  x: number;
+  y: number;
+}

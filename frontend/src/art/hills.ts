@@ -1,36 +1,48 @@
-import { hsh, vn, type Surface } from './draw';
-import { H, HZ, W } from './layout';
-import { T, type TimeOfDay } from './palette';
+import { hash, noise } from './draw';
+import type { Land } from './land';
+import { HORIZON } from './layout';
+import { FAR, MIDDLE, WOODS, type Tone } from './palette';
 
-export const ridgeA = (x: number) =>
-  Math.round(
-    HZ - 13 - 7 * Math.sin(x * 0.035 + 1) - 4 * Math.sin(x * 0.083 + 2) - 2 * Math.sin(x * 0.19),
-  );
-export const ridgeB = (x: number) =>
-  Math.round(HZ + 2 - 4 * Math.sin(x * 0.045 + 3.4) - 2 * Math.sin(x * 0.11 + 1));
-export const tipB = (x: number) => {
-  const k = Math.floor(x / 4),
-    c = k * 4 + 2;
-  return Math.max(0, Math.round(2 + hsh(k, 3) * 3 - Math.abs(x - c) * 1.6));
-};
-export const ridgeC = (x: number) =>
-  Math.round(HZ + 13 - 3 * Math.sin(x * 0.05 + 5) - 2 * Math.sin(x * 0.13));
-export const tipC = (x: number) => {
-  const k = Math.floor(x / 7),
-    c = k * 7 + 3;
-  return Math.max(0, Math.round(5 + hsh(k, 9) * 6 - Math.abs(x - c) * 2));
-};
-export function drawHills(d: Surface, tm: TimeOfDay) {
-  const p = T[tm];
-  for (let x = 0; x < W; x++) {
-    const a = ridgeA(x),
-      b = ridgeB(x) - tipB(x),
-      c = ridgeC(x) - tipC(x);
-    for (let y = a; y < H; y++) {
-      if (y >= c) break;
-      let k = y >= b ? p.mid : y - a < 2 + vn(x * 0.3, 7) * 5 ? p.far2 : p.far;
-      d.set(x, y, k);
+function paintRidge(
+  land: Land,
+  tone: Tone,
+  foot: number,
+  high: number,
+  rough: number,
+  seed: number,
+) {
+  const top = (x: number) =>
+    foot -
+    high * (0.35 + 0.65 * noise(x * rough + seed, seed)) -
+    noise(x * rough * 5 + seed, 3) * high * 0.18;
+  for (let x = land.left; x < land.right; x++) {
+    const start = Math.round(top(x));
+    const slope = top(x + 2) - top(x - 2);
+    for (let y = start; y < HORIZON + 16; y++) {
+      // Light catches the crest and runs down the slopes that face the moon.
+      const deep = y - start;
+      const vein = noise(x * 0.22 + deep * 0.18 + seed, y * 0.07) * 14;
+      land.set(x, y, tone, deep < 1 ? 2 : slope < 0 && deep < vein ? 1 : 0, false);
     }
-    for (let y = c; y < ridgeC(x) + 9; y++) d.set(x, y, p.near);
   }
+}
+/** A far line of pines. */
+function paintWoods(land: Land) {
+  for (let i = Math.floor(land.left / 5) - 2; i < land.right / 5 + 2; i++) {
+    const x = i * 5 + Math.floor(hash(i, 21) * 4);
+    const high = 11 + hash(i, 22) * 13 + noise(i * 0.12, 7) * 8;
+    for (let k = 0; k < high + 14; k++) {
+      const y = HORIZON + 4 - high + k;
+      const half = k < high ? ((k % 5) * 0.55 + k * 0.17) | 0 : 6;
+      for (let dx = -half; dx <= half; dx++)
+        land.set(x + dx, y, WOODS, k % 5 === 4 ? 0 : dx > 0 && dx === half ? 2 : 1);
+    }
+  }
+}
+export function paintHills(land: Land) {
+  land.foot = HORIZON - 60;
+  paintRidge(land, FAR, HORIZON, 48, 0.017, 4);
+  paintRidge(land, MIDDLE, HORIZON + 4, 32, 0.026, 19);
+  paintWoods(land);
+  land.foot = null;
 }

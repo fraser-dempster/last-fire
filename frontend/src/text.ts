@@ -1,6 +1,7 @@
 import type { FinishResponse, Rarity } from '../../shared/api';
 import { NIGHT_SECONDS } from '../../shared/rules';
-import type { TimeOfDay } from './art/palette';
+
+type TimeOfDay = 'Dawn' | 'Midday' | 'Dusk' | 'Night';
 
 export const formatTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;

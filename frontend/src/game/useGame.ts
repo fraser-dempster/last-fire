@@ -100,7 +100,12 @@ export function useGame() {
   const finish = useCallback(async () => {
     setPhase('finishing');
     try {
-      setResult(await finishRun(run.current.id));
+      // The card covers half the scene, so the ending gets a moment to play out first.
+      const [result] = await Promise.all([
+        finishRun(run.current.id),
+        wait(fire.current.survived ? 6 : 3),
+      ]);
+      setResult(result);
       setPhase('over');
     } catch (error) {
       setMessage((error as Error).message);

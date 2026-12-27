@@ -1,81 +1,99 @@
-export const TIMES = ['Dawn', 'Midday', 'Dusk', 'Night'] as const;
-export type TimeOfDay = (typeof TIMES)[number];
-export interface Palette {
-  sky: string[];
-  far: string;
-  far2: string;
-  mid: string;
-  near: string;
-  g: string[];
-  dirt: string[];
-  tree: string[];
-  /** strength of the firelight */ glow: number;
-  /** 0 day, 0.5 dusk, 1 night */ night: number;
+import { hex, ramp, type Color } from './draw';
+
+/**
+ * Colors for something in the landscape, dark to bright: out in the dark, in the firelight, and in
+ * the morning. Things too far away for the firelight have no `lit`.
+ */
+export interface Tone {
+  night: Color[];
+  lit?: Color[];
+  dawn: Color[];
 }
-/** Change a time of day here and every piece picks it up. */
-export const T: Record<TimeOfDay, Palette> = {
-  Dawn: {
-    sky: ['#6d6aa8', '#9a7fb8', '#c994b6', '#eeb0a8', '#fbcfa4', '#fde3b4'],
-    far: '#a98bb5',
-    far2: '#bd9cbd',
-    mid: '#7690a0',
-    near: '#4f8a62',
-    g: ['#86b04f', '#76a047', '#9fc45c'],
-    dirt: ['#d3a266', '#bd8a52'],
-    tree: ['#2c5a4a', '#3f7a55', '#6aa35f'],
-    glow: 0.07,
-    night: 0,
-  },
-  Midday: {
-    sky: ['#4aa3df', '#63b4e6', '#7fc5ec', '#9fd6f1', '#bfe5f5', '#d9f1f7'],
-    far: '#8fc0cf',
-    far2: '#a9d2dc',
-    mid: '#5fae90',
-    near: '#3f9a56',
-    g: ['#6cbb3c', '#5cab35', '#8ad04a'],
-    dirt: ['#dcab68', '#c69254'],
-    tree: ['#1f6340', '#2f8a47', '#62b54a'],
-    glow: 0.04,
-    night: 0,
-  },
-  Dusk: {
-    sky: ['#33285c', '#59346f', '#8d4378', '#c85a6e', '#ee7f5c', '#fbb35e'],
-    far: '#7c3f70',
-    far2: '#94497a',
-    mid: '#6a3f6a',
-    near: '#4b3a55',
-    g: ['#67743f', '#57653c', '#879049'],
-    dirt: ['#b0734a', '#96603f'],
-    tree: ['#33304c', '#4a4f55', '#7d7450'],
-    glow: 0.09,
-    night: 0.5,
-  },
-  Night: {
-    sky: ['#0c1030', '#10173a', '#162047', '#1d2b56', '#263865', '#304874'],
-    far: '#26365f',
-    far2: '#30426f',
-    mid: '#1f2f5a',
-    near: '#17334a',
-    g: ['#22504a', '#1c4543', '#2e6350'],
-    dirt: ['#5a4a52', '#4b3e4a'],
-    tree: ['#122a42', '#1b4050', '#2b5c58'],
-    glow: 0.115,
-    night: 1,
-  },
+
+export const SKY: Tone = {
+  night: ramp(
+    '#080b1f',
+    '#0b1129',
+    '#101a3a',
+    '#16244d',
+    '#1e3163',
+    '#28417a',
+    '#37568f',
+    '#4b6fa6',
+  ),
+  dawn: ramp(
+    '#3d4a86',
+    '#5a5b9c',
+    '#8069a8',
+    '#ae7aac',
+    '#d98ea2',
+    '#f4a890',
+    '#ffc987',
+    '#ffe6a3',
+  ),
 };
-/** Outline colour for trees and bushes. */
-export const OL: Record<TimeOfDay, string> = {
-  Dawn: '#24403c',
-  Midday: '#174430',
-  Dusk: '#2a1a35',
-  Night: '#0a182c',
+export const FAR: Tone = {
+  night: ramp('#172347', '#1d2c56', '#2a3e6c'),
+  dawn: ramp('#8a6c9e', '#a07faa', '#d3a2b0'),
 };
-/** Tree trunks. */
-export const TRK: Record<TimeOfDay, string[]> = {
-  Dawn: ['#7a5238', '#5c3c2b'],
-  Midday: ['#8a5a36', '#693f28'],
-  Dusk: ['#5a3a3a', '#43292f'],
-  Night: ['#3a3142', '#2a2434'],
+export const MIDDLE: Tone = {
+  night: ramp('#101a38', '#152244', '#1f3058'),
+  dawn: ramp('#5d5f8c', '#6f719a', '#a78fa8'),
 };
-/** Outline colour for characters and props. */
-export const DK = '#3a1c14';
+export const WOODS: Tone = {
+  night: ramp('#0a1226', '#0e1930', '#16253e'),
+  dawn: ramp('#36566a', '#456c74', '#6f9280'),
+};
+export const PINE: Tone = {
+  night: ramp('#050b16', '#091521', '#0e202c', '#152f38', '#214543'),
+  lit: ramp('#10201d', '#1f3623', '#3a5229', '#6b7331', '#b0963d'),
+  dawn: ramp('#1b3834', '#275040', '#3b6e4a', '#5f9256', '#9cbb69'),
+};
+export const BARK: Tone = {
+  night: ramp('#080914', '#11121f', '#1c1c2c', '#2a293b'),
+  lit: ramp('#24140f', '#4a2c1c', '#7e4d2a', '#bd7f43'),
+  dawn: ramp('#33231f', '#57392b', '#845a3f', '#b08560'),
+};
+export const GRASS: Tone = {
+  night: ramp('#0a1720', '#0f212a', '#152d34', '#1f4042'),
+  lit: ramp('#2a3a20', '#43512a', '#666c33', '#9a9345'),
+  dawn: ramp('#3b683c', '#4f8145', '#6c9d50', '#9cc067'),
+};
+export const DIRT: Tone = {
+  night: ramp('#161724', '#1e1e2d', '#282636', '#353144'),
+  lit: ramp('#573822', '#79502f', '#9e6d3e', '#c89655'),
+  dawn: ramp('#8a6546', '#a57d57', '#c0986b', '#dab98a'),
+};
+export const STONE: Tone = {
+  night: ramp('#11131f', '#1d202f', '#2d3144', '#444a60'),
+  lit: ramp('#2b2325', '#564a48', '#8c7a6b', '#d0b48c'),
+  dawn: ramp('#4a4a5c', '#6e6e80', '#9896a2', '#c9c4c4'),
+};
+export const CANVAS: Tone = {
+  night: ramp('#0d0d18', '#181725', '#262234', '#383046', '#4f4458'),
+  lit: ramp('#2c1613', '#5c2a1c', '#9a4a25', '#cf7a35', '#f6b45c'),
+  dawn: ramp('#4a2c2c', '#7a4338', '#aa6246', '#d28a5c', '#f0b980'),
+};
+export const FLOWER: Tone = {
+  night: ramp('#3a4468', '#56608a'),
+  lit: ramp('#c86a4a', '#ffd889'),
+  dawn: ramp('#d86f8a', '#fff0c4'),
+};
+
+/** The outline around characters and props. */
+export const EDGE = hex('#160d12');
+export const DARK = hex('#0a0f20');
+export const WHITE = hex('#ffffff');
+/** Hottest first. */
+export const FIRE = ramp(
+  '#ffffff',
+  '#fff3a6',
+  '#ffe26b',
+  '#ffc23d',
+  '#ff8a2a',
+  '#f2561d',
+  '#c9281f',
+  '#8a1f17',
+  '#4a1712',
+);
+export const SMOKE = ramp('#6f6470', '#565060', '#403c4c', '#2c2a3a', '#1c1c2c');
