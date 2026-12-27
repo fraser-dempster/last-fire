@@ -88,4 +88,4 @@ export const DARK = hex('#0a0f20');
 export const WHITE = hex('#ffffff');
 /** Hottest first. */
 export const FIRE = ramp('#fff0b0', '#fdc23e', '#f7812a', '#cf3b24');
-export const SMOKE = ramp('#4a4658', '#2f2d40');
+export const SMOKE = hex('#4a4a58');
