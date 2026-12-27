@@ -33,13 +33,7 @@ const HORN = ramp('#5a3418', '#9a6424', '#d99a38', '#f8d27a');
 const MAW = ramp('#1d070d', '#4a1420', '#8a2c33');
 const CLOTH = ramp('#8d2f2b', '#c84b3a', '#e9d9bd', '#fff6df');
 
-/** What moonlight leaves of them: nearly nothing, and a cool line along the top. */
-const NIGHT = ramp('#03050c', '#060a15', '#0b1220');
-const MOONLIT = hex('#36507c');
-const MOONLIT_BONE = ramp('#141c2e', '#26334d', '#46587a', '#8296b4');
-
 interface Pose {
-  morning: boolean;
   /** Breathing in. */
   up: 0 | 1;
   /** 0 is standing still, 1 and 2 are the two halves of a step. */
@@ -124,7 +118,7 @@ const ANTLER: [x0: number, y0: number, x1: number, y1: number][] = [
 
 const spirit: Monster = {
   mug: [11, -10],
-  body(d, { up, step, nod, mug, morning }) {
+  body(d, { up, step, nod, mug }) {
     const fur = { colors: BROWN, fur: 0.5 };
     const stride = step === 1 ? 2 : step === 2 ? -2 : 0;
     const top = -23 - up;
@@ -161,27 +155,25 @@ const spirit: Monster = {
       }
     dots(d, x - 5, y, SKULL, BONES);
     // Somebody has settled in up there.
-    if (morning)
-      dots(d, x - 14, y - 9, ['..rr..', '.krrr.', '.wrrrr', '.www.r'], {
-        r: CLOTH[1],
-        k: EDGE,
-        w: CLOTH[2],
-      });
+    dots(d, x - 14, y - 9, ['..rr..', '.krrr.', '.wrrrr', '.www.r'], {
+      r: CLOTH[1],
+      k: EDGE,
+      w: CLOTH[2],
+    });
   },
-  eyes(d, { morning, shut, look, up, nod }) {
+  eyes(d, { shut, look, up, nod }) {
     if (shut) return;
     const y = -32 - up + nod * 2;
-    const [bright, dim] = morning ? [HORN[3], HORN[1]] : [hex('#e9ffff'), hex('#58c7e8')];
     for (const x of [-2, 4]) {
-      rect(d, x + look - 1, y, 2, 2, dim);
-      d.set(x + look, y, bright);
+      rect(d, x + look - 1, y, 2, 2, HORN[1]);
+      d.set(x + look, y, HORN[3]);
     }
   },
 };
 
 const boulder: Monster = {
   mug: [15, -4],
-  body(d, { up, step, nod, mug, morning }) {
+  body(d, { up, step, nod, mug }) {
     const fur = { colors: PLUM, fur: 0.4 };
     const lift = step === 1 ? 2 : step === 2 ? -2 : 0;
     for (const [x, k] of [
@@ -205,7 +197,7 @@ const boulder: Monster = {
       line(d, i + 1, y - 10, i - 1, y - 10 - k, PLUM[3]);
     }
     // The mouth goes nearly all the way round.
-    const open = morning ? 3.4 : 6.5;
+    const open = 3.4;
     for (let i = -13; i <= 13; i++) {
       const out = i / 13.5;
       const top = y + 1 + out * out * -3;
@@ -232,7 +224,7 @@ const boulder: Monster = {
         for (let i = 0; i < wide * (1 - k / (long + 1)); i++)
           d.set(x + i + (k >> 1), base + (low ? -k : k), BONE[i ? 3 : k ? 2 : 1]);
     }
-    ball(d, 1, y - 6, 5, 4.6, { colors: morning ? BONE.slice(1) : [MAW[0]] });
+    ball(d, 1, y - 6, 5, 4.6, { colors: BONE.slice(1) });
     if (mug) {
       paintMug(d, 15, -4);
       limb(d, [13, y + 4, 2.6], [11, -8, 2], fur);
@@ -240,21 +232,16 @@ const boulder: Monster = {
     } else limb(d, [14, y + 3, 2.6], [16, -4, 2], fur);
     limb(d, [-14, y + 3, 2.6], [-16, -4, 2], { ...fur, lift: -0.2 });
   },
-  eyes(d, { morning, shut, look, up, nod }) {
+  eyes(d, { shut, look, up, nod }) {
     const y = -20 - up + nod;
     if (shut) {
-      if (morning) ball(d, 1, y, 5, 4.6, { colors: PLUM.slice(1, 4) });
+      ball(d, 1, y, 5, 4.6, { colors: PLUM.slice(1, 4) });
       return;
     }
-    if (morning) {
-      ball(d, 2 + look * 2, y + 1, 2.2, 2.4, { colors: [HORN[0], HORN[1]] });
-      rect(d, 2 + look * 2, y, 1, 3, EDGE);
-      rect(d, -3, y - 5, 9, 3, PLUM[2]);
-      line(d, -3, y - 2, 5, y - 2, PLUM[0]);
-      return;
-    }
-    ball(d, 1, y, 4, 3.6, { colors: ramp('#6f9d1c', '#b9de35', '#ecff87') });
-    rect(d, 1 + look, y - 3, 1, 7, NIGHT[0]);
+    ball(d, 2 + look * 2, y + 1, 2.2, 2.4, { colors: [HORN[0], HORN[1]] });
+    rect(d, 2 + look * 2, y, 1, 3, EDGE);
+    rect(d, -3, y - 5, 9, 3, PLUM[2]);
+    line(d, -3, y - 2, 5, y - 2, PLUM[0]);
   },
 };
 
@@ -302,16 +289,15 @@ const stooped: Monster = {
       for (const i of [13, 15, 17]) line(d, i + stride, -2, i + 1 + stride, 0, ASH[3]);
     }
   },
-  eyes(d, { morning, shut, look, up, nod }) {
+  eyes(d, { shut, look, up, nod }) {
     const y = -28 - up + nod * 2;
     for (const x of [11, 17]) {
       if (shut) {
-        if (morning) line(d, x - 1, y + 1, x + 1, y + 1, ASH[0]);
+        line(d, x - 1, y + 1, x + 1, y + 1, ASH[0]);
         continue;
       }
-      const [outer, inner] = morning ? [HORN[2], HORN[3]] : [hex('#ff9d2e'), hex('#ffe88a')];
-      dots(d, x - 2, y - 1, ['.oo.', 'oiio', 'oiio', '.oo.'], { o: outer, i: inner });
-      if (morning) rect(d, x - 1 + (look > 0 ? 1 : 0), y, 1, 2, EDGE);
+      dots(d, x - 2, y - 1, ['.oo.', 'oiio', 'oiio', '.oo.'], { o: HORN[2], i: HORN[3] });
+      rect(d, x - 1 + (look > 0 ? 1 : 0), y, 1, 2, EDGE);
     }
   },
 };
@@ -351,17 +337,16 @@ const bird: Monster = {
         );
     }
   },
-  eyes(d, { morning, shut, look, up, nod }) {
+  eyes(d, { shut, look, up, nod }) {
     if (shut) return;
     const y = -37 - up + nod * 3;
-    const [bright, dim] = morning ? [BONE[3], HORN[2]] : [hex('#ffd0a0'), hex('#ff4b2b')];
-    rect(d, 6, y - 1, 3, 3, dim);
-    d.set(7 + look, y, morning ? EDGE : bright);
+    rect(d, 6, y - 1, 3, 3, HORN[2]);
+    d.set(7 + look, y, EDGE);
     for (const [i, j] of [
       [4, -3],
       [3, 1],
     ])
-      rect(d, i, y + j, 2, 1, dim);
+      rect(d, i, y + j, 2, 1, HORN[2]);
   },
 };
 
@@ -379,54 +364,25 @@ function edge(d: Layer) {
     if (!near.some((color) => color && color !== EDGE)) d.data[i] = 0;
   }
 }
-/** Every pixel turns into the dark, except the edge the moon catches and the bones. */
-function darken(d: Layer) {
-  const day = d.data.slice();
-  for (let i = 0; i < day.length; i++) {
-    const color = day[i];
-    if (!color) continue;
-    const bone = BONE.indexOf(color);
-    const light = ((color & 255) + ((color >> 8) & 255) + ((color >> 16) & 255)) / 765;
-    if (bone >= 0) d.data[i] = MOONLIT_BONE[bone];
-    else d.data[i] = color === EDGE && !day[i - SIZE] ? MOONLIT : at(NIGHT, light * 1.5);
-  }
-}
-
 const pictures = cached((key) => {
   const [name, ...flags] = key.split(' ');
-  const [morning, up, step, nod, look, shut, mug, eyesOnly] = flags.map(Number);
-  const pose = { morning: !!morning, up, step, nod, look, shut: !!shut, mug: !!mug } as Pose;
+  const [up, step, nod, look, shut, mug] = flags.map(Number);
+  const pose = { up, step, nod, look, shut: !!shut, mug: !!mug } as Pose;
   const d = new Layer(SIZE, SIZE, SIZE / 2, SIZE - 4);
-  if (!eyesOnly) {
-    ALL[name].body(d, pose);
-    edge(d);
-    if (!morning) darken(d);
-  }
+  ALL[name].body(d, pose);
+  edge(d);
   ALL[name].eyes(d, pose);
   return d;
 });
-const picture = (name: string, pose: Pose, eyesOnly = false) =>
-  pictures(
-    [
-      name,
-      +pose.morning,
-      pose.up,
-      pose.step,
-      pose.nod,
-      pose.look,
-      +pose.shut,
-      +pose.mug,
-      +eyesOnly,
-    ].join(' '),
-  );
+const picture = (name: string, { up, step, nod, look, shut, mug }: Pose) =>
+  pictures([name, up, step, nod, look, +shut, +mug].join(' '));
 
 /** Each of them breathes, blinks and glances about in its own time. */
-export function idle(name: string, t: number, morning: boolean): Pose {
+export function idle(name: string, t: number): Pose {
   const own = MONSTERS.indexOf(name) * 1.7;
   const glance = hash(Math.floor((t + own) / 1.9), own * 10);
   return {
-    morning,
-    up: Math.sin(t * (morning ? 2.2 : 1.6) + own) > 0 ? 1 : 0,
+    up: Math.sin(t * 2.2 + own) > 0 ? 1 : 0,
     step: 0,
     nod: 0,
     look: glance < 0.25 ? -1 : glance < 0.5 ? 1 : 0,
@@ -441,27 +397,6 @@ function hidden(x: number, y: number) {
   if (!tent) paintTent((tent = new Land(110, 90, 0, 80)));
   return x >= 0 && x < 110 && y >= -80 && y < 10 && !tent.isSky(x, y);
 }
-/** \`solid\` is how far it has come out of the dark. */
-function place(
-  d: Layer,
-  s: Layer,
-  x: number,
-  y: number,
-  { flip, solid, behind }: { flip: boolean; solid: number; behind: boolean },
-) {
-  x = Math.round(x);
-  y = Math.round(y) - s.oy;
-  for (let j = 0; j < s.h; j++)
-    for (let i = 0; i < s.w; i++) {
-      const color = s.data[j * s.w + i];
-      if (!color) continue;
-      const px = x + (flip ? s.ox - i : i - s.ox);
-      if (behind && hidden(px, y + j)) continue;
-      if (solid < 1) d.blend(px, y + j, color, solid);
-      else d.set(px, y + j, color);
-    }
-}
-
 /** (x, y) is the ground between their feet. They face right unless flipped. */
 export function stampPose(
   d: Layer,
@@ -477,168 +412,8 @@ export function stampPose(
   const [mx, my] = ALL[name].mug;
   drawSteam(d, Math.round(x) + (flip ? -mx : mx), Math.round(y) + my, t + mx);
 }
-export function stampMonster(
-  d: Layer,
-  name: string,
-  x: number,
-  y: number,
-  options: { morning: boolean; t: number; flip?: boolean; mug?: boolean },
-) {
-  const { morning, t, flip = false, mug = false } = options;
-  stampPose(d, name, x, y, { ...idle(name, t, morning), mug }, flip, t);
-}
-
-const GLOW = [
-  ramp('#58c7e8', '#e9ffff'),
-  ramp('#b9de35', '#ecff87'),
-  ramp('#ff9d2e', '#ffe88a'),
-  ramp('#ff4b2b', '#ffd0a0'),
-];
-/** Pairs of eyes, how big they are, and how dark it gets before they open. */
-const WATCHERS: [x: number, y: number, size: 1 | 2, from: number][] = [
-  [-66, -61, 1, -1],
-  [-9, -53, 1, -1],
-  [82, -78, 1, -1],
-  [-82, -36, 2, 0.12],
-  [13, -51, 1, 0.18],
-  [66, -76, 1, 0.24],
-  [-31, -56, 1, 0.3],
-  [84, 12, 2, 0.4],
-  [-85, 36, 2, 0.5],
-  [-78, -68, 1, 0.55],
-  [84, 40, 2, 0.65],
-  [-86, 6, 2, 0.75],
-  [27, -60, 1, 0.8],
-];
-/** Slanted, so that even the smallest ones look like eyes and not like fireflies. */
-function drawEyes(d: Layer, x: number, y: number, size: 1 | 2, colors: Color[]) {
-  for (const side of [-1, 1]) {
-    if (size === 2) {
-      line(d, x + side * 2, y + 1, x + side * 4, y + 1, colors[0]);
-      line(d, x + side * 3, y, x + side * 5, y, colors[0]);
-      d.set(x + side * 3, y, colors[1]);
-      d.set(x + side * 5, y - 1, colors[0]);
-    } else {
-      d.set(x + side * 2, y, colors[1]);
-      d.set(x + side * 3, y, colors[0]);
-      d.set(x + side * 3, y - 1, colors[0]);
-    }
-  }
-}
-/** Once the fire is out, more of them come up from behind us. */
-const FRONT: Spot[] = [
-  [-62, 50],
-  [-31, 58],
-  [2, 63],
-  [34, 58],
-  [64, 51],
-];
-
-type Spot = [x: number, y: number];
-/** Where each one first steps out, where it creeps to, and its place around the tent. */
-const CAST: {
-  name: string;
-  /** How dark it gets before it steps out. */
-  from: number;
-  spots: [Spot, Spot, Spot];
-  ring: Spot;
-  flip?: boolean;
-  behind?: boolean;
-}[] = [
-  {
-    name: 'spirit',
-    from: 0.3,
-    spots: [
-      [84, -52],
-      [78, -44],
-      [66, -34],
-    ],
-    ring: [58, -31],
-    flip: true,
-    behind: true,
-  },
-  {
-    name: 'stooped',
-    from: 0.55,
-    spots: [
-      [-72, -46],
-      [-68, -42],
-      [-60, -36],
-    ],
-    ring: [10, -8],
-  },
-  {
-    name: 'bird',
-    from: 0.42,
-    spots: [
-      [-66, -44],
-      [-4, -42],
-      [-1, -25],
-    ],
-    ring: [-32, 10],
-  },
-  {
-    name: 'boulder',
-    from: 0.7,
-    spots: [
-      [92, -14],
-      [86, -8],
-      [80, -2],
-    ],
-    ring: [75, -1],
-    flip: true,
-  },
-];
-const smooth = (x: number) => x * x * (3 - 2 * x);
-
-/** The things in the forest. They show themselves as the fire dies. */
-export function drawMonsters(
-  d: Layer,
-  { t, danger, caught, width }: { t: number; danger: number; caught: number | null; width: number },
-) {
-  const left = -d.ox;
-  const right = left + width;
-  WATCHERS.forEach(([x, y, size, from], i) => {
-    if (danger <= from) return;
-    // The spirit steps out here, and one face at a time is enough.
-    if (danger > 0.3 && x > 60 && y < -70) return;
-    // They keep still for a long time, then shut for a moment.
-    const turn = t / (3 + hash(i, 61) * 3) + hash(i, 62);
-    if (turn % 1 < (danger > 0 ? 0.05 : 0.3)) return;
-    drawEyes(d, clamp(x, left + 7, right - 7), y, size, GLOW[i % 4]);
-  });
-  // Wide screens have more forest to hide in.
-  for (let i = 0; i < 24; i++) {
-    const x = (i % 2 ? 1 : -1) * (108 + i * 11 + hash(i, 63) * 8);
-    if (danger <= hash(i, 64) || x < left + 7 || x > right - 7) continue;
-    if ((t / (3 + hash(i, 65) * 3) + hash(i, 66)) % 1 < 0.05) continue;
-    drawEyes(d, x, -62 + hash(i, 67) * 60, i % 3 ? 1 : 2, GLOW[i % 4]);
-  }
-  if (caught !== null)
-    FRONT.forEach(([x, y], i) => {
-      const near = smooth(clamp((caught - 0.3 - i * 0.15) / 2));
-      if (!near || (t + i * 1.3) % 4 < 0.15) return;
-      drawEyes(d, x * (1.5 - near * 0.5), y + (1 - near) * 30, 2, GLOW[(i * 3 + 1) % 4]);
-    });
-  for (const { name, from, spots, ring, flip = false, behind = false } of CAST) {
-    if (danger <= from - 0.16) continue;
-    const closer =
-      smooth(clamp((danger - from - 0.1) / 0.1)) + smooth(clamp((danger - 0.84) / 0.1));
-    const [a, b] = closer < 1 ? spots : [spots[1], spots[2]];
-    const part = closer < 1 ? closer : closer - 1;
-    let x = a[0] + (b[0] - a[0]) * part;
-    let y = a[1] + (b[1] - a[1]) * part;
-    const ringed = caught === null ? 0 : smooth(clamp(caught / 2.8));
-    x = clamp(x + (ring[0] - x) * ringed, left + 14, right - 14);
-    y += (ring[1] - y) * ringed;
-    const moving =
-      part > 0.05 && part < 0.95 ? closer * 6 : ringed > 0 && ringed < 1 ? caught! * 5 : -1;
-    const pose = idle(name, t, false);
-    if (moving >= 0) pose.step = Math.floor(moving) % 2 ? 1 : 2;
-    const solid = Math.round(clamp((danger - from) / 0.06) * 3) / 3;
-    place(d, picture(name, pose, solid === 0), x, y, { flip, solid: solid || 1, behind });
-  }
-}
+export const stampMonster = (d: Layer, name: string, x: number, y: number, t: number) =>
+  stampPose(d, name, x, y, { ...idle(name, t), mug: true }, false, t);
 
 const TILE = 128;
 /** Noise that repeats, so the mist can drift over it cheaply. */

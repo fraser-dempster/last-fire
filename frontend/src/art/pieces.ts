@@ -46,12 +46,10 @@ export const PIECES: Piece[] = [
     area: [60, 44, 30 - PILE.x, 34 - PILE.y],
     draw: (d) => drawPile(d),
   },
-  ...MONSTERS.flatMap((name) =>
-    [false, true].map((morning): Piece => ({
-      name: `${name}, ${morning ? 'morning' : 'night'}`,
-      file: 'monsters.ts',
-      area: [60, 64, 30, 60],
-      draw: (d, { t }) => stampMonster(d, name, 0, 0, { morning, t, mug: morning }),
-    })),
-  ),
+  ...MONSTERS.map((name): Piece => ({
+    name: `${name}, at breakfast`,
+    file: 'monsters.ts',
+    area: [60, 64, 30, 60],
+    draw: (d, { t }) => stampMonster(d, name, 0, 0, t),
+  })),
 ];

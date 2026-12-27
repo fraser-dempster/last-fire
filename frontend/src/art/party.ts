@@ -81,7 +81,7 @@ function drawGuest(d: Layer, guest: Guest, t: number, age: number, sides: [numbe
   const x0 = clamp(from[0], sides[0] - 24, sides[1] + 24);
   const x = x0 + (to[0] - x0) * along;
   const y = from[1] + (to[1] - from[1]) * along;
-  const pose = { ...idle(name, t, true), mug: true };
+  const pose = { ...idle(name, t), mug: true };
   const walking = k > 0 && k < 1 && !(k >= 0.4 && k < 0.58);
   if (walking) {
     pose.step = Math.floor(t * 5) % 2 ? 1 : 2;
