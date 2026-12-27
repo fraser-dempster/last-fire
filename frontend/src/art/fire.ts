@@ -34,6 +34,20 @@ const FLARES: Record<Rarity, { leap: number; colors: Color[] }> = {
   legendary: { leap: 0.6, colors: ramp('#f0ffff', '#8cecff', '#35b7d8', '#1b7296') },
 };
 
+interface Log {
+  /** Its near end, which sticks out towards us, and its far end. */
+  near: [x: number, y: number];
+  far: [x: number, y: number];
+}
+/** The one at the back first. They cross in the middle of the flames. */
+const LOGS: Log[] = [
+  { near: [14, 1], far: [-11, -5] },
+  { near: [-14, 2], far: [12, -2] },
+];
+/** How high the middle of a log is at `x`. */
+const middleOf = ({ near: [x0, y0], far: [x1, y1] }: Log, x: number) =>
+  Math.round(y0 + (y1 - y0) * clamp((x - x0) / (x1 - x0)));
+
 interface Tongue {
   /** Where it stands, from -1 (left) to 1. */
   x: number;
@@ -41,9 +55,9 @@ interface Tongue {
   wide: number;
 }
 const TONGUES: Tongue[] = [
-  { x: 0, high: 1, wide: 0.6 },
-  { x: -0.5, high: 0.62, wide: 0.44 },
-  { x: 0.52, high: 0.72, wide: 0.42 },
+  { x: 0, high: 1, wide: 0.96 },
+  { x: -0.5, high: 0.62, wide: 0.46 },
+  { x: 0.52, high: 0.7, wide: 0.44 },
 ];
 /** Round puffs that rise along the tongues, so their edges billow. */
 const PUFFS = 9;
@@ -62,27 +76,35 @@ function drawFlames(d: Layer, t: number, high: number, wide: number, colors: Col
     // Every other one goes left, or the whole fire would lean and wave like a ribbon.
     const side = (i % 2 ? 1 : -1) * (0.4 + hash(i, turn) * 0.6);
     return {
-      x: side * wide * 0.62 * (1 - age * 0.75),
+      x: side * wide * 0.62 * (1 - age * 0.95),
       up: wide * 0.4 + age * high * 0.92,
-      r: wide * 0.42 * (1.12 - age) * (0.8 + 0.4 * hash(i, turn + 9)),
+      r: wide * 0.4 * (1.05 - age) * (0.8 + 0.4 * hash(i, turn + 9)),
     };
   });
   const inside = (x: number, up: number) =>
     tongues.some((tongue, i) => {
       const k = up / tongue.high;
       if (k >= 1) return false;
-      // Rounded in at the bottom, fullest a quarter of the way up, then in to a soft tip.
+      // A teardrop: a round belly low down, curving in to a thin tip.
+      const belly = 0.26;
       const half =
-        wide * tongue.wide * (k < 0.25 ? 0.74 + k * 1.2 : (1.07 - k ** 1.9 * 1.07) ** 0.95);
+        wide *
+        tongue.wide *
+        (k < belly
+          ? 0.5 + 0.5 * Math.sqrt(1 - (1 - k / belly) ** 2)
+          : (0.5 + 0.5 * Math.cos(((k - belly) / (1 - belly)) * Math.PI)) ** 0.9);
       const middle = tongue.x * wide * (1 - k * 0.3) + Math.sin(k * 4 - t * 5 + i * 2) * k * 2.6;
       return Math.abs(x - middle) <= half;
     }) || puffs.some((puff) => Math.hypot(x - puff.x, (up - puff.up) * 0.8) <= puff.r);
   SIZES.forEach((size, n) => {
-    // The hot middle sits above the wood, not behind it.
-    const lift = Math.round((1 - size) * Math.min(9, high * 0.25));
     for (let up = 0; up < high * 1.25 * size; up++)
       for (let x = -Math.ceil(wide * 1.2 * size); x <= wide * 1.2 * size; x++)
-        if (inside(x / size, up / size)) d.set(x, -2 - up - lift, colors[SIZES.length - 1 - n]);
+        if (inside(x / size, up / size)) {
+          const color = colors[SIZES.length - 1 - n];
+          d.set(x, -4 - up, color);
+          // The foot of the fire runs down behind the front log, so there's never a gap.
+          if (!up) for (let y = -3; y <= middleOf(LOGS[1], x); y++) d.set(x, y, color);
+        }
   });
   // Bits that come loose from the tips
   for (let i = 0; i < 3; i++) {
@@ -129,19 +151,9 @@ const ring = cached((key) => {
 
 /** Charred to bare. */
 const WOOD = ramp('#2e1a18', '#4a2b20', '#6e4530', '#8f5a38', '#d9a873');
-interface Log {
-  /** Its near end, which sticks out towards us, and its far end. */
-  near: [x: number, y: number];
-  far: [x: number, y: number];
-}
-/** The one at the back first. They cross in the middle of the flames. */
-const LOGS: Log[] = [
-  { near: [14, 1], far: [-8, -5] },
-  { near: [-14, 2], far: [9, -5] },
-];
 const THICK = 3;
 
-/** Wood that glows where the flames touch it, brightest along the top and in the middle. */
+/** Dark wood with the fire's light along its top edge, brightest in the middle. */
 function drawBurningLog(
   d: Layer,
   t: number,
@@ -151,27 +163,20 @@ function drawBurningLog(
   dark: number,
 ) {
   const [x0, y0] = log.near;
-  const [x1, y1] = log.far;
+  const [x1] = log.far;
   const s = new Layer(52, 30, 26, 18);
   const way = Math.sign(x1 - x0);
-  for (let x = x0; x !== x1; x += way) {
-    const y = Math.round(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0));
-    const near = 1 - Math.abs(x) / 17;
+  const lit = 4 + 11 * Math.min(1, fire * 1.4);
+  for (let x = x0; x !== x1 + way; x += way) {
+    const y = middleOf(log, x);
+    const heat = fire > 0.02 ? 1 - Math.abs(x) / lit + (noise(x * 0.4, t * 1.5) - 0.5) * 0.5 : 0;
     for (let v = -THICK; v <= THICK; v++) {
-      const depth = (v + THICK) / (THICK * 2);
-      const heat =
-        near * Math.min(1, fire * 1.7) -
-        depth * 0.75 +
-        (noise(x * 0.35, v * 0.6 + t * 1.5) - 0.5) * 0.4;
-      const bark = depth < 0.2 ? 3 : depth < 0.65 ? 2 : 1;
-      const char = near > 0.6 ? 1 : 0;
-      const wood = mix(WOOD[bark - char], DARK, dark);
-      s.set(
-        x,
-        y + v,
-        heat > 0.62 ? colors[1] : heat > 0.4 ? colors[2] : heat > 0.24 ? colors[3] : wood,
-      );
+      const bark = v === -THICK ? 3 : v < 1 ? 2 : 1;
+      const char = Math.abs(x) < 9 ? 1 : 0;
+      s.set(x, y + v, mix(WOOD[bark - char], DARK, dark));
     }
+    if (heat > 0.1) s.set(x, y - THICK, colors[heat > 0.5 ? 1 : 2]);
+    if (heat > 0.4) s.set(x, y - THICK + 1, colors[heat > 0.75 ? 2 : 3]);
   }
   ell(s, x0, y0, 1.4, THICK, mix(WOOD[4], DARK, dark));
   ell(s, x0, y0, 0.4, 1, mix(WOOD[2], DARK, dark));
@@ -186,21 +191,6 @@ function drawBurningLog(
         }
   stamp(d, s, 0, 0);
 }
-/** Small flames that climb off the top of a log and curl round its edge, so it looks alight. */
-function drawLicks(d: Layer, t: number, fire: number, log: Log, colors: Color[], seed: number) {
-  const [x0, y0] = log.near;
-  const [x1, y1] = log.far;
-  for (let x = Math.min(x0, x1) + 2; x <= Math.max(x0, x1) - 2; x++) {
-    const foot = Math.round(y0 + ((y1 - y0) * (x - x0)) / (x1 - x0)) - THICK + 1;
-    const middle = 1 - (x / 16) ** 2;
-    const high = (noise(x * 0.3 + seed, t * 2.4) * 16 - 5) * middle * Math.min(1, 0.3 + fire);
-    for (let k = 0; k < high; k++) {
-      const up = k / high;
-      d.set(x, foot - k, colors[up < 0.6 ? 1 : 2]);
-    }
-  }
-}
-
 /** A few embers that stay lit in the ashes, and breathe. */
 function drawEmbers(d: Layer, t: number) {
   for (let i = 0; i < 9; i++) {
@@ -235,16 +225,15 @@ export function drawFire(
   const dark = 0.45 * (1 - Math.round(clamp(fire * 3) * 3) / 3);
   const dim = { tint: DARK, amount: dark };
   const warm = Math.round(clamp(fire * 1.6) * WARMTHS);
-  const high = (6 + 32 * fire) * (1 + leap * left);
+  const high = (7 + 34 * fire) * (1 + leap * left);
   drawSmoke(d, t, fire, fire > 0.02 ? high : 2);
   ell(d, 0, 0, 16, 5, hex('#2a1a1c'));
   stamp(d, ring('back ' + warm), 0, 0, dim);
-  // The flames rise from behind the wood, and lick back over it.
-  if (fire > 0.02) drawFlames(d, t, high, (6 + 9.5 * fire) * (1 + leap * left * 0.3), burning);
-  LOGS.forEach((log, i) => {
-    drawBurningLog(d, t, fire, log, burning, dark);
-    if (fire > 0.02) drawLicks(d, t, fire, log, burning, i * 20 + 5);
-  });
+  // One fire between two logs: it hides the middle of the back one, and the front one hides its foot.
+  const [back, front] = LOGS;
+  drawBurningLog(d, t, fire, back, burning, dark);
+  if (fire > 0.02) drawFlames(d, t, high, (6 + 9 * fire) * (1 + leap * left * 0.3), burning);
+  drawBurningLog(d, t, fire, front, burning, dark);
   drawEmbers(d, t);
   stamp(d, ring('front ' + warm), 0, 0, dim);
 }
