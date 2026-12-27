@@ -179,6 +179,7 @@ export class Campfire {
         this.endedAt === null
           ? null
           : { kind: this.survived ? 'sunrise' : 'caught', age: now - this.endedAt },
+      toast: Math.min(2, Math.floor(this.elapsed(now) / 50)),
       falling: this.falling,
       sparks: this.sparks.map(({ life, full, ...spark }) => ({ ...spark, left: life / full })),
     };

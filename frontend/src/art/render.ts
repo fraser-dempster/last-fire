@@ -1,12 +1,13 @@
-import { drawBear, drawHidingBear, drawSeat } from './bear';
+import { drawBear, drawHidingBear, type BearState } from './bear';
 import { clamp, hex, Layer } from './draw';
 import { drawFire, drawSparks, flicker } from './fire';
 import { paintGround } from './ground';
 import { paintHills } from './hills';
 import { Land } from './land';
-import { BEAR, HORIZON, TENT, type Frame } from './layout';
+import { BEAR, HORIZON, MUG, TENT, type Frame } from './layout';
 import { drawLog, drawPile } from './logs';
 import { drawMist, drawMonsters } from './monsters';
+import { drawMug } from './mug';
 import { drawParty } from './party';
 import {
   drawBirds,
@@ -56,20 +57,18 @@ function drawFireflies(d: Layer, t: number) {
 
 const RUN_FROM = 0.45;
 const RUN_FOR = 1.25;
-function drawFleeingBear(d: Layer, view: SceneView, age: number) {
+/** He drops his marshmallow and runs round the front of the fire to the tent. */
+function drawFleeingBear(d: Layer, state: Omit<BearState, 'pose'>, age: number) {
   const k = clamp((age - RUN_FROM) / RUN_FOR);
-  const { t, fire, dawn, danger } = view;
-  if (k) drawSeat(d, BEAR.x, BEAR.y, { pose: 'sit', t, fire, dawn, danger });
-  if (k >= 1) return drawHidingBear(d, t);
-  if (!k) return drawBear(d, BEAR.x, BEAR.y, { pose: 'sit', t, fire, dawn, danger, alert: true });
-  // He goes round the front of the fire, then back to the tent.
+  if (k >= 1) return drawHidingBear(d, state.t);
+  if (!k) return drawBear(d, BEAR.x, BEAR.y, { ...state, pose: 'watch' });
   const x = BEAR.x + (TENT.x - BEAR.x) * k;
-  const y = BEAR.y + (TENT.y + 2 - BEAR.y) * k ** 2.2;
-  drawBear(d, x, y, { pose: 'run', t, fire, dawn, danger }, { scale: 1 - 0.38 * k });
+  const y = BEAR.y + (TENT.y - BEAR.y) * k ** 2.2 - Math.abs(Math.sin(k * 14)) * 4;
+  drawBear(d, x, y, { ...state, pose: 'run' }, { scale: 1 - 0.38 * k });
 }
 
 export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
-  const { t, fire, dawn, danger, ending, flare } = view;
+  const { t, fire, dawn, danger, ending, flare, toast } = view;
   const land = getLand(frame);
   const d = new Layer(frame.w, frame.h, frame.x, frame.y, data);
   const caught = ending?.kind === 'caught' ? ending.age : null;
@@ -91,16 +90,21 @@ export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
   if (dawn < 0.5) drawFireflies(d, t);
   drawMist(d, { t, danger, width: frame.w });
   const dark = Math.round(clamp(1 - fire * 1.6 - dawn) * 4) / 4;
-  drawPile(d, { tint: DARK, amount: dark * 0.72 });
+  const shade = { tint: DARK, amount: dark * 0.72 };
+  drawPile(d, shade);
+  drawMug(d, MUG.x, MUG.y, t, shade);
   drawFire(d, { t, fire, flare });
+  const bear = { t, fire, dawn, danger, toast };
   if (sunrise !== null) {
     drawBirds(d, t, sunrise);
+    const hop = Math.round(Math.abs(Math.sin(t * 5)) * 6);
+    const flip = Math.floor((t * 5) / Math.PI / 2) % 2 > 0;
+    drawBear(d, BEAR.x, BEAR.y - hop, { ...bear, pose: 'cheer' }, { flip });
     drawParty(d, { t, age: sunrise, width: frame.w });
-    drawBear(d, BEAR.x, BEAR.y, { pose: 'cheer', t, fire, dawn, danger });
-  } else if (caught !== null) drawFleeingBear(d, view, caught);
+  } else if (caught !== null) drawFleeingBear(d, bear, caught);
   else {
-    const alert = view.falling.length > 0 || (flare !== null && flare.left > 0.3);
-    drawBear(d, BEAR.x, BEAR.y, { pose: 'sit', t, fire, dawn, danger, alert });
+    const pose = view.falling.length ? 'look up' : 'watch';
+    drawBear(d, BEAR.x, BEAR.y, { ...bear, pose });
   }
   for (const log of view.falling) drawLog(d, log.x, log.y, log.angle, log.rarity);
   drawSparks(d, view.sparks, t);

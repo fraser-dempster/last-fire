@@ -5,6 +5,7 @@ import { drawFire } from './fire';
 import { PILE } from './layout';
 import { drawLog, drawPile, LOG_COLORS } from './logs';
 import { MONSTERS, stampMonster } from './monsters';
+import { drawMug } from './mug';
 
 export interface Piece {
   name: string;
@@ -16,12 +17,18 @@ export interface Piece {
 
 /** Every piece on the art page. Add new art here. The landscape shows up in the whole scene. */
 export const PIECES: Piece[] = [
-  ...(['sit', 'run', 'cheer'] as Pose[]).map((pose): Piece => ({
+  ...(['watch', 'look up', 'run', 'cheer'] as Pose[]).map((pose): Piece => ({
     name: `Bear, ${pose}`,
     file: 'bear.ts',
-    area: [84, 92, 40, 86],
-    draw: (d, view) => drawBear(d, 0, 0, { pose, ...view }),
+    area: [70, 56, 28, 48],
+    draw: (d, view) => drawBear(d, 0, 0, { pose, toast: 0, ...view }),
   })),
+  {
+    name: 'Mug',
+    file: 'mug.ts',
+    area: [32, 36, 12, 32],
+    draw: (d, { t }) => drawMug(d, 0, 0, t),
+  },
   {
     name: 'Campfire',
     file: 'fire.ts',

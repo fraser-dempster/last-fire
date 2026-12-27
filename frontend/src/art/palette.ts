@@ -82,6 +82,8 @@ export const FLOWER: Tone = {
 
 /** The outline around characters and props. */
 export const EDGE = hex('#160d12');
+/** The outline around the bear. */
+export const INK = hex('#3a1c14');
 export const DARK = hex('#0a0f20');
 export const WHITE = hex('#ffffff');
 /** Hottest first. */

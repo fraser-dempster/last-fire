@@ -1,4 +1,16 @@
-import { hash, ramp, type Layer } from './draw';
+import {
+  cached,
+  ell,
+  hash,
+  hex,
+  Layer,
+  outline,
+  ramp,
+  rect,
+  stamp,
+  type StampOptions,
+} from './draw';
+import { INK } from './palette';
 import { EDGE } from './palette';
 
 const ENAMEL = ramp('#7d7488', '#b9aca6', '#e9dcc4', '#fff8e4');
@@ -81,4 +93,37 @@ export function drawSteam(d: Layer, x: number, y: number, t: number) {
       d.blend(x + start + sway, y - 11 - up, STEAM, 0.6 * (1 - age) * Math.min(1, age * 6));
     }
   }
+}
+
+const COCOA_STEAM = hex('#c9c8d4');
+const stump = cached(() => {
+  const d = new Layer(26, 26, 9, 12);
+  // A stump for a table
+  ell(d, 4, 8, 9, 4, hex('#b87a48'));
+  rect(d, -5, 8, 18, 5, hex('#7d4a2c'));
+  rect(d, -5, 8, 4, 5, hex('#5f3622'));
+  ell(d, 4, 6, 9, 4, hex('#e8b878'));
+  ell(d, 4, 6, 6, 2.5, hex('#cf9a5c'));
+  ell(d, 4, 6, 3, 1.2, hex('#e8b878'));
+  outline(d, INK);
+  const mug = new Layer(26, 26, 9, 12);
+  const [teal, shade] = [hex('#3fa3a0'), hex('#2b7d82')];
+  rect(mug, 1, 0, 6, 6, teal);
+  rect(mug, 1, 0, 6, 1, hex('#f2f7ec'));
+  rect(mug, 5, 1, 2, 5, shade);
+  rect(mug, 7, 1, 2, 1, teal);
+  rect(mug, 8, 2, 1, 2, teal);
+  rect(mug, 7, 4, 2, 1, teal);
+  outline(mug, INK);
+  stamp(d, mug, 0, 0);
+  d.oy += 13;
+  return d;
+});
+
+/** The bear's cocoa. (x, y) is the foot of the stump it stands on. */
+export function drawMug(d: Layer, x: number, y: number, t: number, options?: StampOptions) {
+  stamp(d, stump(''), x, y, options);
+  for (let i = 0; i < 6; i++)
+    if ((i + Math.floor(t * 4)) % 4)
+      d.set(x + 4 + Math.round(Math.sin(i * 0.8 + t * 2) * 1.2), y - 16 - i, COCOA_STEAM);
 }

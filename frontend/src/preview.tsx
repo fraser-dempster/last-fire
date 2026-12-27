@@ -47,6 +47,7 @@ function Tile({ piece, fire, night, ending }: Options & { piece: Piece }) {
             dawn,
             danger,
             ending: ending === 'none' ? null : { kind: ending, age: (t - start) % 14 },
+            toast: Math.round(night * 2),
             falling: [],
             sparks: [],
           },
