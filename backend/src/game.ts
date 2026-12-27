@@ -8,7 +8,7 @@ import type {
 import { burnTime, LOG_GAP, type Log } from '../../shared/rules.ts';
 import type { Db, Queries } from './db.ts';
 import { findAnswer, toKey } from './match.ts';
-import { gameDate } from './prompts.ts';
+import { servedDate } from './prompts.ts';
 
 /** With fewer finished runs than this today, compare with everyone who has ever played. */
 export const ENOUGH_CAMPERS = 50;
@@ -20,7 +20,7 @@ export class NotFound extends Error {}
 async function todaysPrompt(db: Queries, now: Date) {
   const [prompt] = await db.query(
     `select id, text, play_on::text as date from prompts where play_on = $1 and status = 'approved'`,
-    [gameDate(now)],
+    [servedDate(now)],
   );
   if (!prompt) throw new NotFound('There is no prompt for today yet.');
   return prompt;
