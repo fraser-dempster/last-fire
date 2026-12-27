@@ -5,7 +5,7 @@ import type {
   StartRunResponse,
   Today,
 } from '../../shared/api.ts';
-import { burnTime, LOG_GAP, type Log } from '../../shared/rules.ts';
+import { burnTime, LOG_GAP, NIGHT_SECONDS, type Log } from '../../shared/rules.ts';
 import type { Db, Queries } from './db.ts';
 import { findAnswer, toKey } from './match.ts';
 import { servedDate } from './prompts.ts';
@@ -115,7 +115,8 @@ export function submitAnswer(
       await tx.query('update runs set started_at = $2 where id = $1', [runId, now.toISOString()]);
     let at = run.started_at ? secondsSince(run.started_at, now) : 0;
     const outAt = burnTime(logs);
-    if (at > outAt + GRACE) return { result: 'finished' };
+    // The fire is out, or it will last until sunrise and the night is already won.
+    if (at > outAt + GRACE || outAt >= NIGHT_SECONDS) return { result: 'finished' };
     at = Math.min(at, outAt - 0.001);
 
     const save = (result: string, answerId: number | null) =>
@@ -137,7 +138,8 @@ export function submitAnswer(
       return { result: 'repeat', name: answer.name };
     }
     const last = logs.at(-1);
-    if (last && at - last.at < LOG_GAP - GRACE) return { result: 'too_fast' };
+    // The game leaves the whole gap. Half of it here allows for an uneven connection.
+    if (last && at - last.at < LOG_GAP / 2) return { result: 'too_fast' };
     await save('accepted', answerId);
     return { result: 'accepted', name: answer.name, rarity: answer.rarity };
   });
@@ -149,8 +151,10 @@ export async function finishRun(db: Db, runId: string, now = new Date()): Promis
     const { run, logs } = await lockRun(tx, runId);
     let seconds: number = run.seconds;
     if (!run.finished_at) {
-      seconds = run.started_at ? Math.min(burnTime(logs), secondsSince(run.started_at, now)) : 0;
-      if (!run.started_at) return { seconds, outlasted: null, basis: 'none' };
+      if (!run.started_at) return { seconds: 0, outlasted: null, basis: 'none' };
+      seconds = burnTime(logs);
+      // The game skips ahead once the fire will last until sunrise, so a won night counts in full.
+      if (seconds < NIGHT_SECONDS) seconds = Math.min(seconds, secondsSince(run.started_at, now));
       await tx.query('update runs set finished_at = $2, seconds = $3 where id = $1', [
         runId,
         now.toISOString(),

@@ -7,7 +7,7 @@ import { Campfire } from './campfire';
 export const clock = () => performance.now() / 1000;
 const wait = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
-export type Phase = 'loading' | 'home' | 'playing' | 'finishing' | 'over' | 'error';
+export type Phase = 'loading' | 'home' | 'playing' | 'won' | 'finishing' | 'over' | 'error';
 
 /** Connects one run of the game to the backend. */
 export function useGame() {
@@ -62,6 +62,10 @@ export function useGame() {
           current.lastLog = clock();
           fire.current.addLog(reply.name, reply.rarity, clock());
           setMessage('');
+          if (fire.current.survived) {
+            current.waiting = [];
+            setPhase('won');
+          }
         } else if (reply.result === 'repeat') setMessage(`“${reply.name}” is already on the fire.`);
         else if (reply.result === 'unknown') setMessage(`“${text}” isn’t on today’s list.`);
         else setMessage('One log at a time!');
@@ -89,7 +93,7 @@ export function useGame() {
 
   const submit = useCallback(
     (text: string) => {
-      if (!text.trim() || fire.current.over) return;
+      if (!text.trim() || fire.current.over || fire.current.survived) return;
       setMessage('');
       run.current.waiting.push(text.trim());
       void sendWaiting();
@@ -103,7 +107,7 @@ export function useGame() {
       // The card covers half the scene, so the ending gets a moment to play out first.
       const [result] = await Promise.all([
         finishRun(run.current.id),
-        wait(fire.current.survived ? 6 : 3),
+        wait(fire.current.survived ? 4 : 3),
       ]);
       setResult(result);
       setPhase('over');

@@ -10,7 +10,7 @@ const playing: SceneView = {
   dawn: 0,
   danger: 0,
   ending: null,
-  falling: [{ x: 0, y: -90, angle: 1, rarity: 'epic' }],
+  toast: 0,
   sparks: [],
 };
 const views: Record<string, SceneView> = {

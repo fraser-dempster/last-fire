@@ -31,13 +31,13 @@ test('the percentage says who it compares with', () => {
 
 test('sharing shows ten logs to a row, and no percentage without other players', () => {
   const rarities = [...Array(10).fill('common'), 'uncommon', 'rare'];
-  expect(shareText('2026-12-28', { seconds: 83, outlasted: 42, basis: 'today' }, rarities)).toBe(
-    `Last Fire 2026-12-28\nMy bear lasted 1:23 and outlasted 42% of campers.\n${'🟫'.repeat(10)}\n🟧🟨`,
+  expect(shareText('2026-12-28', { seconds: 23, outlasted: 42, basis: 'today' }, rarities)).toBe(
+    `Last Fire 2026-12-28\nMy bear lasted 0:23 and outlasted 42% of campers.\n${'🟫'.repeat(10)}\n🟧🟨`,
   );
-  expect(shareText('2026-12-28', { seconds: 150, outlasted: null, basis: 'none' }, [])).toBe(
+  expect(shareText('2026-12-28', { seconds: 70, outlasted: null, basis: 'none' }, [])).toBe(
     'Last Fire 2026-12-28\nMy bear survived the night 🌅.',
   );
-  expect(shareText('2026-12-28', { seconds: 83, outlasted: null, basis: 'none' }, [])).toBe(
-    'Last Fire 2026-12-28\nMy bear lasted 1:23.',
+  expect(shareText('2026-12-28', { seconds: 23, outlasted: null, basis: 'none' }, [])).toBe(
+    'Last Fire 2026-12-28\nMy bear lasted 0:23.',
   );
 });
