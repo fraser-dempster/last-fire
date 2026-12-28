@@ -256,33 +256,12 @@ canvas {
     -4px 8px var(--ink),
     0 12px var(--ink);
 }
-.score {
-  position: absolute;
-  top: calc(var(--safe-top) + 14px);
-  right: var(--safe-right);
-  left: var(--safe-left);
-  color: var(--ember-light);
-  font-size: var(--title);
-  line-height: 1;
-  text-align: center;
-  pointer-events: none;
-}
-.score,
-.label.bonus {
-  text-shadow:
-    2px 0 var(--ink),
-    -2px 0 var(--ink),
-    0 2px var(--ink),
-    0 -2px var(--ink);
-}
 .label {
   position: absolute;
   width: max-content;
   transform: translate(-50%, -50%);
   text-align: center;
   pointer-events: none;
-}
-.label.answer {
   padding: 5px 8px 3px;
   background: var(--shade);
   box-shadow:
@@ -292,13 +271,9 @@ canvas {
     4px 0 var(--ink);
   color: #14080a;
 }
-.label.answer.common {
+.label.common {
   background: #4753b0;
   color: #fff;
-}
-.label.bonus {
-  color: #fff;
-  font-size: var(--title);
 }
 
 /* ---------- Result ---------- */
@@ -464,17 +439,16 @@ canvas {
     max-height: calc(100% - 24px - var(--safe-top) - var(--safe-bottom));
     margin: auto 0;
   }
-  .score,
   .logo {
     right: calc(min(44cqw, 400px) + 24px + var(--safe-right));
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .label.answer {
+  .label {
     animation: pop 0.2s steps(3);
   }
-  .label.answer.leaving {
+  .label.leaving {
     animation: fade 0.25s steps(4) forwards;
   }
   @keyframes fade {

@@ -50,15 +50,12 @@ export function fireAt(logs: Log[], time: number): { fuel: number; outAt: number
 export const burnTime = (logs: Log[]) =>
   Math.min(NIGHT_SECONDS, fireAt(logs, logs.at(-1)?.at ?? 0).outAt);
 
-/** Points for the answers alone, without the bonuses for how the night ends. */
-export const answerPoints = (logs: Log[]) =>
-  logs.reduce((sum, { rarity }) => sum + POINTS[rarity], 0);
-
 export function scoreOf(logs: Log[]): Score {
   const won = burnTime(logs) >= NIGHT_SECONDS;
   const survived = won ? SURVIVED_POINTS : 0;
   // No more logs are taken once the night is won, so the last one is what won it.
   const secondsLeft = won ? Math.floor(NIGHT_SECONDS - logs.at(-1)!.at) : 0;
   const early = secondsLeft * EARLY_POINTS;
-  return { total: answerPoints(logs) + survived + early, survived, early, secondsLeft };
+  const answers = logs.reduce((sum, { rarity }) => sum + POINTS[rarity], 0);
+  return { total: answers + survived + early, survived, early, secondsLeft };
 }

@@ -55,7 +55,6 @@ export function App() {
         step={game.step}
         panel={panel}
         logo={game.phase === 'home' || game.phase === 'loading'}
-        score={game.phase === 'playing' || game.phase === 'won' || game.phase === 'finishing'}
       />
       <div className="panel" ref={panel}>
         {game.phase === 'over' && game.result && game.today ? (
