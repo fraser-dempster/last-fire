@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FinishResponse } from '../../../shared/api';
 import { NIGHT_SECONDS, RARITIES } from '../../../shared/rules';
-import { outlastedText, shareText } from '../text';
+import { countFood, outlastedText, shareText } from '../text';
 
 interface Props {
   date: string;
@@ -50,7 +50,7 @@ export function Result({ date, result }: Props) {
             <p className="key">
               {RARITIES.filter((rarity) => rarities.includes(rarity)).map((rarity) => (
                 <span key={rarity} className={rarity}>
-                  {rarities.filter((r) => r === rarity).length} {rarity}
+                  {countFood(rarity, rarities.filter((r) => r === rarity).length)}
                 </span>
               ))}
             </p>

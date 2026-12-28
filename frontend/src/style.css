@@ -11,10 +11,10 @@
   --ember: #ff8a2a;
   --ember-light: #ffc873;
   --ember-dark: #b8441a;
-  --common: #a9714a;
-  --uncommon: #e8702a;
-  --rare: #ffd04a;
-  --legendary: #62d8f2;
+  --common: #7482ea;
+  --uncommon: #bd7c45;
+  --rare: #ff8f7a;
+  --legendary: #ffc53d;
 
   /* The only three sizes of type. The font is drawn on an 8 pixel grid. */
   --logo: 32px;
@@ -274,7 +274,7 @@ canvas {
   color: #14080a;
 }
 .label.answer.common {
-  background: #7f5135;
+  background: #4753b0;
   color: #fff;
 }
 .label.bonus {
@@ -326,7 +326,7 @@ canvas {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  /* Ten to a row, like the squares people share. */
+  /* Ten to a row, like the pictures people share. */
   width: fit-content;
   max-width: 252px;
   margin: 12px auto 0;
