@@ -15,7 +15,7 @@ const BORDER = 8;
 const MOON_BOTTOM = 14;
 const FLAMES_TOP = 48;
 /** Every letter of the pixel font is as wide as it is tall. */
-const LETTER = { answer: 12, bonus: 16 };
+const LETTER = 12;
 const LINE = 1.6;
 
 interface Props {
@@ -133,14 +133,13 @@ export function Scene({ fire, step, panel, logo }: Props) {
         logoTop,
         labels: fire.current.labels().map((label) => {
           const most = room.freeWidth - 16;
-          const letter = LETTER[label.kind];
-          const wide = label.text.length * letter + 24;
-          const tall = Math.ceil(wide / most) * letter * LINE + 12;
+          const wide = label.text.length * LETTER + 24;
+          const tall = Math.ceil(wide / most) * LETTER * LINE + 12;
           const half = Math.min(wide, most) / 2;
           return {
             ...label,
             maxWidth: most,
-            left: between(half + 8, (frame.x - SPARE + label.x) * size, room.freeWidth - half - 8),
+            left: between(half + 8, (frame.x - SPARE) * size, room.freeWidth - half - 8),
             top: (frame.y + label.y) * size,
             highest: tall / 2 + 16,
           };
@@ -155,8 +154,8 @@ export function Scene({ fire, step, panel, logo }: Props) {
       <canvas ref={canvas} role="img" aria-label="A bear sitting by a campfire" />
       {shown.labels.map((label) => (
         <div
-          key={`${label.kind}${label.id}`}
-          className={`label ${label.kind} ${label.rarity} ${label.leaving ? 'leaving' : ''}`}
+          key={label.id}
+          className={`label ${label.rarity} ${label.leaving ? 'leaving' : ''}`}
           style={{
             left: label.left,
             top: `max(var(--safe-top) + ${label.highest}px, ${label.top}px)`,

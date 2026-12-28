@@ -50,6 +50,16 @@ export interface FinishResponse {
   basis: Campers['basis'];
   /** Every log that landed, in order. */
   rarities: Rarity[];
+  score: Score;
+}
+
+export interface Score {
+  /** The points for every answer, plus the two bonuses below. */
+  total: number;
+  /** The bonus for surviving the night, or 0. */
+  survived: number;
+  /** The bonus for winning early, or 0. */
+  early: number;
 }
 
 /** One day's answers. This is what the answer maker produces and `npm run answers import` reads. */

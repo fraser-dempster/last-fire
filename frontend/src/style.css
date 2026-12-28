@@ -262,8 +262,6 @@ canvas {
   transform: translate(-50%, -50%);
   text-align: center;
   pointer-events: none;
-}
-.label.answer {
   padding: 5px 8px 3px;
   background: var(--shade);
   box-shadow:
@@ -273,18 +271,9 @@ canvas {
     4px 0 var(--ink);
   color: #14080a;
 }
-.label.answer.common {
+.label.common {
   background: #4753b0;
   color: #fff;
-}
-.label.bonus {
-  color: #fff;
-  font-size: var(--title);
-  text-shadow:
-    2px 0 var(--ink),
-    -2px 0 var(--ink),
-    0 2px var(--ink),
-    0 -2px var(--ink);
 }
 
 /* ---------- Result ---------- */
@@ -305,6 +294,9 @@ canvas {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.panel .total {
+  font-size: var(--title);
 }
 .result .outlasted {
   color: var(--ember-light);
@@ -340,13 +332,24 @@ canvas {
   border-left: 4px solid #f3dcb8;
   box-shadow: inset 0 -4px #0005;
 }
-.panel .key {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 24px;
+.points {
+  width: 100%;
+  max-width: 252px;
+  margin: 10px auto 0;
+  padding: 0;
+  list-style: none;
 }
-.key span::before {
+.points li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.3;
+  text-align: left;
+}
+.points li + li {
+  margin-top: 4px;
+}
+.points span::before {
   content: '';
   display: inline-block;
   /* As tall as the digits, and standing on the same line. */
@@ -355,6 +358,13 @@ canvas {
   margin-right: 10px;
   background: var(--shade);
   box-shadow: inset 0 -4px #0005;
+}
+.points .bonus {
+  --shade: var(--ember);
+}
+.points b {
+  font-size: var(--body);
+  color: var(--ember-light);
 }
 
 /* ---------- Awkward screens ---------- */
@@ -435,10 +445,10 @@ canvas {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .label.answer {
+  .label {
     animation: pop 0.2s steps(3);
   }
-  .label.answer.leaving {
+  .label.leaving {
     animation: fade 0.25s steps(4) forwards;
   }
   @keyframes fade {

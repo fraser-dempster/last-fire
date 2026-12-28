@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FinishResponse } from '../../../shared/api';
-import { NIGHT_SECONDS, RARITIES } from '../../../shared/rules';
-import { countFood, outlastedText, shareText } from '../text';
+import { NIGHT_SECONDS } from '../../../shared/rules';
+import { formatPoints, outlastedText, pointsRows, shareText } from '../text';
 
 interface Props {
   date: string;
@@ -36,9 +36,10 @@ export function Result({ date, result }: Props) {
         ) : (
           <>
             <h1>The fire went out</h1>
-            <p>It didn’t last until sunrise.</p>
+            <p>Your bear is safe in the tent.</p>
           </>
         )}
+        <p className="total">{formatPoints(result.score.total)}</p>
         <p className="outlasted">{outlastedText(result)}</p>
         {rarities.length > 0 && (
           <>
@@ -47,13 +48,13 @@ export function Result({ date, result }: Props) {
                 <i key={i} className={rarity} />
               ))}
             </div>
-            <p className="key">
-              {RARITIES.filter((rarity) => rarities.includes(rarity)).map((rarity) => (
-                <span key={rarity} className={rarity}>
-                  {countFood(rarity, rarities.filter((r) => r === rarity).length)}
-                </span>
+            <ul className="points">
+              {pointsRows(result).map(({ kind, text, points }) => (
+                <li key={text} className={kind}>
+                  <span>{text}</span> <b>{points}</b>
+                </li>
               ))}
-            </p>
+            </ul>
           </>
         )}
       </div>
@@ -61,7 +62,7 @@ export function Result({ date, result }: Props) {
         Share my fire
       </button>
       <p className="note" role="status">
-        {shared || 'New prompt tomorrow.'}
+        {shared || (survived ? 'See you at tomorrow’s fire.' : 'Rekindle it tomorrow.')}
       </p>
     </section>
   );

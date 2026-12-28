@@ -4,10 +4,10 @@ import { drawEyes } from '../src/art/eyes';
 
 const WIDTH = 180;
 const BLACK = 0xff000000;
-function eyes(danger: number, t = 5, caught: number | null = null) {
+function eyes(danger: number, t = 5) {
   const layer = new Layer(WIDTH, 250, 90, 150);
   layer.data.fill(BLACK);
-  drawEyes(layer, { t, danger, caught, width: WIDTH });
+  drawEyes(layer, { t, danger, width: WIDTH });
   return [...layer.data].filter((color) => color !== BLACK);
 }
 /** Averaged over a while, because they blink. */
@@ -43,13 +43,13 @@ test('more eyes open, and shine brighter, as the fire dies', () => {
 
 test('they are only ever little eyes', () => {
   // Even all of them together cover a tiny part of the scene.
-  expect(only(eyes(1, 5, 10), 128).length).toBeLessThan(WIDTH * 250 * 0.015);
+  expect(only(eyes(1, 5), 128).length).toBeLessThan(WIDTH * 250 * 0.015);
 });
 
 test('each pair has a soft glow of its own color', () => {
   const layer = new Layer(WIDTH, 250, 90, 150);
   layer.data.fill(BLACK);
-  drawEyes(layer, { t: 5, danger: 1, caught: null, width: WIDTH });
+  drawEyes(layer, { t: 5, danger: 1, width: WIDTH });
   /** The red, green and blue of the glow around the pair at (x, y). */
   const glow = (x: number, y: number) => {
     const sum = [0, 0, 0];
@@ -69,5 +69,12 @@ test('each pair has a soft glow of its own color', () => {
   expect(green).toBeGreaterThan(blue);
 });
 
-test('more of them surround the camp once the fire is out', () =>
-  expect(eyes(1, 5, 10).length).toBeGreaterThan(eyes(1, 5, 0).length));
+test('they leave the dark around the tent to the bear', () => {
+  const layer = new Layer(WIDTH, 250, 90, 150);
+  for (let t = 0; t < 40; t++) {
+    layer.data.fill(BLACK);
+    drawEyes(layer, { t, danger: 1, width: WIDTH });
+    for (let y = -58; y <= -12; y++)
+      for (let x = 30; x <= 76; x++) expect(layer.get(x, y) >>> 0).toBe(BLACK);
+  }
+});

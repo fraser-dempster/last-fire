@@ -87,7 +87,7 @@ export function renderScene(data: Uint32Array, frame: Frame, view: SceneView) {
   drawClouds(d, land, { t, fire, dawn });
   if (dawn < 0.2) drawFallingStar(d, land, t);
 
-  if (sunrise === null) drawEyes(d, { t, danger, caught, width: frame.w });
+  if (sunrise === null) drawEyes(d, { t, danger, width: frame.w });
   if (dawn < 0.5) drawFireflies(d, t);
   drawMist(d, { t, danger, width: frame.w });
   const dark = Math.round(clamp(1 - fire * 1.6 - dawn) * 4) / 4;

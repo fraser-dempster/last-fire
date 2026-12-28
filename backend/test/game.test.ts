@@ -87,6 +87,7 @@ test('a full run', async () => {
   assert.ok(Math.abs(finish.seconds - 28) < 0.01);
   assert.deepEqual([finish.outlasted, finish.basis], [null, 'none']);
   assert.deepEqual(finish.rarities, ['common', 'uncommon']);
+  assert.equal(finish.score.total, 90);
 });
 
 test('logs can not be thrown on faster than the rules allow', async () => {

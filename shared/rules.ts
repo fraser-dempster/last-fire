@@ -2,7 +2,7 @@
  * The rules of the fire. The game uses them to draw the fire and the backend uses them to work
  * out the official time, so tune the numbers here and nowhere else.
  */
-import type { Rarity } from './api.ts';
+import type { Rarity, Score } from './api.ts';
 
 /** Keep the fire going this long and the sun comes up. */
 export const NIGHT_SECONDS = 90;
@@ -15,6 +15,16 @@ export const SECONDS_ADDED: Record<Rarity, number> = {
   rare: 8,
   legendary: 12,
 };
+/** What each answer scores. */
+export const POINTS: Record<Rarity, number> = {
+  common: 30,
+  uncommon: 60,
+  rare: 110,
+  legendary: 200,
+};
+export const SURVIVED_POINTS = 300;
+/** For each second left until sunrise when the night is won. */
+export const EARLY_POINTS = 10;
 /** Most common first. */
 export const RARITIES = Object.keys(SECONDS_ADDED) as Rarity[];
 /** Shortest gap between two logs, in seconds. Just enough to see each one land. */
@@ -39,3 +49,13 @@ export function fireAt(logs: Log[], time: number): { fuel: number; outAt: number
 /** How long the bear lasts with these logs. The night is over at NIGHT_SECONDS. */
 export const burnTime = (logs: Log[]) =>
   Math.min(NIGHT_SECONDS, fireAt(logs, logs.at(-1)?.at ?? 0).outAt);
+
+export function scoreOf(logs: Log[]): Score {
+  const won = burnTime(logs) >= NIGHT_SECONDS;
+  const survived = won ? SURVIVED_POINTS : 0;
+  // No more logs are taken once the night is won, so the last one is what won it.
+  const secondsLeft = won ? Math.floor(NIGHT_SECONDS - logs.at(-1)!.at) : 0;
+  const early = secondsLeft * EARLY_POINTS;
+  const answers = logs.reduce((sum, { rarity }) => sum + POINTS[rarity], 0);
+  return { total: answers + survived + early, survived, early };
+}

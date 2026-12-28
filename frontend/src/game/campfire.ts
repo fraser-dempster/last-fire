@@ -3,7 +3,7 @@ import {
   burnTime,
   fireAt,
   NIGHT_SECONDS,
-  SECONDS_ADDED,
+  POINTS,
   START_SECONDS,
   type Log,
 } from '../../../shared/rules';
@@ -17,13 +17,11 @@ interface Spark {
   life: number;
   full: number;
 }
-/** Words drawn over the scene. Answers go at the top, and the seconds at (x, y) from the fire. */
+/** Words drawn over the scene, centered above the fire. */
 export interface Label {
   id: number;
-  kind: 'answer' | 'bonus';
   text: string;
   rarity: Rarity;
-  x: number;
   y: number;
   /** It's fading out. */
   leaving?: boolean;
@@ -45,8 +43,6 @@ const FLARE_FOR = 0.6;
 const POPUP_FOR = 2.5;
 /** How long it then takes to fade out. The same as `fade` in style.css. */
 const FADE_FOR = 0.25;
-/** How long the seconds it added float up beside it. */
-const BONUS_FOR = 1.1;
 /** With this much fuel left, in seconds, it starts to get dark and eyes appear. */
 const DANGER_BELOW = 20;
 /** When the sky starts to lighten, in seconds. */
@@ -212,9 +208,7 @@ export class Campfire {
     if (!this.popup) return [];
     const { id, name, rarity, age } = this.popup;
     const leaving = age >= POPUP_FOR;
-    const answer: Label = { id, kind: 'answer', text: name, rarity, x: 0, y: TOP, leaving };
-    if (age >= BONUS_FOR) return [answer];
-    const text = `+${SECONDS_ADDED[rarity]}s`;
-    return [answer, { id, kind: 'bonus', text, rarity, x: 30, y: -44 - age * 22 }];
+    // Leaves out the seconds it added, so players have to judge the fire by looking at it.
+    return [{ id, text: `${name} +${POINTS[rarity]}`, rarity, y: TOP, leaving }];
   }
 }

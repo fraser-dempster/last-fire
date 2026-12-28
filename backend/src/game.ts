@@ -5,7 +5,7 @@ import type {
   StartRunResponse,
   Today,
 } from '../../shared/api.ts';
-import { burnTime, LOG_GAP, NIGHT_SECONDS, type Log } from '../../shared/rules.ts';
+import { burnTime, LOG_GAP, NIGHT_SECONDS, scoreOf, type Log } from '../../shared/rules.ts';
 import type { Db, Queries } from './db.ts';
 import { findAnswer, toKey } from './match.ts';
 import { servedDate } from './prompts.ts';
@@ -143,10 +143,10 @@ export function submitAnswer(
 export async function finishRun(db: Db, runId: string, now = new Date()): Promise<FinishResponse> {
   return db.transaction(async (tx) => {
     const { run, logs } = await lockRun(tx, runId);
-    const rarities = logs.map((log) => log.rarity);
+    const played = { rarities: logs.map((log) => log.rarity), score: scoreOf(logs) };
     let seconds: number = run.seconds;
     if (!run.finished_at) {
-      if (!run.started_at) return { seconds: 0, outlasted: null, basis: 'none', rarities };
+      if (!run.started_at) return { seconds: 0, outlasted: null, basis: 'none', ...played };
       seconds = burnTime(logs);
       // The game skips ahead once the fire will last until sunrise, so a won night counts in full.
       if (seconds < NIGHT_SECONDS) seconds = Math.min(seconds, secondsSince(run.started_at, now));
@@ -157,12 +157,12 @@ export async function finishRun(db: Db, runId: string, now = new Date()): Promis
       ]);
     }
     const basis = await getBasis(tx, run.prompt_id, runId);
-    if (basis === 'none') return { seconds, outlasted: null, basis, rarities };
+    if (basis === 'none') return { seconds, outlasted: null, basis, ...played };
     const [row] = await tx.query(
       `select floor(100.0 * count(*) filter (where seconds < $3) / count(*))::int as outlasted
        from runs where counts and finished_at is not null and id <> $4 and ($2 or prompt_id = $1)`,
       [run.prompt_id, basis === 'all', seconds, runId],
     );
-    return { seconds, outlasted: row.outlasted, basis, rarities };
+    return { seconds, outlasted: row.outlasted, basis, ...played };
   });
 }
