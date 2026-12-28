@@ -83,8 +83,8 @@ test('a full run', async () => {
     ['accepted', 'accepted', 'unknown', 'repeat', 'unknown', 'finished'],
   );
   assert.deepEqual(results[1], { result: 'accepted', name: 'sea urchin', rarity: 'uncommon' });
-  // 20 to start with, plus 4 for the cactus and 6 for the urchin.
-  assert.ok(Math.abs(finish.seconds - 30) < 0.01);
+  // 20 to start with, plus 3 for the cactus and 5 for the urchin.
+  assert.ok(Math.abs(finish.seconds - 28) < 0.01);
   assert.deepEqual([finish.outlasted, finish.basis], [null, 'none']);
   assert.deepEqual(finish.rarities, ['common', 'uncommon']);
 });

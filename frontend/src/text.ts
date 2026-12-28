@@ -14,18 +14,28 @@ export function outlastedText({ outlasted, basis }: FinishResponse) {
   return `You outlasted ${outlasted}% of campers${basis === 'all' ? ' so far' : ' today'}`;
 }
 
-const SQUARES: Record<Rarity, string> = {
-  common: '🟫',
-  uncommon: '🟧',
-  rare: '🟨',
-  legendary: '🟦',
+/** What players see instead of the rarity: one of them, then several. */
+const FOODS: Record<Rarity, [one: string, many: string]> = {
+  common: ['berry', 'berries'],
+  uncommon: ['acorn', 'acorns'],
+  rare: ['salmon', 'salmon'],
+  legendary: ['honey', 'honey'],
+};
+export const countFood = (rarity: Rarity, count: number) =>
+  `${count} ${FOODS[rarity][count === 1 ? 0 : 1]}`;
+
+const PICTURES: Record<Rarity, string> = {
+  common: '🫐',
+  uncommon: '🌰',
+  rare: '🐟',
+  legendary: '🍯',
 };
 
 /** Shows how you did without giving away any answers, and where to play. */
 export function shareText(date: string, result: FinishResponse, link: string) {
-  const squares = result.rarities.map((rarity) => SQUARES[rarity]);
+  const pictures = result.rarities.map((rarity) => PICTURES[rarity]);
   const rows = [];
-  while (squares.length) rows.push(squares.splice(0, 10).join(''));
+  while (pictures.length) rows.push(pictures.splice(0, 10).join(''));
   const percent = result.outlasted === null ? '' : ` and outlasted ${result.outlasted}% of campers`;
   const ending =
     result.seconds >= NIGHT_SECONDS

@@ -10,10 +10,10 @@ export const START_SECONDS = 20;
 /** The most the fire can hold, so nobody can stockpile early and coast to sunrise. */
 export const MAX_SECONDS = 60;
 export const SECONDS_ADDED: Record<Rarity, number> = {
-  common: 4,
-  uncommon: 6,
+  common: 3,
+  uncommon: 5,
   rare: 8,
-  legendary: 10,
+  legendary: 12,
 };
 /** Most common first. */
 export const RARITIES = Object.keys(SECONDS_ADDED) as Rarity[];
