@@ -34,12 +34,11 @@ const SPARKS: Record<Rarity, number> = {
   common: 8,
   uncommon: 11,
   rare: 16,
-  epic: 22,
   legendary: 30,
 };
 /** How far an answer shakes the picture, in art pixels. */
-const JOLT: Record<Rarity, number> = { common: 2, uncommon: 2, rare: 3, epic: 4, legendary: 4 };
-/** Higher than any screen, so an answer stops at the top, just under the clocks. */
+const JOLT: Record<Rarity, number> = { common: 2, uncommon: 2, rare: 3, legendary: 4 };
+/** Higher than any screen, so an answer stops at the top. */
 const TOP = -1000;
 const FLARE_FOR = 0.6;
 /** How long an answer stays on screen, in seconds. */
@@ -51,9 +50,11 @@ const BONUS_FOR = 1.1;
 /** With this much fuel left, in seconds, it starts to get dark and eyes appear. */
 const DANGER_BELOW = 20;
 /** When the sky starts to lighten, in seconds. */
-const DAWN_FROM = 42;
+const DAWN_FROM = 54;
 /** Once the fire will last until sunrise, the rest of the night goes by in this many seconds. */
 const SKIP_FOR = 2.5;
+/** Long enough for an ending to have played out, in seconds. */
+const LONG_AGO = 20;
 /** With this much fuel, in seconds, the fire is as big as it gets. */
 const FULL = 30;
 /** How big the fire is drawn with this much fuel, in seconds. */
@@ -70,6 +71,8 @@ export class Campfire {
   over = false;
   private startedAt: number | null = null;
   private endedAt: number | null = null;
+  /** How a night that was played earlier ended. */
+  private endedWell: boolean | null = null;
   private sparks: Spark[] = [];
   /** How much of the night has been skipped, and how fast it's being skipped. */
   private skipped = 0;
@@ -92,7 +95,7 @@ export class Campfire {
   }
   /** Known as soon as the fire has enough fuel to last until sunrise. */
   get survived() {
-    return burnTime(this.logs) >= NIGHT_SECONDS;
+    return this.endedWell ?? burnTime(this.logs) >= NIGHT_SECONDS;
   }
   /** Seconds left until the fire goes out. */
   fuel(now: number) {
@@ -108,6 +111,17 @@ export class Campfire {
   end(now: number) {
     this.endedAt ??= Math.min(now, this.startedAt! + burnTime(this.logs) - this.skipped);
     this.over = true;
+  }
+
+  /** For someone who comes back later the same day. Everything has settled down by now. */
+  showEnding(seconds: number, now: number) {
+    this.endedAt = now - LONG_AGO;
+    this.startedAt = this.endedAt - seconds;
+    this.over = true;
+    this.endedWell = seconds >= NIGHT_SECONDS;
+    this.size = this.endedWell ? 0.55 : 0;
+    this.danger = this.endedWell ? 0 : 1;
+    this.dawn = this.endedWell ? 1 : 0;
   }
 
   /** Everything happens at once: the seconds, the popup, the shake and the bigger fire. */

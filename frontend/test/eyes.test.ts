@@ -18,10 +18,13 @@ const average = (measure: (colors: number[]) => number, danger: number) => {
 };
 const light = (color: number) => (color & 255) + ((color >> 8) & 255) + ((color >> 16) & 255);
 
+/** Brighter than the glow around any pair, so only the eyes themselves. */
+const only = (colors: number[], glow: number) => colors.filter((color) => light(color) > glow);
+
 test('a big fire leaves two faint pairs of eyes at most', () => {
   for (let t = 0; t < 40; t++) {
     const colors = eyes(0, t);
-    expect(colors.length).toBeLessThanOrEqual(12);
+    expect(only(colors, 60).length).toBeLessThanOrEqual(12);
     for (const color of colors) expect(light(color)).toBeLessThan(255);
   }
 });
@@ -40,7 +43,30 @@ test('more eyes open, and shine brighter, as the fire dies', () => {
 
 test('they are only ever little eyes', () => {
   // Even all of them together cover a tiny part of the scene.
-  expect(eyes(1, 5, 10).length).toBeLessThan(WIDTH * 250 * 0.015);
+  expect(only(eyes(1, 5, 10), 128).length).toBeLessThan(WIDTH * 250 * 0.015);
+});
+
+test('each pair has a soft glow of its own color', () => {
+  const layer = new Layer(WIDTH, 250, 90, 150);
+  layer.data.fill(BLACK);
+  drawEyes(layer, { t: 5, danger: 1, caught: null, width: WIDTH });
+  /** The red, green and blue of the glow around the pair at (x, y). */
+  const glow = (x: number, y: number) => {
+    const sum = [0, 0, 0];
+    for (let j = -5; j <= 5; j++)
+      for (let i = -7; i <= 7; i++) {
+        const color = layer.get(x + i, y + j);
+        if (light(color) > 128) continue;
+        sum.forEach((_, n) => (sum[n] += (color >> (n * 8)) & 255));
+      }
+    return sum;
+  };
+  const [limeRed, limeGreen, limeBlue] = glow(-72, -58);
+  expect(limeGreen).toBeGreaterThan(limeRed);
+  expect(limeRed).toBeGreaterThan(limeBlue * 2);
+  const [red, green, blue] = glow(-83, -34);
+  expect(red).toBeGreaterThan(green * 2);
+  expect(green).toBeGreaterThan(blue);
 });
 
 test('more of them surround the camp once the fire is out', () =>

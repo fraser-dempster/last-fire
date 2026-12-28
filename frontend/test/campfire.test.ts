@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { NIGHT_SECONDS } from '../../shared/rules';
+import { MAX_SECONDS, NIGHT_SECONDS } from '../../shared/rules';
 import { Campfire } from '../src/game/campfire';
 
 const FRAME = 1 / 24;
@@ -19,7 +19,7 @@ test('everything an answer does happens at the same moment', () => {
   expect(fire.shake).toBe(0);
   fire.addLog('Hedgehog', 'rare', 14);
   const after = fire.view(14);
-  expect(fire.labels().map((label) => label.text)).toEqual(['Hedgehog', '+6s']);
+  expect(fire.labels().map((label) => label.text)).toEqual(['Hedgehog', '+8s']);
   expect(fire.shake).not.toBe(0);
   expect(after.fire).toBeGreaterThan(before.fire + 0.1);
   expect(after.flare?.left).toBe(1);
@@ -71,9 +71,12 @@ test('an answer stays for a couple of seconds, or until the next one', () => {
 });
 
 test('the rest of the night is skipped once the fire will last until sunrise', () => {
-  const fire = burnFor(12);
-  let now = 12;
-  while (!fire.survived) fire.addLog('Hedgehog', 'legendary', now);
+  const fire = burnFor(15);
+  for (let i = 0; i < 3; i++) fire.addLog('Hedgehog', 'legendary', 15);
+  // The fire can't hold a whole night, so it can only be won once some of it has passed.
+  let now = NIGHT_SECONDS - MAX_SECONDS + 5;
+  for (let i = 0; i < 6; i++) fire.addLog('Hedgehog', 'legendary', now);
+  expect(fire.survived).toBe(true);
   const from = fire.untilSunrise(now);
   expect(from).toBeGreaterThan(50);
   let last = from;
@@ -86,7 +89,7 @@ test('the rest of the night is skipped once the fire will last until sunrise', (
     expect(fire.view(now).dawn).toBeGreaterThanOrEqual(dawn);
     last = fire.untilSunrise(now);
     dawn = fire.view(now).dawn;
-    expect(now).toBeLessThan(15);
+    expect(now).toBeLessThan(38);
   }
   fire.end(now);
   expect(fire.elapsed(now)).toBeCloseTo(NIGHT_SECONDS);
@@ -99,4 +102,21 @@ test('the night is not skipped while the fire could still go out', () => {
   for (let i = 1; i <= 24; i++) fire.step(FRAME, 5 + i * FRAME);
   expect(fire.survived).toBe(false);
   expect(fire.elapsed(6)).toBe(6);
+});
+
+test('coming back later shows how the night ended', () => {
+  for (const [seconds, kind] of [
+    [NIGHT_SECONDS, 'sunrise'],
+    [23, 'caught'],
+  ] as const) {
+    const fire = new Campfire();
+    fire.showEnding(seconds, 100);
+    for (let i = 0; i < 48; i++) fire.step(FRAME, 100 + i * FRAME);
+    expect(fire.survived).toBe(kind === 'sunrise');
+    expect(fire.elapsed(102)).toBeCloseTo(seconds);
+    const { ending, fire: size, dawn } = fire.view(102);
+    expect(ending?.kind).toBe(kind);
+    expect(size > 0.1).toBe(kind === 'sunrise');
+    expect(dawn > 0.5).toBe(kind === 'sunrise');
+  }
 });

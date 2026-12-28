@@ -1,10 +1,8 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { NIGHT_SECONDS } from '../../shared/rules';
 import { Result } from './components/Result';
 import { Scene } from './components/Scene';
 import { useGame } from './game/useGame';
-import { formatTime } from './text';
 
 /** Anything that hides this much of the page, in CSS pixels, is a keyboard and not a toolbar. */
 const KEYBOARD = 120;
@@ -39,8 +37,6 @@ export function App() {
   const panel = useRef<HTMLDivElement>(null);
   useVisibleScreen();
 
-  const playing = game.phase === 'playing';
-
   function begin() {
     // Phones only open the keyboard if the box is focused during the tap itself.
     flushSync(() => void game.begin());
@@ -58,23 +54,11 @@ export function App() {
         fire={game.fire}
         step={game.step}
         panel={panel}
-        over={
-          game.phase === 'home' || game.phase === 'loading'
-            ? 'logo'
-            : playing || game.phase === 'won'
-              ? 'clocks'
-              : null
-        }
+        logo={game.phase === 'home' || game.phase === 'loading'}
       />
       <div className="panel" ref={panel}>
         {game.phase === 'over' && game.result && game.today ? (
-          <Result
-            date={game.today.date}
-            result={game.result}
-            rarities={game.rarities}
-            counts={game.counts}
-            onAgain={game.reload}
-          />
+          <Result date={game.today.date} result={game.result} />
         ) : game.phase === 'error' ? (
           <section>
             <h1>The fire won’t light</h1>
@@ -86,15 +70,12 @@ export function App() {
         ) : game.phase === 'loading' || game.phase === 'home' ? (
           <section>
             <h1>Eyes in the dark</h1>
-            <p>
-              Only your fire holds them back. Keep it lit for {formatTime(NIGHT_SECONDS)}, until
-              sunrise.
-            </p>
+            <p>Only your fire holds them back. Keep it lit until sunrise.</p>
             <p>Name things that fit the prompt to feed it. Rarer answers burn longer.</p>
             <button className="main" onClick={begin} disabled={game.phase === 'loading'}>
               {game.phase === 'loading' ? 'Gathering wood…' : 'Survive the night'}
             </button>
-            {game.counts && <p className="note">Today’s first try counts.</p>}
+            <p className="note">You get one night a day.</p>
           </section>
         ) : game.phase === 'won' ? (
           <section role="status">

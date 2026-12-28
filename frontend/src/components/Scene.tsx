@@ -3,7 +3,6 @@ import type { Frame } from '../art/layout';
 import { renderScene } from '../art/render';
 import type { Campfire, Label } from '../game/campfire';
 import { clock } from '../game/useGame';
-import { formatTime } from '../text';
 
 const FRAME_TIME = 1 / 24;
 /** Slow phones can't fill more art pixels than this every frame. */
@@ -24,8 +23,8 @@ interface Props {
   step(dt: number): void;
   /** The fire keeps clear of this. */
   panel: RefObject<HTMLElement | null>;
-  /** What to show over the scene. */
-  over: 'logo' | 'clocks' | null;
+  /** Whether to show the game's name over the scene. */
+  logo: boolean;
 }
 interface Space {
   width: number;
@@ -35,8 +34,6 @@ interface Space {
   freeHeight: number;
   /** The panel is beside the fire instead of below it. */
   beside: boolean;
-  /** Where the clocks or the logo end. */
-  overBottom: number;
 }
 
 const between = (low: number, value: number, high: number) => Math.max(low, Math.min(high, value));
@@ -47,16 +44,13 @@ function pixelSize({ width, height }: Space, dpr: number) {
   return Math.max(Math.round(2 * dpr), Math.round(smallest));
 }
 
-export function Scene({ fire, step, panel, over }: Props) {
+export function Scene({ fire, step, panel, logo }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const top = useRef<HTMLDivElement>(null);
   const space = useRef<Space>(null);
   const [shown, setShown] = useState({
-    fuel: 0,
-    untilSunrise: 0,
     logoTop: 0,
-    labels: [] as (Label & { left: number; top: number; maxWidth: number })[],
+    labels: [] as (Label & { left: number; top: number; highest: number; maxWidth: number })[],
   });
 
   useEffect(() => {
@@ -70,15 +64,13 @@ export function Scene({ fire, step, panel, over }: Props) {
         freeWidth: beside ? card.left - BORDER - box.left : box.width,
         freeHeight: beside ? box.height : card.top - BORDER - box.top,
         beside,
-        overBottom: top.current ? top.current.getBoundingClientRect().bottom - box.top : 0,
       };
     };
     measure();
     const watcher = new ResizeObserver(measure);
-    for (const element of [root.current, panel.current, top.current])
-      if (element) watcher.observe(element);
+    for (const element of [root.current, panel.current]) if (element) watcher.observe(element);
     return () => watcher.disconnect();
-  }, [panel, over]);
+  }, [panel]);
 
   useEffect(() => {
     const context = canvas.current!.getContext('2d')!;
@@ -138,8 +130,6 @@ export function Scene({ fire, step, panel, over }: Props) {
       const flames = frame.y - FLAMES_TOP;
       const logoTop = flames - moon > 40 / size ? ((moon + flames) / 2) * size - 20 : 0;
       setShown({
-        fuel: fire.current.fuel(now),
-        untilSunrise: fire.current.untilSunrise(now),
         logoTop,
         labels: fire.current.labels().map((label) => {
           const most = room.freeWidth - 16;
@@ -151,7 +141,8 @@ export function Scene({ fire, step, panel, over }: Props) {
             ...label,
             maxWidth: most,
             left: between(half + 8, (frame.x - SPARE + label.x) * size, room.freeWidth - half - 8),
-            top: Math.max(room.overBottom + tall / 2 + 8, (frame.y + label.y) * size),
+            top: (frame.y + label.y) * size,
+            highest: tall / 2 + 16,
           };
         }),
       });
@@ -166,31 +157,19 @@ export function Scene({ fire, step, panel, over }: Props) {
         <div
           key={`${label.kind}${label.id}`}
           className={`label ${label.kind} ${label.rarity} ${label.leaving ? 'leaving' : ''}`}
-          style={{ left: label.left, top: label.top, maxWidth: label.maxWidth }}
+          style={{
+            left: label.left,
+            top: `max(var(--safe-top) + ${label.highest}px, ${label.top}px)`,
+            maxWidth: label.maxWidth,
+          }}
         >
           {label.text}
         </div>
       ))}
-      {over === 'logo' && (
+      {logo && (
         <p className="logo" style={{ top: `max(var(--safe-top) + 14px, ${shown.logoTop}px)` }}>
           Last Fire
         </p>
-      )}
-      {over === 'clocks' && (
-        <div className="clocks" ref={top}>
-          <div className={`clock ${shown.fuel < 10 ? 'low' : ''}`}>
-            <span>
-              Fire<span className="extra"> out in</span>
-            </span>{' '}
-            <b>{formatTime(Math.ceil(shown.fuel))}</b>
-          </div>
-          <div className="clock">
-            <span>
-              Sunrise<span className="extra"> in</span>
-            </span>{' '}
-            <b>{formatTime(Math.ceil(shown.untilSunrise))}</b>
-          </div>
-        </div>
       )}
     </div>
   );
