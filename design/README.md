@@ -20,6 +20,7 @@ Run `npm run dev` and open http://localhost:5173/art.html. It shows the whole sc
 | The eyes in the dark               | `eyes.ts`                |
 | The mist                           | `mist.ts`                |
 | Breakfast at sunrise               | `party.ts`               |
+| The food and flames in the panels  | `food.ts`                |
 | How far the firelight reaches      | `land.ts`                |
 | Trees, tent, hills, ground, sky    | The file with that name  |
 | Order things are drawn in          | `render.ts`              |

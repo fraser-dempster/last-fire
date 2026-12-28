@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
+import { Example } from './components/Example';
 import { Result } from './components/Result';
 import { Scene } from './components/Scene';
 import { useGame } from './game/useGame';
@@ -69,9 +70,10 @@ export function App() {
           </section>
         ) : game.phase === 'loading' || game.phase === 'home' ? (
           <section>
-            <h1>Eyes in the dark</h1>
-            <p>Only your fire holds them back. Keep it lit until sunrise.</p>
-            <p>Name things that fit the prompt to feed it. Rarer answers burn longer.</p>
+            <h1>Keep the fire lit until sunrise</h1>
+            <p>Name things that fit tonight’s theme. Every answer feeds the fire.</p>
+            <Example />
+            <p>Rarer answers burn longer and score more.</p>
             <button className="main" onClick={begin} disabled={game.phase === 'loading'}>
               {game.phase === 'loading' ? 'Gathering wood…' : 'Survive the night'}
             </button>

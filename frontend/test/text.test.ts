@@ -1,7 +1,15 @@
 import { expect, test } from 'vitest';
 import type { Rarity } from '../../shared/api';
 import { NIGHT_SECONDS } from '../../shared/rules';
-import { countFood, outlastedText, pointsRows, shareText, timeOfDay } from '../src/text';
+import {
+  bonusRows,
+  countFood,
+  foodRows,
+  landings,
+  outlastedText,
+  shareText,
+  timeOfDay,
+} from '../src/text';
 
 const score = { total: 0, survived: 0, early: 0 };
 
@@ -33,20 +41,17 @@ test('each rarity is called after a food', () => {
   expect([countFood('rare', 2), countFood('legendary', 2)]).toEqual(['2 salmon', '2 honey']);
 });
 
-test('the points are broken down by rarity and bonus', () => {
-  const lost = { seconds: 40, outlasted: null, basis: 'none' as const };
+test('the last page adds up to the score, one food and one bonus at a time', () => {
   const rarities: Rarity[] = ['common', 'rare', 'common'];
-  const rows = pointsRows({ ...lost, rarities, score: { ...score, total: 170 } });
-  expect(rows.map(({ text, points }) => [text, points])).toEqual([
-    ['2 berries', '60'],
-    ['1 salmon', '110'],
+  const lost = { seconds: 40, outlasted: null, basis: 'none', rarities } as const;
+  expect(foodRows(rarities)).toEqual([
+    { rarity: 'common', count: 2 },
+    { rarity: 'rare', count: 1 },
   ]);
-  const won = { total: 1730, survived: 300, early: 1260 };
-  const bonuses = pointsRows({ ...lost, rarities, score: won }).slice(2);
-  expect(bonuses.map(({ text, points }) => [text, points])).toEqual([
-    ['Survived', '300'],
-    ['Won early', '1,260'],
-  ]);
+  expect(landings({ ...lost, rarities, score: { ...score, total: 170 } })).toEqual([30, 30, 110]);
+  const won = { total: 1060, survived: 300, early: 590 };
+  expect(landings({ ...lost, rarities, score: won })).toEqual([30, 30, 110, 300, 590]);
+  expect(bonusRows(won).map(({ text }) => text)).toEqual(['Survived bonus', 'Early bonus']);
 });
 
 test('sharing shows ten logs to a row and a link, and gives away no times', () => {

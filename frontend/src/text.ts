@@ -1,4 +1,4 @@
-import type { FinishResponse, Rarity } from '../../shared/api';
+import type { FinishResponse, Rarity, Score } from '../../shared/api';
 import { NIGHT_SECONDS, POINTS, RARITIES } from '../../shared/rules';
 
 type TimeOfDay = 'Dawn' | 'Midday' | 'Dusk' | 'Night';
@@ -24,28 +24,27 @@ const FOODS: Record<Rarity, [one: string, many: string]> = {
 export const countFood = (rarity: Rarity, count: number) =>
   `${count} ${FOODS[rarity][count === 1 ? 0 : 1]}`;
 
-const withCommas = (points: number) => points.toLocaleString('en');
+export const withCommas = (points: number) => points.toLocaleString('en');
 export const formatPoints = (points: number) => `${withCommas(points)} points`;
 
-interface PointsRow {
-  kind: Rarity | 'bonus';
-  text: string;
-  points: string;
-}
-/** Where a score came from: a row for each rarity, then the bonuses. */
-export function pointsRows({ rarities, score }: FinishResponse): PointsRow[] {
-  const rows: PointsRow[] = [];
-  const add = (kind: PointsRow['kind'], text: string, points: number) => {
-    if (points) rows.push({ kind, text, points: withCommas(points) });
-  };
-  for (const rarity of RARITIES) {
-    const count = rarities.filter((r) => r === rarity).length;
-    add(rarity, countFood(rarity, count), count * POINTS[rarity]);
-  }
-  add('bonus', 'Survived', score.survived);
-  add('bonus', 'Won early', score.early);
-  return rows;
-}
+/** How much of each food there is, leaving out the ones with none. */
+export const foodRows = (rarities: Rarity[]) =>
+  RARITIES.map((rarity) => ({
+    rarity,
+    count: rarities.filter((r) => r === rarity).length,
+  })).filter(({ count }) => count > 0);
+
+export const bonusRows = ({ survived, early }: Score) =>
+  [
+    { text: 'Survived bonus', points: survived },
+    { text: 'Early bonus', points: early },
+  ].filter(({ points }) => points > 0);
+
+/** What each food and then each bonus adds to the score, in the order the last page shows them. */
+export const landings = ({ rarities, score }: FinishResponse) => [
+  ...foodRows(rarities).flatMap(({ rarity, count }) => Array<number>(count).fill(POINTS[rarity])),
+  ...bonusRows(score).map(({ points }) => points),
+];
 
 const PICTURES: Record<Rarity, string> = {
   common: '🫐',
