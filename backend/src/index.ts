@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { openDb } from './db.ts';
-import { approvePrompt, gameDate, importPrompt } from './prompts.ts';
+import { gameDate, importPrompt, schedulePrompt } from './prompts.ts';
 import { buildServer } from './server.ts';
 
 const db = await openDb();
@@ -8,14 +8,11 @@ const db = await openDb();
 // On your own computer, make sure there's always something to play.
 if (!process.env.DATABASE_URL && process.env.NODE_ENV !== 'production') {
   const date = gameDate();
-  const [today] = await db.query('select status from prompts where play_on = $1', [date]);
+  const [today] = await db.query('select id from prompts where play_on = $1', [date]);
   if (!today) {
     const example = readFileSync(new URL('../examples/spikes.json', import.meta.url), 'utf8');
-    await importPrompt(db, { ...JSON.parse(example), date });
-    await approvePrompt(db, date);
+    await schedulePrompt(db, await importPrompt(db, JSON.parse(example)), date);
     console.log(`Loaded the example prompt for ${date}.`);
-  } else if (today.status === 'draft') {
-    console.log(`Today's prompt is still a draft. Run: npm run answers approve ${date}`);
   }
 }
 

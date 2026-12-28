@@ -1,6 +1,6 @@
 import type { PromptFile } from '../../shared/api.ts';
 import { RARITIES } from '../../shared/rules.ts';
-import type { Db } from './db.ts';
+import type { Db, Queries } from './db.ts';
 import { toKey } from './match.ts';
 
 /** Today's date where the game's day changes. */
@@ -15,12 +15,16 @@ export function servedDate(now = new Date()): string {
   return chosen || gameDate(now);
 }
 
+const isDate = (text: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text));
+
+/** A prompt has no day until it's scheduled, so any date in the file is ignored. */
+type UndatedPrompt = Omit<PromptFile, 'date'>;
+
 /** Checks a file and explains every problem at once, so it can be fixed in one go. */
-export function checkFile(file: PromptFile) {
+export function checkFile(file: UndatedPrompt) {
   const problems: string[] = [];
   const keys = new Map<string, string>();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(file.date ?? '') || Number.isNaN(Date.parse(file.date)))
-    problems.push('"date" must look like 2026-12-31.');
   if (!file.prompt?.trim()) problems.push('"prompt" is missing.');
   if (!Array.isArray(file.answers) || !file.answers.length) problems.push('"answers" is empty.');
   for (const answer of Array.isArray(file.answers) ? file.answers : []) {
@@ -42,19 +46,14 @@ export function checkFile(file: PromptFile) {
   return { problems, keys };
 }
 
-/** Saves a day as a draft, replacing an earlier draft. Approved days are left alone. */
-export async function importPrompt(db: Db, file: PromptFile) {
+/** Saves a prompt without a day, replacing an unscheduled one with the same text. */
+export async function importPrompt(db: Db, file: UndatedPrompt): Promise<number> {
   const { problems, keys } = checkFile(file);
   if (problems.length) throw new Error(problems.join('\n'));
-  await db.transaction(async (tx) => {
-    const [existing] = await tx.query('select status from prompts where play_on = $1', [file.date]);
-    if (existing?.status === 'approved')
-      throw new Error(`${file.date} is already approved. Run "reopen ${file.date}" to change it.`);
-    await tx.query('delete from prompts where play_on = $1', [file.date]);
-    const [prompt] = await tx.query(
-      'insert into prompts (play_on, text) values ($1, $2) returning id',
-      [file.date, file.prompt.trim()],
-    );
+  return db.transaction(async (tx) => {
+    const text = file.prompt.trim();
+    await tx.query('delete from prompts where text = $1 and play_on is null', [text]);
+    const [prompt] = await tx.query('insert into prompts (text) values ($1) returning id', [text]);
     const ids = new Map<string, number>();
     for (const answer of file.answers) {
       if (ids.has(answer.name)) continue;
@@ -70,19 +69,41 @@ export async function importPrompt(db: Db, file: PromptFile) {
         key,
         ids.get(name),
       ]);
+    return prompt.id;
   });
 }
 
-export async function approvePrompt(db: Db, date: string) {
-  const rows = await db.query(
-    `update prompts set status = 'approved' where play_on = $1 returning id`,
-    [date],
-  );
-  if (!rows.length) throw new Error(`There is no prompt for ${date}.`);
+/** Players see the prompt on this day. A prompt can move until its day starts. */
+export async function schedulePrompt(db: Db, id: number, date: string, today = gameDate()) {
+  if (!isDate(date)) throw new Error('The date must look like 2026-12-31.');
+  if (date < today) throw new Error(`${date} has already passed.`);
+  await db.transaction(async (tx) => {
+    await checkNotStarted(tx, id, today);
+    const [taken] = await tx.query('select id from prompts where play_on = $1 and id <> $2', [
+      date,
+      id,
+    ]);
+    if (taken)
+      throw new Error(`${date} already has prompt ${taken.id}. Unschedule that one first.`);
+    await tx.query('update prompts set play_on = $2 where id = $1', [id, date]);
+  });
 }
 
-/** Back to draft, so it can be imported again. Not allowed once people can play it. */
-export async function reopenPrompt(db: Db, date: string, today = gameDate()) {
-  if (date <= today) throw new Error(`${date} has started, so its answers can't change.`);
-  await db.query(`update prompts set status = 'draft' where play_on = $1`, [date]);
+export async function unschedulePrompt(db: Db, id: number, today = gameDate()) {
+  await db.transaction(async (tx) => {
+    await checkNotStarted(tx, id, today);
+    await tx.query('update prompts set play_on = null where id = $1', [id]);
+  });
+}
+
+async function checkNotStarted(tx: Queries, id: number, today: string) {
+  if (!Number.isInteger(id))
+    throw new Error('Use the prompt\'s number. "npm run answers status" shows them.');
+  const [prompt] = await tx.query(
+    'select play_on::text as date from prompts where id = $1 for update',
+    [id],
+  );
+  if (!prompt) throw new Error(`There is no prompt ${id}.`);
+  if (prompt.date && prompt.date <= today)
+    throw new Error(`Prompt ${id} started on ${prompt.date}, so it can't change.`);
 }

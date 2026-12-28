@@ -19,7 +19,7 @@ export class NotFound extends Error {}
 
 async function todaysPrompt(db: Queries, now: Date) {
   const [prompt] = await db.query(
-    `select id, text, play_on::text as date from prompts where play_on = $1 and status = 'approved'`,
+    `select id, text, play_on::text as date from prompts where play_on = $1`,
     [servedDate(now)],
   );
   if (!prompt) throw new NotFound('There is no prompt for today yet.');

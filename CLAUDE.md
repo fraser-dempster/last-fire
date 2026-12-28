@@ -45,7 +45,7 @@ If `main` has moved on, merge it into your branch. If a conflict is in code you 
 - Players can give as many answers as they like. Don't add a cap.
 - The percentage of players outlasted comes from real runs. If there's nobody to compare with, show none. Never estimate it.
 - The backend decides the official time. Never trust a score sent by the game.
-- The API never sends the answer list, or a prompt that isn't today's approved one.
+- The API never sends the answer list, or any prompt but today's. The backend works out the day. Never take a date from a request.
 - It has to work on a phone, with the keyboard open.
 
 ## Code
