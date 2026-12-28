@@ -113,8 +113,7 @@ test('everyone gets one night a day, and coming back shows how it went', async (
   assert.equal((await db.query('select 1 from runs')).length, 1);
   // Someone else on the same day, and the same player the next day, start fresh.
   assert.equal((await startRun(db, 'b', at(0))).played, false);
-  await importPrompt(db, { ...example, date: '2026-12-29' });
-  await approvePrompt(db, '2026-12-29');
+  await schedulePrompt(db, await importPrompt(db, example), '2026-12-29', DAY);
   assert.equal((await startRun(db, 'a', at(86400))).played, false);
 });
 
