@@ -22,7 +22,7 @@ Read `README.md` for the layout and commands, and `design/README.md` before touc
 6. **Open a pull request** with `git push -u origin HEAD`, then `gh pr create`. Say what changed, why, and how you checked it. For anything visible, say where to look, and add a screenshot if you can.
 7. **Stop there.** Don't merge unless the person you're working with tells you to, and never while the checks are failing.
 
-If `main` has moved on, merge it into your branch. If a conflict is in code you didn't write, keep what both sides meant to do, and ask if you can't tell.
+If `main` has moved on, rebase your branch onto it rather than merging, then push with `git push --force-with-lease`. Before rebasing, fetch and check whether anyone else has commits on the branch or has built another branch on it. If so, tell the person you're working with, since they'll need to move their work onto the new commits. If a conflict is in code you didn't write, keep what both sides meant to do, and ask if you can't tell.
 
 ## Ask first
 
@@ -34,7 +34,7 @@ If `main` has moved on, merge it into your branch. If a conflict is in code you 
 
 ## Never
 
-- Force-push, rewrite pushed commits, or delete someone else's branch.
+- Force-push or rewrite commits on `main`, force-push without `--force-with-lease`, or delete someone else's branch.
 - Throw away work you didn't make, for example with `git reset --hard`, `git checkout .`, `git clean` or `git stash`.
 - Commit real answers, `.env` files, passwords or keys. Real answers live only in the database and in `backend/answers/`, which git ignores. Don't quote them in pull requests either.
 - Get checks to pass by deleting or skipping a test, loosening types, or editing the CI file. Fix the cause, or say you're stuck.
