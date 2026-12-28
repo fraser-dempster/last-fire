@@ -11,45 +11,23 @@ const BRIGHT = [0.3, 0.6, 1];
 
 type Spot = [x: number, y: number];
 /**
- * In the order they open, so there's always a new pair as the fire dies. They keep to the trees and
- * the edges, clear of the bear, the tent and the logs.
+ * In the order they open, so there's always a new pair as the fire dies. There are few of them, and
+ * unevenly spread, because the dark between them is scarier. They keep clear of the bear, the logs
+ * and most of all the tent, where the bear's own eyes have to stand out once he hides.
  */
 const WATCHERS: Spot[] = [
   [-9, -53],
   [-72, -58],
-  [82, -56],
+  [88, 12],
   [-86, -34],
-  [13, -47],
-  [88, 10],
+  [86, -68],
   [-31, -56],
-  [-87, 34],
-  [27, -58],
-  [-18, -43],
-  [90, -20],
-  [-85, 4],
-  [66, -66],
-  [-52, -60],
-  [86, 42],
-  [3, -60],
-  [-88, -14],
-  [-80, 56],
-  [72, 58],
-  [-88, -48],
-  [16, -36],
-  [89, 27],
-  [-1, -38],
-  [-86, 19],
-];
-/** Once the fire is out, more of them come up from behind us. */
-const FRONT: Spot[] = [
-  [-62, 50],
-  [-31, 58],
-  [2, 63],
-  [34, 58],
-  [64, 51],
-  [-46, 36],
-  [-14, 42],
-  [20, 40],
+  [-87, 26],
+  [84, 46],
+  [8, 60],
+  [-50, 56],
+  [9, -44],
+  [52, 62],
 ];
 /** These two are out even beside a big fire. */
 const BOLD = 2;
@@ -93,7 +71,7 @@ function drawPair(d: Layer, x: number, y: number, big: boolean, glow: Color[], b
 /** All anyone sees of what's in the forest. The darker it gets, the more there are, and bolder. */
 export function drawEyes(
   d: Layer,
-  { t, danger, caught, width }: { t: number; danger: number; caught: number | null; width: number },
+  { t, danger, width }: { t: number; danger: number; width: number },
 ) {
   const left = 7 - d.ox;
   const right = width - 7 - d.ox;
@@ -108,15 +86,8 @@ export function drawEyes(
   };
   WATCHERS.forEach(([x, y], i) => watch(i, x, y, fromFor(i)));
   // Wide screens have more forest to hide in.
-  for (let i = 0; i < 24; i++) {
-    const x = Math.round((i % 2 ? 1 : -1) * (108 + i * 11 + hash(i, 63) * 8));
+  for (let i = 0; i < 12; i++) {
+    const x = Math.round((i % 2 ? 1 : -1) * (108 + i * 22 + hash(i, 63) * 16));
     if (x > left && x < right) watch(i + 40, x, Math.round(-62 + hash(i, 67) * 60), hash(i, 64));
   }
-  if (caught === null) return;
-  // One pair after another, all around the camp.
-  FRONT.forEach(([x, y], i) => {
-    const age = caught - 0.6 - i * 0.25;
-    if (age < 0 || (t + i * 1.3) % 4 < 0.15) return;
-    drawPair(d, x, y, age > 0.4, GLOW[(i * 3 + 1) % 4], BRIGHT[Math.min(2, Math.floor(age / 0.2))]);
-  });
 }
