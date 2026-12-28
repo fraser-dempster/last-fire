@@ -36,7 +36,7 @@ export function Result({ date, result }: Props) {
         ) : (
           <>
             <h1>The fire went out</h1>
-            <p>It didn’t last until sunrise.</p>
+            <p>Your bear is safe in the tent.</p>
           </>
         )}
         <p className="total">{formatPoints(result.score.total)}</p>
@@ -62,7 +62,7 @@ export function Result({ date, result }: Props) {
         Share my fire
       </button>
       <p className="note" role="status">
-        {shared || 'New prompt tomorrow.'}
+        {shared || (survived ? 'See you at tomorrow’s fire.' : 'Rekindle it tomorrow.')}
       </p>
     </section>
   );
