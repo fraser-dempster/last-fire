@@ -43,7 +43,7 @@ export function pointsRows({ rarities, score }: FinishResponse): PointsRow[] {
     add(rarity, countFood(rarity, count), count * POINTS[rarity]);
   }
   add('bonus', 'Survived', score.survived);
-  add('bonus', `Won ${score.secondsLeft}s early`, score.early);
+  add('bonus', 'Won early', score.early);
   return rows;
 }
 

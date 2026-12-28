@@ -49,7 +49,7 @@ test('a lost night scores its answers and no bonus', () => {
     { at: 3, rarity: 'rare' },
     { at: 4, rarity: 'legendary' },
   ];
-  assert.deepEqual(scoreOf(logs), { total: 400, survived: 0, early: 0, secondsLeft: 0 });
+  assert.deepEqual(scoreOf(logs), { total: 400, survived: 0, early: 0 });
 });
 
 test('a won night adds a bonus, and more for each whole second left', () => {
@@ -60,5 +60,5 @@ test('a won night adds a bonus, and more for each whole second left', () => {
   assert.equal(scoreOf(almost).total, 7 * 200);
   // One more wins it with 54.6 seconds left.
   const score = scoreOf([...almost, ...at(35.4, 1)]);
-  assert.deepEqual(score, { total: 8 * 200 + 840, survived: 300, early: 540, secondsLeft: 54 });
+  assert.deepEqual(score, { total: 8 * 200 + 840, survived: 300, early: 540 });
 });

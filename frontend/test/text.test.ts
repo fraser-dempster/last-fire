@@ -3,7 +3,7 @@ import type { Rarity } from '../../shared/api';
 import { NIGHT_SECONDS } from '../../shared/rules';
 import { countFood, outlastedText, pointsRows, shareText, timeOfDay } from '../src/text';
 
-const score = { total: 0, survived: 0, early: 0, secondsLeft: 0 };
+const score = { total: 0, survived: 0, early: 0 };
 
 test('each hour has a time of day', () => {
   expect([4, 5, 9, 10, 15, 16, 19, 20].map(timeOfDay)).toEqual([
@@ -41,11 +41,11 @@ test('the points are broken down by rarity and bonus', () => {
     ['2 berries', '60'],
     ['1 salmon', '110'],
   ]);
-  const won = { total: 1730, survived: 300, early: 1260, secondsLeft: 126 };
+  const won = { total: 1730, survived: 300, early: 1260 };
   const bonuses = pointsRows({ ...lost, rarities, score: won }).slice(2);
   expect(bonuses.map(({ text, points }) => [text, points])).toEqual([
     ['Survived', '300'],
-    ['Won 126s early', '1,260'],
+    ['Won early', '1,260'],
   ]);
 });
 

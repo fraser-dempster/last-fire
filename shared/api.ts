@@ -58,9 +58,8 @@ export interface Score {
   total: number;
   /** The bonus for surviving the night, or 0. */
   survived: number;
-  /** The bonus for winning early, and the whole seconds left until sunrise that earned it. */
+  /** The bonus for winning early, or 0. */
   early: number;
-  secondsLeft: number;
 }
 
 /** One day's answers. This is what the answer maker produces and `npm run answers import` reads. */

@@ -57,5 +57,5 @@ export function scoreOf(logs: Log[]): Score {
   const secondsLeft = won ? Math.floor(NIGHT_SECONDS - logs.at(-1)!.at) : 0;
   const early = secondsLeft * EARLY_POINTS;
   const answers = logs.reduce((sum, { rarity }) => sum + POINTS[rarity], 0);
-  return { total: answers + survived + early, survived, early, secondsLeft };
+  return { total: answers + survived + early, survived, early };
 }
