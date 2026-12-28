@@ -1,7 +1,8 @@
 import { RARITIES } from '../../../shared/rules';
 import { drawBear, drawSeat, type Pose } from './bear';
-import type { Layer } from './draw';
+import { stamp, type Layer } from './draw';
 import { drawFire } from './fire';
+import { flamePicture, foodPicture } from './food';
 import { PILE } from './layout';
 import { drawPile } from './logs';
 
@@ -45,4 +46,13 @@ export const PIECES: Piece[] = [
     area: [60, 44, 30 - PILE.x, 34 - PILE.y],
     draw: (d) => drawPile(d),
   },
+  ...RARITIES.map((rarity): Piece => ({
+    name: `Food and flame for a ${rarity} answer`,
+    file: 'food.ts',
+    area: [40, 22, 1, 20],
+    draw: (d) => {
+      stamp(d, foodPicture(rarity), 0, -16);
+      stamp(d, flamePicture(rarity), 28, 0);
+    },
+  })),
 ];

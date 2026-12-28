@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { FinishResponse } from '../../../shared/api';
 import { NIGHT_SECONDS } from '../../../shared/rules';
-import { formatPoints, outlastedText, pointsRows, shareText } from '../text';
+import { outlastedText, shareText } from '../text';
+import { Feast } from './Feast';
 
 interface Props {
   date: string;
@@ -10,7 +11,6 @@ interface Props {
 
 export function Result({ date, result }: Props) {
   const [shared, setShared] = useState('');
-  const { rarities } = result;
   const survived = result.seconds >= NIGHT_SECONDS;
   async function share() {
     const text = shareText(date, result, location.origin);
@@ -31,7 +31,7 @@ export function Result({ date, result }: Props) {
         {survived ? (
           <>
             <h1>You survived the night!</h1>
-            <p>The sun is up, and breakfast is ready.</p>
+            <p>Breakfast is served.</p>
           </>
         ) : (
           <>
@@ -39,24 +39,8 @@ export function Result({ date, result }: Props) {
             <p>Your bear is safe in the tent.</p>
           </>
         )}
-        <p className="total">{formatPoints(result.score.total)}</p>
+        <Feast result={result} />
         <p className="outlasted">{outlastedText(result)}</p>
-        {rarities.length > 0 && (
-          <>
-            <div className="logs" aria-hidden="true">
-              {rarities.map((rarity, i) => (
-                <i key={i} className={rarity} />
-              ))}
-            </div>
-            <ul className="points">
-              {pointsRows(result).map(({ kind, text, points }) => (
-                <li key={text} className={kind}>
-                  <span>{text}</span> <b>{points}</b>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
       </div>
       <button className="main" onClick={share}>
         Share my fire
