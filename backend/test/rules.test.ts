@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'vitest';
 import type { Rarity } from '../../shared/api.ts';
 import {
   burnTime,

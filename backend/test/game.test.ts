@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { after, before, beforeEach, test } from 'node:test';
+import { afterAll, beforeAll, beforeEach, test } from 'vitest';
 import type { PromptFile } from '../../shared/api.ts';
 import { NIGHT_SECONDS } from '../../shared/rules.ts';
 import { memoryDb, type Db } from '../src/db.ts';
@@ -13,7 +13,13 @@ import {
   submitAnswer,
 } from '../src/game.ts';
 import { findAnswer, toKey } from '../src/match.ts';
-import { approvePrompt, checkFile, importPrompt, reopenPrompt } from '../src/prompts.ts';
+import {
+  checkFile,
+  gameDate,
+  importPrompt,
+  schedulePrompt,
+  unschedulePrompt,
+} from '../src/prompts.ts';
 import { buildServer } from '../src/server.ts';
 
 const example: PromptFile = JSON.parse(
@@ -23,15 +29,14 @@ const DAY = '2026-12-28';
 const at = (seconds: number) => new Date(Date.parse(`${DAY}T12:00:00Z`) + seconds * 1000);
 let db: Db;
 
-before(async () => {
+beforeAll(async () => {
   process.env.GAME_TIME_ZONE = 'UTC';
   db = await memoryDb();
 });
-after(() => db.close());
+afterAll(() => db.close());
 beforeEach(async () => {
   await db.exec('truncate prompts, answers, answer_keys, runs, guesses cascade');
-  await importPrompt(db, { ...example, date: DAY });
-  await approvePrompt(db, DAY);
+  await schedulePrompt(db, await importPrompt(db, example), DAY, DAY);
 });
 
 async function play(device: string, answers: [number, string][], end = 400) {
@@ -168,36 +173,68 @@ test('the percentage comes from real runs, today only once enough people have pl
   assert.equal(campers.times.length, 20);
 });
 
-test('drafts stay hidden, and approved days are protected', async () => {
-  const next = { ...example, date: '2026-12-29' };
-  await importPrompt(db, next);
-  await assert.rejects(getToday(db, new Date('2026-12-29T12:00:00Z')), /no prompt/);
-  await approvePrompt(db, next.date);
-  await assert.rejects(importPrompt(db, next), /already approved/);
-  await reopenPrompt(db, next.date, DAY);
-  await importPrompt(db, next);
-  await assert.rejects(reopenPrompt(db, DAY, DAY), /has started/);
+test('a prompt is hidden until it is given a day, and can be taken off it again', async () => {
+  const tomorrow = new Date('2026-12-29T12:00:00Z');
+  const id = await importPrompt(db, { ...example, prompt: 'Next' });
+  await assert.rejects(getToday(db, tomorrow), /no prompt/);
+  await schedulePrompt(db, id, '2026-12-29', DAY);
+  assert.equal((await getToday(db, tomorrow)).prompt, 'Next');
+  await unschedulePrompt(db, id, DAY);
+  await assert.rejects(getToday(db, tomorrow), /no prompt/);
+});
+
+test('a prompt can not change once its day starts, or take a day that is gone or full', async () => {
+  const [{ id: started }] = await db.query('select id from prompts');
+  await assert.rejects(unschedulePrompt(db, started, DAY), /started on/);
+  await assert.rejects(schedulePrompt(db, started, '2026-12-30', DAY), /started on/);
+  const id = await importPrompt(db, { ...example, prompt: 'Next' });
+  await assert.rejects(schedulePrompt(db, id, DAY, DAY), /already has prompt/);
+  await assert.rejects(schedulePrompt(db, id, '2026-12-27', DAY), /already passed/);
+  await assert.rejects(schedulePrompt(db, id, 'soon', DAY), /must look like/);
+});
+
+test('importing again replaces the unscheduled copy and leaves scheduled ones alone', async () => {
+  await importPrompt(db, example);
+  await importPrompt(db, example);
+  const rows = await db.query('select play_on::text as date from prompts order by play_on');
+  assert.deepEqual(
+    rows.map((row) => row.date),
+    [DAY, null],
+  );
+});
+
+test('players can not ask for another day', async () => {
+  const today = gameDate();
+  const later = gameDate(new Date(Date.now() + 5 * 86_400_000));
+  await db.exec('truncate prompts cascade');
+  const id = await importPrompt(db, { ...example, prompt: 'Today' });
+  await schedulePrompt(db, id, today);
+  await schedulePrompt(db, await importPrompt(db, { ...example, prompt: 'Later' }), later);
+  const app = buildServer(db);
+  for (const url of [`/api/today?date=${later}`, `/api/today?play_on=${later}`])
+    assert.equal((await app.inject(url)).json().prompt, 'Today');
+  assert.equal((await app.inject(`/api/today/${later}`)).statusCode, 404);
+  const payload = { deviceId: 'a', date: later, promptId: id + 1 };
+  await app.inject({ method: 'POST', url: `/api/runs?date=${later}`, payload });
+  assert.deepEqual(await db.query('select prompt_id from runs'), [{ prompt_id: id }]);
+  await app.close();
 });
 
 test('a file with clashing answers is refused with a reason', () => {
   const { problems } = checkFile({
-    date: 'soon',
     prompt: 'x',
     answers: [
       { name: 'urchin', rarity: 'rare' },
       { name: 'sea urchin', aliases: ['urchins'], rarity: 'rare' },
     ],
   });
-  assert.equal(problems.length, 2);
-  assert.match(problems[1], /belongs to both/);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /belongs to both/);
 });
 
 test('the API never sends the answers, and rejects bad requests', async () => {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' }).format(new Date());
-  if (today !== DAY) {
-    await importPrompt(db, { ...example, date: today });
-    await approvePrompt(db, today);
-  }
+  const today = gameDate();
+  if (today !== DAY) await schedulePrompt(db, await importPrompt(db, example), today);
   const app = buildServer(db);
   const response = await app.inject('/api/today');
   assert.deepEqual(Object.keys(response.json()).sort(), ['campers', 'date', 'prompt']);
