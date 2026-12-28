@@ -3,7 +3,7 @@
  * Change it together: both sides import these types, so a mismatch fails `npm run typecheck`.
  */
 /** From the answers everyone thinks of to the ones hardly anyone does. */
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 
 /** GET /api/today */
 export interface Today {
@@ -26,8 +26,8 @@ export interface StartRunRequest {
 }
 export interface StartRunResponse {
   runId: string;
-  /** Only the first run each day counts towards the percentages. */
-  counts: boolean;
+  /** This player has already had today's night. Finishing the run again gives its result. */
+  played: boolean;
 }
 
 /** POST /api/runs/:id/start starts the clock, and sends nothing back. */
@@ -48,6 +48,8 @@ export interface FinishResponse {
   /** Whole percent, or null when there is nobody to compare with. Never made up. */
   outlasted: number | null;
   basis: Campers['basis'];
+  /** Every log that landed, in order. */
+  rarities: Rarity[];
 }
 
 /** One day's answers. This is what the answer maker produces and `npm run answers import` reads. */

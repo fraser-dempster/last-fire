@@ -257,11 +257,11 @@
     {
       "name": "thorny devil",
       "aliases": ["moloch"],
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "rambutan",
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "virus",
@@ -271,11 +271,11 @@
     {
       "name": "heart rate chart",
       "aliases": ["heartbeat monitor", "ecg", "ekg"],
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "caltrop",
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "tenrec",
@@ -287,26 +287,26 @@
     },
     {
       "name": "horned lizard",
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "stickleback",
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "sea mine",
       "aliases": ["naval mine", "mine"],
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "spinning wheel",
       "aliases": ["spindle"],
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "tyre deflator",
       "aliases": ["spike strip", "stinger"],
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "hawthorn",
@@ -315,11 +315,11 @@
     {
       "name": "blackthorn",
       "aliases": ["sloe"],
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "teasel",
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "crown of thorns starfish",
@@ -333,7 +333,7 @@
     {
       "name": "pigeon spikes",
       "aliases": ["bird spikes", "anti bird spikes"],
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "wartenberg wheel",
@@ -341,11 +341,11 @@
     },
     {
       "name": "horseshoe crab",
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "spiny lobster",
-      "rarity": "epic"
+      "rarity": "rare"
     },
     {
       "name": "burr",

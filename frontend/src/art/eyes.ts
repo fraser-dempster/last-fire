@@ -1,4 +1,4 @@
-import { clamp, hash, ramp, type Color, type Layer } from './draw';
+import { clamp, dither, hash, ramp, type Color, type Layer } from './draw';
 
 const GLOW = [
   ramp('#58c7e8', '#e9ffff'),
@@ -55,8 +55,25 @@ const FRONT: Spot[] = [
 const BOLD = 2;
 const fromFor = (i: number) => (i < BOLD ? -0.1 : ((i - BOLD) / (WATCHERS.length - BOLD)) * 0.94);
 
+/** How strong the light around staring eyes is, right beside them. */
+const HALO = 0.24;
+/** How many flat steps it fades out in. */
+const HALO_STEPS = 4;
+/** A little of the eyes' own color on whatever is around them. */
+function drawHalo(d: Layer, x: number, y: number, big: boolean, color: Color, bright: number) {
+  const eye = big ? 3.5 : 2.5;
+  const r = big ? 8 : 5.5;
+  for (let j = -Math.floor(r); j <= r; j++)
+    for (let i = -Math.floor(eye + r); i <= eye + r; i++) {
+      const near = 1 - Math.hypot(Math.abs(i) - eye, j) / r;
+      const step = Math.floor(near * HALO_STEPS + dither(x + i, y + j));
+      if (step > 0) d.blend(x + i, y + j, color, (step / HALO_STEPS) * HALO * bright);
+    }
+}
+
 /** Slanted, so that even the smallest ones look like eyes and not like fireflies. */
 function drawPair(d: Layer, x: number, y: number, big: boolean, glow: Color[], bright: number) {
+  drawHalo(d, x, y, big, glow[0], bright);
   const dot = (i: number, j: number, color: Color) => d.blend(x + i, y + j, color, bright);
   for (const side of [-1, 1]) {
     if (big) {

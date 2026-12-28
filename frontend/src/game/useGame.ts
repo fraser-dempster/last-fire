@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FinishResponse, Rarity, Today } from '../../../shared/api';
+import type { FinishResponse, Today } from '../../../shared/api';
 import { LOG_GAP } from '../../../shared/rules';
 import { beginRun, finishRun, getToday, sendAnswer, startRun } from '../api';
 import { Campfire } from './campfire';
@@ -15,7 +15,6 @@ export function useGame() {
   const [today, setToday] = useState<Today | null>(null);
   const [result, setResult] = useState<FinishResponse | null>(null);
   const [message, setMessage] = useState('');
-  const [counts, setCounts] = useState(true);
   const fire = useRef(new Campfire());
   const run = useRef({ id: '', waiting: [] as string[], busy: false, lastLog: -Infinity });
 
@@ -26,10 +25,12 @@ export function useGame() {
       const [today, started] = await Promise.all([getToday(), startRun()]);
       run.current = { id: started.runId, waiting: [], busy: false, lastLog: -Infinity };
       setToday(today);
-      setCounts(started.counts);
-      setResult(null);
       setMessage('');
-      setPhase('home');
+      if (!started.played) return setPhase('home');
+      const result = await finishRun(started.runId);
+      fire.current.showEnding(result.seconds, clock());
+      setResult(result);
+      setPhase('over');
     } catch (error) {
       setMessage((error as Error).message);
       setPhase('error');
@@ -131,15 +132,12 @@ export function useGame() {
     [finish],
   );
 
-  const rarities: Rarity[] = fire.current.logs.map((log) => log.rarity);
   return {
     phase,
     today,
     result,
     message,
-    counts,
     fire,
-    rarities,
     begin,
     submit,
     step,
