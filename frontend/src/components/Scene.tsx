@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { Frame } from '../art/layout';
 import { renderScene } from '../art/render';
 import type { Campfire, Label } from '../game/campfire';
+import { isDue } from '../game/pace';
 import { clock } from '../game/useGame';
 
-const FRAME_TIME = 1 / 24;
 /** Slow phones can't fill more art pixels than this every frame. */
 const MOST_PIXELS = 120_000;
 /** Extra picture off each side of the screen, so shaking it never shows an edge. */
@@ -79,12 +79,12 @@ export function Scene({ fire, step, panel, logo }: Props) {
     let data = new Uint32Array();
     let fireY: number | null = null;
     let last = clock();
-    let due = last;
-    let request = requestAnimationFrame(function draw() {
+    let drawn = -Infinity;
+    let request = requestAnimationFrame(function draw(refreshed) {
       request = requestAnimationFrame(draw);
+      if (!isDue(refreshed, drawn)) return;
+      drawn = refreshed;
       const now = clock();
-      if (now < due) return;
-      due = Math.max(due + FRAME_TIME, now);
       const dt = Math.min(now - last, 0.1);
       last = now;
       step(dt);
