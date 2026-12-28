@@ -1,8 +1,10 @@
 import type { Rarity } from '../../../shared/api';
 import {
+  answerPoints,
   burnTime,
   fireAt,
   NIGHT_SECONDS,
+  POINTS,
   SECONDS_ADDED,
   START_SECONDS,
   type Log,
@@ -96,6 +98,10 @@ export class Campfire {
   /** Known as soon as the fire has enough fuel to last until sunrise. */
   get survived() {
     return this.endedWell ?? burnTime(this.logs) >= NIGHT_SECONDS;
+  }
+  /** The bonuses are added on the last page, once the backend has worked them out. */
+  get points() {
+    return answerPoints(this.logs);
   }
   /** Seconds left until the fire goes out. */
   fuel(now: number) {
@@ -212,7 +218,8 @@ export class Campfire {
     if (!this.popup) return [];
     const { id, name, rarity, age } = this.popup;
     const leaving = age >= POPUP_FOR;
-    const answer: Label = { id, kind: 'answer', text: name, rarity, x: 0, y: TOP, leaving };
+    const scored = `${name} +${POINTS[rarity]}`;
+    const answer: Label = { id, kind: 'answer', text: scored, rarity, x: 0, y: TOP, leaving };
     if (age >= BONUS_FOR) return [answer];
     const text = `+${SECONDS_ADDED[rarity]}s`;
     return [answer, { id, kind: 'bonus', text, rarity, x: 30, y: -44 - age * 22 }];

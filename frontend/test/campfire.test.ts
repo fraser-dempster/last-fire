@@ -19,7 +19,7 @@ test('everything an answer does happens at the same moment', () => {
   expect(fire.shake).toBe(0);
   fire.addLog('Hedgehog', 'rare', 14);
   const after = fire.view(14);
-  expect(fire.labels().map((label) => label.text)).toEqual(['Hedgehog', '+8s']);
+  expect(fire.labels().map((label) => label.text)).toEqual(['Hedgehog +110', '+8s']);
   expect(fire.shake).not.toBe(0);
   expect(after.fire).toBeGreaterThan(before.fire + 0.1);
   expect(after.flare?.left).toBe(1);
@@ -29,6 +29,14 @@ test('everything an answer does happens at the same moment', () => {
   expect(fire.view(14).danger).toBeLessThan(before.danger);
   for (let i = 1; i < 10; i++) fire.step(FRAME, 14 + i * FRAME);
   expect(fire.view(14).danger).toBeLessThan(before.danger - 0.2);
+});
+
+test('the score adds up as answers land', () => {
+  const fire = burnFor(5);
+  expect(fire.points).toBe(0);
+  fire.addLog('Cactus', 'common', 5);
+  fire.addLog('Hedgehog', 'legendary', 5);
+  expect(fire.points).toBe(230);
 });
 
 test('the shake goes from side to side and dies down', () => {
@@ -62,7 +70,7 @@ test('an answer stays for a couple of seconds, or until the next one', () => {
   for (let i = 0; i < 48; i++) fire.step(FRAME, 5 + i * FRAME);
   expect(answers(fire)).toHaveLength(1);
   fire.addLog('Cactus', 'common', 7);
-  expect(answers(fire).map((label) => label.text)).toEqual(['Cactus']);
+  expect(answers(fire).map((label) => label.text)).toEqual(['Cactus +30']);
   expect(answers(fire)[0].leaving).toBe(false);
   for (let i = 0; i < 62; i++) fire.step(FRAME, 7 + i * FRAME);
   expect(answers(fire)[0].leaving).toBe(true);

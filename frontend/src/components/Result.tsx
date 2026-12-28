@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FinishResponse } from '../../../shared/api';
-import { NIGHT_SECONDS, RARITIES } from '../../../shared/rules';
-import { countFood, outlastedText, shareText } from '../text';
+import { NIGHT_SECONDS } from '../../../shared/rules';
+import { formatPoints, outlastedText, pointsRows, shareText } from '../text';
 
 interface Props {
   date: string;
@@ -39,6 +39,7 @@ export function Result({ date, result }: Props) {
             <p>It didn’t last until sunrise.</p>
           </>
         )}
+        <p className="total">{formatPoints(result.score.total)}</p>
         <p className="outlasted">{outlastedText(result)}</p>
         {rarities.length > 0 && (
           <>
@@ -47,13 +48,13 @@ export function Result({ date, result }: Props) {
                 <i key={i} className={rarity} />
               ))}
             </div>
-            <p className="key">
-              {RARITIES.filter((rarity) => rarities.includes(rarity)).map((rarity) => (
-                <span key={rarity} className={rarity}>
-                  {countFood(rarity, rarities.filter((r) => r === rarity).length)}
-                </span>
+            <ul className="points">
+              {pointsRows(result).map(({ kind, text, points }) => (
+                <li key={text} className={kind}>
+                  <span>{text}</span> <b>{points}</b>
+                </li>
               ))}
-            </p>
+            </ul>
           </>
         )}
       </div>

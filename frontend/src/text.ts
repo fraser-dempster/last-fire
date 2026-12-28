@@ -1,5 +1,5 @@
 import type { FinishResponse, Rarity } from '../../shared/api';
-import { NIGHT_SECONDS } from '../../shared/rules';
+import { NIGHT_SECONDS, POINTS, RARITIES } from '../../shared/rules';
 
 type TimeOfDay = 'Dawn' | 'Midday' | 'Dusk' | 'Night';
 
@@ -23,6 +23,29 @@ const FOODS: Record<Rarity, [one: string, many: string]> = {
 };
 export const countFood = (rarity: Rarity, count: number) =>
   `${count} ${FOODS[rarity][count === 1 ? 0 : 1]}`;
+
+const withCommas = (points: number) => points.toLocaleString('en');
+export const formatPoints = (points: number) => `${withCommas(points)} points`;
+
+interface PointsRow {
+  kind: Rarity | 'bonus';
+  text: string;
+  points: string;
+}
+/** Where a score came from: a row for each rarity, then the bonuses. */
+export function pointsRows({ rarities, score }: FinishResponse): PointsRow[] {
+  const rows: PointsRow[] = [];
+  const add = (kind: PointsRow['kind'], text: string, points: number) => {
+    if (points) rows.push({ kind, text, points: withCommas(points) });
+  };
+  for (const rarity of RARITIES) {
+    const count = rarities.filter((r) => r === rarity).length;
+    add(rarity, countFood(rarity, count), count * POINTS[rarity]);
+  }
+  add('bonus', 'Survived', score.survived);
+  add('bonus', `Won ${score.secondsLeft}s early`, score.early);
+  return rows;
+}
 
 const PICTURES: Record<Rarity, string> = {
   common: '🫐',

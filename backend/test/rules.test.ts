@@ -7,6 +7,7 @@ import {
   MAX_SECONDS,
   NIGHT_SECONDS,
   RARITIES,
+  scoreOf,
   SECONDS_ADDED,
   START_SECONDS,
   type Log,
@@ -39,4 +40,25 @@ test('the night ends at sunrise, even for a perfect run', () => {
   assert.equal(burnTime(every(1.5, 'legendary')), NIGHT_SECONDS);
   assert.equal(burnTime(every(5, 'rare')), NIGHT_SECONDS);
   assert.ok(burnTime(every(7, 'common')) < NIGHT_SECONDS);
+});
+
+test('a lost night scores its answers and no bonus', () => {
+  const logs: Log[] = [
+    { at: 1, rarity: 'common' },
+    { at: 2, rarity: 'uncommon' },
+    { at: 3, rarity: 'rare' },
+    { at: 4, rarity: 'legendary' },
+  ];
+  assert.deepEqual(scoreOf(logs), { total: 400, survived: 0, early: 0, secondsLeft: 0 });
+});
+
+test('a won night adds a bonus, and more for each whole second left', () => {
+  const at = (time: number, count: number) =>
+    Array.from({ length: count }, (): Log => ({ at: time, rarity: 'legendary' }));
+  // Enough to fill the fire, then up to 88 seconds, which is just too few.
+  const almost = [...at(4, 5), ...at(35.4, 2)];
+  assert.equal(scoreOf(almost).total, 7 * 200);
+  // One more wins it with 54.6 seconds left.
+  const score = scoreOf([...almost, ...at(35.4, 1)]);
+  assert.deepEqual(score, { total: 8 * 200 + 840, survived: 300, early: 540, secondsLeft: 54 });
 });

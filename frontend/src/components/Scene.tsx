@@ -3,6 +3,7 @@ import type { Frame } from '../art/layout';
 import { renderScene } from '../art/render';
 import type { Campfire, Label } from '../game/campfire';
 import { clock } from '../game/useGame';
+import { formatPoints } from '../text';
 
 const FRAME_TIME = 1 / 24;
 /** Slow phones can't fill more art pixels than this every frame. */
@@ -17,6 +18,8 @@ const FLAMES_TOP = 48;
 /** Every letter of the pixel font is as wide as it is tall. */
 const LETTER = { answer: 12, bonus: 16 };
 const LINE = 1.6;
+/** Room for the score above the answers, and for an answer above the seconds it added. */
+const ROOM_ABOVE = { answer: 28, bonus: 56 };
 
 interface Props {
   fire: RefObject<Campfire>;
@@ -25,6 +28,8 @@ interface Props {
   panel: RefObject<HTMLElement | null>;
   /** Whether to show the game's name over the scene. */
   logo: boolean;
+  /** Whether to show the points so far. */
+  score: boolean;
 }
 interface Space {
   width: number;
@@ -44,12 +49,13 @@ function pixelSize({ width, height }: Space, dpr: number) {
   return Math.max(Math.round(2 * dpr), Math.round(smallest));
 }
 
-export function Scene({ fire, step, panel, logo }: Props) {
+export function Scene({ fire, step, panel, logo, score }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const space = useRef<Space>(null);
   const [shown, setShown] = useState({
     logoTop: 0,
+    points: 0,
     labels: [] as (Label & { left: number; top: number; highest: number; maxWidth: number })[],
   });
 
@@ -131,6 +137,7 @@ export function Scene({ fire, step, panel, logo }: Props) {
       const logoTop = flames - moon > 40 / size ? ((moon + flames) / 2) * size - 20 : 0;
       setShown({
         logoTop,
+        points: fire.current.points,
         labels: fire.current.labels().map((label) => {
           const most = room.freeWidth - 16;
           const letter = LETTER[label.kind];
@@ -142,7 +149,7 @@ export function Scene({ fire, step, panel, logo }: Props) {
             maxWidth: most,
             left: between(half + 8, (frame.x - SPARE + label.x) * size, room.freeWidth - half - 8),
             top: (frame.y + label.y) * size,
-            highest: tall / 2 + 16,
+            highest: ROOM_ABOVE[label.kind] + tall / 2 + 16,
           };
         }),
       });
@@ -166,6 +173,7 @@ export function Scene({ fire, step, panel, logo }: Props) {
           {label.text}
         </div>
       ))}
+      {score && <p className="score">{formatPoints(shown.points)}</p>}
       {logo && (
         <p className="logo" style={{ top: `max(var(--safe-top) + 14px, ${shown.logoTop}px)` }}>
           Last Fire
