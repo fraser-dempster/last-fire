@@ -48,6 +48,7 @@ Prompts and their answers are loaded ahead of time, without a day. Players see a
 
 ```sh
 npm run answers import backend/answers/melting.json   # saves it and prints its number
+npm run answers try backend/answers/melting.json words.txt # which of these words it would accept
 npm run answers schedule 12 2026-12-31                # players will see prompt 12 that day
 npm run answers unschedule 12                         # takes it off, until its day starts
 npm run answers status                                # the next 14 days, and prompts without a day
