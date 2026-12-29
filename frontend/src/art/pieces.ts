@@ -2,9 +2,10 @@ import { RARITIES } from '../../../shared/rules';
 import { drawBear, type Pose } from './bear';
 import { stamp, type Layer } from './draw';
 import { drawFire } from './fire';
-import { flamePicture, foodPicture } from './food';
+import { foodPicture } from './food';
 import { PILE } from './layout';
 import { drawPile } from './logs';
+import { drawCanopy, drawCords } from './parachute';
 import { drawTitle } from './title';
 
 export interface Piece {
@@ -17,12 +18,30 @@ export interface Piece {
 
 /** Every piece on the art page. Add new art here. The landscape shows up in the whole scene. */
 export const PIECES: Piece[] = [
-  ...(['watch', 'run', 'cheer', 'rest'] as Pose[]).map((pose): Piece => ({
+  ...(['watch', 'run', 'cheer', 'rest', 'leap', 'hang', 'bare'] as Pose[]).map((pose): Piece => ({
     name: `Bear, ${pose}`,
     file: 'bear.ts',
     area: [70, 56, 28, 48],
     draw: (d, view) => drawBear(d, 0, 0, { pose, ...view }),
   })),
+  {
+    name: 'Scarf parachute',
+    file: 'parachute.ts',
+    area: [70, 56, 35, 48],
+    draw: (d) => {
+      drawCanopy(d, 0, -30, { open: 1 });
+      drawCords(d, [0, 0], [0, -30], { open: 1 });
+    },
+  },
+  {
+    name: 'Scarf parachute for How to play',
+    file: 'parachute.ts',
+    area: [106, 64, 53, 60],
+    draw: (d) => {
+      drawCanopy(d, 0, -36, { open: 1, spread: 1 });
+      drawCords(d, [0, 0], [0, -36], { open: 1, spread: 1 });
+    },
+  },
   {
     name: 'Campfire',
     file: 'fire.ts',
@@ -51,12 +70,9 @@ export const PIECES: Piece[] = [
     draw: (d) => drawPile(d),
   },
   ...RARITIES.map((rarity): Piece => ({
-    name: `Food and flame for a ${rarity} answer`,
+    name: `Food for a ${rarity} answer`,
     file: 'food.ts',
-    area: [40, 22, 1, 20],
-    draw: (d) => {
-      stamp(d, foodPicture(rarity), 0, -16);
-      stamp(d, flamePicture(rarity), 28, 0);
-    },
+    area: [17, 22, 1, 20],
+    draw: (d) => stamp(d, foodPicture(rarity), 0, -16),
   })),
 ];

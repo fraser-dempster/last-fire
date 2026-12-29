@@ -9,6 +9,7 @@ import { drawLakeLight, paintLake } from './lake';
 import { BEAR, HORIZON, TENT, type Frame } from './layout';
 import { drawPile } from './logs';
 import { drawMist } from './mist';
+import { drawLanding, drawOpening, isAloft, wordsReach } from './opening';
 import { drawParty } from './party';
 import {
   drawBirds,
@@ -20,7 +21,6 @@ import {
   paintSky,
 } from './sky';
 import { DARK } from './palette';
-import { drawTitle, TITLE_SEAT } from './title';
 import { paintTrees } from './trees';
 import type { Opening, SceneView } from './view';
 import { drawVignette } from './vignette';
@@ -62,6 +62,8 @@ function drawFireflies(d: Layer, t: number) {
 
 /** Shorter skies than this are full of words. */
 const MOON_ROOM = 150;
+/** How far down the screen the moon has to be to clear them. */
+const UNDER_WORDS = 66;
 /** How far its light reaches. */
 const MOON_ROUND = 36;
 
@@ -75,18 +77,6 @@ function drawFleeingBear(d: Layer, state: Omit<BearState, 'pose'>, age: number) 
   const x = BEAR.x + (TENT.x - BEAR.x) * k;
   const y = BEAR.y + (TENT.y - BEAR.y) * k - Math.abs(Math.sin(k * 14)) * 4;
   drawBear(d, x, y, { ...state, pose: 'run' }, { scale: 1 - 0.38 * k });
-}
-
-/** He naps on the title, then jumps off it and lands in his place by the fire. */
-function drawOpening(d: Layer, state: Omit<BearState, 'pose'>, { y, drop }: Opening) {
-  drawTitle(d, y, drop);
-  const from = { x: TITLE_SEAT.x, y: y + TITLE_SEAT.y };
-  if (!drop) return drawBear(d, from.x, from.y, { ...state, pose: 'rest' });
-  const hop = Math.sin(Math.min(1, drop * 2) * Math.PI) * 10;
-  drawBear(d, from.x + (BEAR.x - from.x) * drop, from.y + (BEAR.y - from.y) * drop ** 1.6 - hop, {
-    ...state,
-    pose: 'run',
-  });
 }
 
 export function renderScene(
@@ -107,10 +97,14 @@ export function renderScene(
   drawStars(d, land, t, dawn);
   // Everything after this stands out from the dark: the moon, the eyes and the camp.
   drawVignette(d, { fire: fire + (flare ? flare.left * 0.25 : 0), dawn });
-  const high = -Math.min(150, frame.y * 0.74);
+  // Below the words at the top. It slides away as a keyboard takes its room, or it would blink out.
+  const under = Math.max(UNDER_WORDS, opening ? wordsReach(opening) : 0);
+  const high =
+    -Math.min(150, frame.y * 0.74, frame.y - under) - Math.max(0, MOON_ROOM + 6 - frame.y) * 18;
   // To the left of the words at the top, over open water.
   const moonX = -Math.round(Math.min(124, frame.x * 0.6));
-  const behindTitle = opening && high - MOON_ROUND < opening.y;
+  const behindTitle =
+    opening && isAloft(opening) && -Math.min(150, opening.up * 0.74) - MOON_ROUND < opening.y;
   const moon = dawn < 0.6 && frame.y > MOON_ROOM && !behindTitle;
   const shining = moon || dawn >= 0.6;
   drawLakeLight(d, land, { t, x: !shining ? null : moon ? moonX : -14, dawn, fire });
@@ -130,7 +124,8 @@ export function renderScene(
     const hop = Math.round(Math.abs(Math.sin(t * 5)) * 2);
     drawBear(d, BEAR.x, BEAR.y - hop, { ...bear, pose: 'cheer' });
   } else if (caught !== null) drawFleeingBear(d, bear, caught);
-  else if (!opening) drawBear(d, BEAR.x, BEAR.y, { ...bear, pose: 'watch' });
+  else if (opening) drawLanding(d, opening);
+  else drawBear(d, BEAR.x, BEAR.y, { ...bear, pose: 'watch' });
   drawFire(d, { t, fire, flare });
   if (sunrise !== null) {
     drawBirds(d, t, sunrise);

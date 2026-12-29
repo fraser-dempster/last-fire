@@ -8,12 +8,14 @@ export const hex = (text: string): Color => {
 /** Colors from dark to bright. */
 export const ramp = (...colors: string[]) => colors.map(hex);
 
-export function mix(a: Color, b: Color, amount: number): Color {
-  const k = Math.round(clamp(amount) * 256);
-  const redBlue = ((a & 0xff00ff) * (256 - k) + (b & 0xff00ff) * k) >>> 8;
-  const green = ((a & 0xff00) * (256 - k) + (b & 0xff00) * k) >>> 8;
+/** `k` is how much of `b` there is, out of 256. */
+export function mix256(a: Color, b: Color, k: number): Color {
+  const redBlue = (Math.imul(a & 0xff00ff, 256 - k) + Math.imul(b & 0xff00ff, k)) >>> 8;
+  const green = (Math.imul(a & 0xff00, 256 - k) + Math.imul(b & 0xff00, k)) >>> 8;
   return (0xff000000 | (redBlue & 0xff00ff) | (green & 0xff00)) >>> 0;
 }
+export const mix = (a: Color, b: Color, amount: number) =>
+  mix256(a, b, Math.round(clamp(amount) * 256));
 export const clamp = (x: number, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 /** The step of a ramp for 0 to 1. Pixel art picks a color, it doesn't fade between two. */
 export const at = (colors: Color[], amount: number) =>
@@ -168,24 +170,28 @@ export function cached(draw: (key: string) => Layer) {
 export interface StampOptions {
   flip?: boolean;
   scale?: number;
+  /** Squashes it below 1 and stretches it above. It gets wider as it gets shorter. */
+  tall?: number;
   /** Mixes the whole picture towards one color. */
   tint?: Color;
   amount?: number;
 }
 export function stamp(d: Layer, s: Layer, x: number, y: number, options: StampOptions = {}) {
-  const { flip = false, scale = 1, tint = 0, amount = 0 } = options;
+  const { flip = false, scale = 1, tall = 1, tint = 0, amount = 0 } = options;
+  const across = scale * (1 + (1 - tall) * 0.6);
+  const down = scale * tall;
   x = Math.round(x);
   y = Math.round(y);
-  const w = Math.round(s.w * scale);
-  const h = Math.round(s.h * scale);
+  const w = Math.round(s.w * across);
+  const h = Math.round(s.h * down);
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
-      const color = s.data[Math.floor(j / scale) * s.w + Math.floor(i / scale)];
+      const color = s.data[Math.floor(j / down) * s.w + Math.floor(i / across)];
       if (!color) continue;
-      const left = Math.round(i - s.ox * scale);
+      const left = Math.round(i - s.ox * across);
       d.set(
         x + (flip ? -left : left),
-        y + Math.round(j - s.oy * scale),
+        y + Math.round(j - s.oy * down),
         amount ? mix(color, tint, amount) : color,
       );
     }
