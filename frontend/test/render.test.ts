@@ -41,6 +41,9 @@ test('the landscape is painted once, wherever the panel and the keyboard push th
   const land = getLand({ w, h, x, y: 60 });
   for (const high of [h, 300, 180])
     for (let y = 10; y <= high * 0.74; y += 10) expect(getLand({ w, h: high, x, y })).toBe(land);
+  // Split screens can be so short that the fire is off the top.
+  const short = { w, h: 60, x: 90, y: -8 };
+  expect(getLand(short)).toBe(getLand(short));
   // Turning the phone needs a new one.
-  expect(getLand({ w: h, h: w, x: 150, y: 140 })).not.toBe(land);
+  expect(getLand({ w: h, h: w, x: 150, y: 140 })).not.toBe(getLand(short));
 });

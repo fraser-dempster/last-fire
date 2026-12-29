@@ -33,7 +33,9 @@ export function getLand({ w, h, x, y }: Frame) {
     land && x <= land.ox && w - x <= land.right && y <= land.oy && h - y <= land.bottom;
   if (land?.w === w + 16 && reaches) return land;
   const up = Math.max(y, Math.ceil(h * FIRE_LOWEST));
-  land = new Land(w + 16, up + h, x + 8, up);
+  // On a very short screen the panel can push the fire off the top.
+  const down = Math.max(h, h - y);
+  land = new Land(w + 16, up + down, x + 8, up);
   paintSky(land);
   paintHills(land);
   paintGround(land);

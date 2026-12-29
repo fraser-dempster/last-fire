@@ -42,7 +42,7 @@ export function paintGround(land: Land) {
         land.set(x, y, GRASS, blade > 0.988 ? 3 : patch > 0.6 ? 2 : patch < 0.32 ? 0 : 1);
       }
     }
-  const spots = Math.round((land.w * land.h) / 420);
+  const spots = Math.round((land.w * (land.bottom - HORIZON)) / 340);
   const placed = Array.from({ length: spots }, (_, i) => ({
     i,
     x: land.left + Math.floor(hash(i, 31) * land.w),
