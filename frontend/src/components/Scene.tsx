@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { memo, useEffect, useRef, useState, type RefObject } from 'react';
 import type { Frame } from '../art/layout';
 import { renderScene } from '../art/render';
 import type { Campfire, Label } from '../game/campfire';
@@ -14,9 +14,6 @@ const BORDER = 8;
 /** How far the moon hangs below the top, and the flames reach above the fire, for the logo. */
 const MOON_BOTTOM = 14;
 const FLAMES_TOP = 48;
-/** Every letter of the pixel font is as wide as it is tall. */
-const LETTER = 12;
-const LINE = 1.6;
 
 interface Props {
   fire: RefObject<Campfire>;
@@ -44,14 +41,13 @@ function pixelSize({ width, height }: Space, dpr: number) {
   return Math.max(Math.round(2 * dpr), Math.round(smallest));
 }
 
-export function Scene({ fire, step, panel, logo }: Props) {
+export const Scene = memo(function Scene({ fire, step, panel, logo }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const space = useRef<Space>(null);
-  const [shown, setShown] = useState({
-    logoTop: 0,
-    labels: [] as (Label & { left: number; top: number; highest: number; maxWidth: number })[],
-  });
+  // Both stay the same from one frame to the next, and then React has nothing to do.
+  const [logoTop, setLogoTop] = useState(0);
+  const [label, setLabel] = useState<Label | null>(null);
 
   useEffect(() => {
     const measure = () => {
@@ -65,6 +61,7 @@ export function Scene({ fire, step, panel, logo }: Props) {
         freeHeight: beside ? box.height : card.top - BORDER - box.top,
         beside,
       };
+      root.current!.style.setProperty('--free-width', `${space.current.freeWidth}px`);
     };
     measure();
     const watcher = new ResizeObserver(measure);
@@ -128,23 +125,8 @@ export function Scene({ fire, step, panel, logo }: Props) {
       // Between the moon and the flames if there's room, or else as high as it goes.
       const moon = frame.y * 0.26 + MOON_BOTTOM;
       const flames = frame.y - FLAMES_TOP;
-      const logoTop = flames - moon > 40 / size ? ((moon + flames) / 2) * size - 20 : 0;
-      setShown({
-        logoTop,
-        labels: fire.current.labels().map((label) => {
-          const most = room.freeWidth - 16;
-          const wide = label.text.length * LETTER + 24;
-          const tall = Math.ceil(wide / most) * LETTER * LINE + 12;
-          const half = Math.min(wide, most) / 2;
-          return {
-            ...label,
-            maxWidth: most,
-            left: between(half + 8, (frame.x - SPARE) * size, room.freeWidth - half - 8),
-            top: (frame.y + label.y) * size,
-            highest: tall / 2 + 16,
-          };
-        }),
-      });
+      setLogoTop(flames - moon > 40 / size ? ((moon + flames) / 2) * size - 20 : 0);
+      setLabel(fire.current.label);
     });
     return () => cancelAnimationFrame(request);
   }, [fire, step]);
@@ -152,24 +134,16 @@ export function Scene({ fire, step, panel, logo }: Props) {
   return (
     <div className="scene" ref={root}>
       <canvas ref={canvas} role="img" aria-label="A bear sitting by a campfire" />
-      {shown.labels.map((label) => (
-        <div
-          key={label.id}
-          className={`label ${label.rarity} ${label.leaving ? 'leaving' : ''}`}
-          style={{
-            left: label.left,
-            top: `max(var(--safe-top) + ${label.highest}px, ${label.top}px)`,
-            maxWidth: label.maxWidth,
-          }}
-        >
+      {label && (
+        <div key={label.id} className={`label ${label.rarity} ${label.leaving ? 'leaving' : ''}`}>
           {label.text}
         </div>
-      ))}
+      )}
       {logo && (
-        <p className="logo" style={{ top: `max(var(--safe-top) + 14px, ${shown.logoTop}px)` }}>
+        <p className="logo" style={{ top: `max(var(--safe-top) + 14px, ${logoTop}px)` }}>
           Last Fire
         </p>
       )}
     </div>
   );
-}
+});

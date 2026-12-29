@@ -14,11 +14,11 @@ function burnFor(seconds: number) {
 test('everything an answer does happens at the same moment', () => {
   const fire = burnFor(14);
   const before = fire.view(14);
-  expect(fire.labels()).toEqual([]);
+  expect(fire.label).toBeNull();
   expect(fire.shake).toBe(0);
   fire.addLog('Hedgehog', 'rare', 14);
   const after = fire.view(14);
-  expect(fire.labels().map((label) => label.text)).toEqual(['Hedgehog +110']);
+  expect(fire.label?.text).toBe('Hedgehog +110');
   expect(fire.shake).not.toBe(0);
   expect(after.fire).toBeGreaterThan(before.fire + 0.1);
   expect(after.flare?.left).toBe(1);
@@ -59,14 +59,14 @@ test('an answer stays for a couple of seconds, or until the next one', () => {
   const fire = burnFor(5);
   fire.addLog('Hedgehog', 'rare', 5);
   for (let i = 0; i < 48; i++) fire.step(FRAME, 5 + i * FRAME);
-  expect(fire.labels()).toHaveLength(1);
+  expect(fire.label).not.toBeNull();
   fire.addLog('Cactus', 'common', 7);
-  expect(fire.labels().map((label) => label.text)).toEqual(['Cactus +30']);
-  expect(fire.labels()[0].leaving).toBe(false);
+  expect(fire.label?.text).toBe('Cactus +30');
+  expect(fire.label?.leaving).toBe(false);
   for (let i = 0; i < 62; i++) fire.step(FRAME, 7 + i * FRAME);
-  expect(fire.labels()[0].leaving).toBe(true);
+  expect(fire.label?.leaving).toBe(true);
   for (let i = 0; i < 10; i++) fire.step(FRAME, 10 + i * FRAME);
-  expect(fire.labels()).toEqual([]);
+  expect(fire.label).toBeNull();
 });
 
 test('the rest of the night is skipped once the fire will last until sunrise', () => {

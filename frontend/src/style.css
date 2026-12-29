@@ -20,6 +20,9 @@
   --logo: 32px;
   --title: 16px;
   --body: 12px;
+
+  /* A hard line around buttons and answers. */
+  --edge: 0 -4px var(--ink), 0 4px var(--ink), -4px 0 var(--ink), 4px 0 var(--ink);
 }
 * {
   box-sizing: border-box;
@@ -120,8 +123,6 @@ canvas {
     0 8px var(--ink),
     -8px 0 var(--ink),
     8px 0 var(--ink);
-}
-.panel {
   position: absolute;
   right: 0;
   bottom: calc(var(--gap) + var(--safe-bottom));
@@ -200,10 +201,7 @@ canvas {
   box-shadow:
     inset 0 4px var(--ember-light),
     inset 0 -4px var(--ember-dark),
-    0 -4px var(--ink),
-    0 4px var(--ink),
-    -4px 0 var(--ink),
-    4px 0 var(--ink);
+    var(--edge);
   color: #1c0a08;
   font-size: var(--title);
   line-height: 1.4;
@@ -215,20 +213,14 @@ canvas {
   background: #f07a1c;
   box-shadow:
     inset 0 4px var(--ember-dark),
-    0 -4px var(--ink),
-    0 4px var(--ink),
-    -4px 0 var(--ink),
-    4px 0 var(--ink);
+    var(--edge);
   padding: 12px 0 4px;
 }
 .main:disabled {
   background: #2a3562;
   box-shadow:
     inset 0 -4px var(--panel-light),
-    0 -4px var(--ink),
-    0 4px var(--ink),
-    -4px 0 var(--ink),
-    4px 0 var(--ink);
+    var(--edge);
   color: var(--cream);
   cursor: default;
 }
@@ -258,10 +250,14 @@ canvas {
 }
 .label {
   position: absolute;
+  top: calc(var(--safe-top) + 18px);
+  left: calc(var(--free-width) / 2);
   width: max-content;
-  transform: translate(-50%, -50%);
+  max-width: calc(var(--free-width) - 16px);
+  transform: translateX(-50%);
   text-align: center;
   pointer-events: none;
+  box-shadow: var(--edge);
 }
 /* An answer and its points, over the fire or in the example on the home page. */
 .label,
@@ -269,13 +265,6 @@ canvas {
   padding: 5px 8px 3px;
   background: var(--shade);
   color: #14080a;
-}
-.label {
-  box-shadow:
-    0 -4px var(--ink),
-    0 4px var(--ink),
-    -4px 0 var(--ink),
-    4px 0 var(--ink);
 }
 .label.common,
 .chip.common {
@@ -289,6 +278,7 @@ canvas {
   display: flex;
   flex-direction: column;
   align-items: center;
+  --row: 34px;
   /* Lets the food scroll instead of pushing the buttons away. */
   min-height: 0;
 }
@@ -301,9 +291,6 @@ canvas {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-.result {
-  --row: 34px;
 }
 .panel .total b {
   display: block;
@@ -510,13 +497,13 @@ canvas {
   }
   @keyframes fade {
     to {
-      transform: translate(-50%, -50%) scale(0.7);
+      transform: translateX(-50%) scale(0.7);
       opacity: 0;
     }
   }
   @keyframes pop {
     from {
-      transform: translate(-50%, -50%) scale(1.4);
+      transform: translateX(-50%) scale(1.4);
     }
   }
 }

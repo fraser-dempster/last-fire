@@ -22,9 +22,8 @@ export interface Label {
   id: number;
   text: string;
   rarity: Rarity;
-  y: number;
   /** It's fading out. */
-  leaving?: boolean;
+  leaving: boolean;
 }
 
 /** How many sparks an answer throws up. */
@@ -36,8 +35,6 @@ const SPARKS: Record<Rarity, number> = {
 };
 /** How far an answer shakes the picture, in art pixels. */
 const JOLT: Record<Rarity, number> = { common: 2, uncommon: 2, rare: 3, legendary: 4 };
-/** Higher than any screen, so an answer stops at the top. */
-const TOP = -1000;
 const FLARE_FOR = 0.6;
 /** How long an answer stays on screen, in seconds. */
 const POPUP_FOR = 2.5;
@@ -61,7 +58,8 @@ const spread = (size: number) => (Math.random() - 0.5) * size;
 export class Campfire {
   logs: Log[] = [];
   /** The last answer. The next one takes its place. */
-  popup: { id: number; name: string; rarity: Rarity; age: number } | null = null;
+  label: Label | null = null;
+  private labelAge = 0;
   /** How far the picture is knocked sideways right now, in art pixels. */
   shake = 0;
   over = false;
@@ -126,7 +124,9 @@ export class Campfire {
     const at = Math.min(this.elapsed(now), burnTime(this.logs) - 0.001);
     this.logs.push({ at, rarity });
     if (this.survived) this.skipping = Math.max(0, this.untilSunrise(now) / SKIP_FOR - 1);
-    this.popup = { id: this.nextId++, name, rarity, age: 0 };
+    // Leaves out the seconds it added, so players have to judge the fire by looking at it.
+    this.label = { id: this.nextId++, text: `${name} +${POINTS[rarity]}`, rarity, leaving: false };
+    this.labelAge = 0;
     this.flare = { rarity, left: 1 };
     // It jumps to its new size. Only burning down is slow.
     this.size = Math.max(this.size, sizeFor(this.fuel(now)));
@@ -147,7 +147,10 @@ export class Campfire {
   }
 
   step(dt: number, now: number) {
-    if (this.popup && (this.popup.age += dt) >= POPUP_FOR + FADE_FOR) this.popup = null;
+    this.labelAge += dt;
+    if (this.labelAge >= POPUP_FOR + FADE_FOR) this.label = null;
+    else if (this.labelAge >= POPUP_FOR && this.label && !this.label.leaving)
+      this.label = { ...this.label, leaving: true };
 
     if (!this.over) this.skipped += Math.min(dt * this.skipping, this.untilSunrise(now));
 
@@ -202,13 +205,5 @@ export class Campfire {
         left: life / full,
       })),
     };
-  }
-
-  labels(): Label[] {
-    if (!this.popup) return [];
-    const { id, name, rarity, age } = this.popup;
-    const leaving = age >= POPUP_FOR;
-    // Leaves out the seconds it added, so players have to judge the fire by looking at it.
-    return [{ id, text: `${name} +${POINTS[rarity]}`, rarity, y: TOP, leaving }];
   }
 }
