@@ -1,4 +1,4 @@
-import { cached, clamp, dither, hash, hex, Layer, mix, noise, ramp } from './draw';
+import { cached, clamp, dither, hash, hex, Layer, mix, noise, ramp, SIDES } from './draw';
 import type { Land } from './land';
 import { HORIZON } from './layout';
 import { SKY, WHITE } from './palette';
@@ -9,7 +9,7 @@ export function paintSky(land: Land) {
   for (let y = land.top; y < HORIZON + 12; y++)
     for (let x = land.left; x < land.right; x++) {
       const up = Math.max(0, HORIZON - 12 - y + (noise(x * 0.03, y * 0.1) - 0.5) * 6);
-      land.set(x, y, SKY, last - Math.sqrt(up / 215) * last + dither(x, y), true);
+      land.set(x, y, SKY, last - Math.sqrt(up / 215) * last + dither(x, y));
     }
 }
 
@@ -26,13 +26,7 @@ export function drawStars(d: Layer, land: Land, t: number, dawn: number) {
     if (shine < -0.86) continue;
     d.set(x, y, bright > 0.72 ? (shine > 0.7 ? WHITE : PALE) : FAINT);
     if (bright < 0.955) continue;
-    for (const [a, b] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ])
-      d.blend(x + a, y + b, PALE, shine > 0.5 ? 0.6 : 0.25);
+    for (const [a, b] of SIDES) d.blend(x + a, y + b, PALE, shine > 0.5 ? 0.6 : 0.25);
   }
 }
 

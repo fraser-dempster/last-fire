@@ -22,7 +22,7 @@ function paintRidge(
       // Light catches the crest and runs down the slopes that face the moon.
       const deep = y - start;
       const vein = noise(x * 0.22 + deep * 0.18 + seed, y * 0.07) * 14;
-      land.set(x, y, tone, deep < 1 ? 2 : slope < 0 && deep < vein ? 1 : 0, false);
+      land.set(x, y, tone, deep < 1 ? 2 : slope < 0 && deep < vein ? 1 : 0);
     }
   }
 }

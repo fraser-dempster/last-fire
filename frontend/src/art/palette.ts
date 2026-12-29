@@ -80,6 +80,10 @@ export const FLOWER: Tone = {
   dawn: ramp('#d86f8a', '#fff0c4'),
 };
 
+/** Everything in the landscape. No tone has more than `SHADES` colors. */
+export const TONES = [SKY, FAR, MIDDLE, WOODS, PINE, BARK, GRASS, DIRT, STONE, CANVAS, FLOWER];
+export const SHADES = 8;
+
 /** The outline around characters and props. */
 export const EDGE = hex('#160d12');
 /** The outline around the bear. */

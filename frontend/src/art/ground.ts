@@ -5,7 +5,7 @@ import { DIRT, FLOWER, GRASS, STONE } from './palette';
 
 /** How far out of the clearing a spot is. Below 1 is bare earth. */
 const clearing = (x: number, y: number) =>
-  Math.hypot(x / 82, (y - 6) / 30) + (noise(x * 0.09, y * 0.16) - 0.5) * 0.42;
+  Math.sqrt((x / 82) ** 2 + ((y - 6) / 30) ** 2) + (noise(x * 0.09, y * 0.16) - 0.5) * 0.42;
 
 function tuft(land: Land, x: number, y: number, high: number) {
   land.foot = y;
@@ -22,23 +22,22 @@ function tuft(land: Land, x: number, y: number, high: number) {
 }
 
 export function paintGround(land: Land) {
-  for (let y = HORIZON + 4; y < land.bottom; y++)
-    for (let x = land.left; x < land.right; x++) {
-      if (y < HORIZON + 7 + noise(x * 0.06, 2) * 6) continue;
+  for (let x = land.left; x < land.right; x++)
+    for (let y = Math.ceil(HORIZON + 7 + noise(x * 0.06, 2) * 6); y < land.bottom; y++) {
       const out = clearing(x, y);
-      // Patches get bigger nearer the bottom, as if they were closer.
-      const near = 1 / (1 + Math.max(0, y - HORIZON) * 0.012);
-      const patch = noise(x * 0.07 * near + 9, y * 0.2 * near);
       if (out < 1) {
         const grit = hash(x >> 1, y);
-        const packed = noise(x * 0.11 + 30, y * 0.3 + 8);
+        const packed = () => noise(x * 0.11 + 30, y * 0.3 + 8) > 0.58;
         land.set(
           x,
           y,
           DIRT,
-          out > 0.93 ? 0 : grit > 0.988 ? 3 : grit < 0.014 ? 0 : packed > 0.58 ? 2 : 1,
+          out > 0.93 ? 0 : grit > 0.988 ? 3 : grit < 0.014 ? 0 : packed() ? 2 : 1,
         );
       } else {
+        // Patches get bigger nearer the bottom, as if they were closer.
+        const near = 1 / (1 + Math.max(0, y - HORIZON) * 0.012);
+        const patch = noise(x * 0.07 * near + 9, y * 0.2 * near);
         const blade = hash(x, y >> 1);
         land.set(x, y, GRASS, blade > 0.988 ? 3 : patch > 0.6 ? 2 : patch < 0.32 ? 0 : 1);
       }

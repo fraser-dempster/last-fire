@@ -8,12 +8,14 @@ export const hex = (text: string): Color => {
 /** Colors from dark to bright. */
 export const ramp = (...colors: string[]) => colors.map(hex);
 
-export function mix(a: Color, b: Color, amount: number): Color {
-  const k = Math.round(clamp(amount) * 256);
-  const redBlue = ((a & 0xff00ff) * (256 - k) + (b & 0xff00ff) * k) >>> 8;
-  const green = ((a & 0xff00) * (256 - k) + (b & 0xff00) * k) >>> 8;
+/** `k` is how much of `b` there is, out of 256. */
+export function mix256(a: Color, b: Color, k: number): Color {
+  const redBlue = (Math.imul(a & 0xff00ff, 256 - k) + Math.imul(b & 0xff00ff, k)) >>> 8;
+  const green = (Math.imul(a & 0xff00, 256 - k) + Math.imul(b & 0xff00, k)) >>> 8;
   return (0xff000000 | (redBlue & 0xff00ff) | (green & 0xff00)) >>> 0;
 }
+export const mix = (a: Color, b: Color, amount: number) =>
+  mix256(a, b, Math.round(clamp(amount) * 256));
 export const clamp = (x: number, low = 0, high = 1) => Math.min(high, Math.max(low, x));
 /** The step of a ramp for 0 to 1. Pixel art picks a color, it doesn't fade between two. */
 export const at = (colors: Color[], amount: number) =>
@@ -26,17 +28,19 @@ export const hash = (x: number, y = 0) => {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 };
 const smooth = (x: number) => x * x * (3 - 2 * x);
-/** Smooth noise from 0 to 1. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** Add this before rounding down to a step, and two colors meet in a neat pattern of dots. */
 export const dither = (x: number, y: number) =>
   (BAYER[(Math.round(y) & 3) * 4 + (Math.round(x) & 3)] + 0.5) / 16;
+/** Smooth noise from 0 to 1. */
 export const noise = (x: number, y = 0) => {
   const a = Math.floor(x);
   const b = Math.floor(y);
   const u = smooth(x - a);
-  const top = hash(a, b) + (hash(a + 1, b) - hash(a, b)) * u;
-  const low = hash(a, b + 1) + (hash(a + 1, b + 1) - hash(a, b + 1)) * u;
+  const topLeft = hash(a, b);
+  const lowLeft = hash(a, b + 1);
+  const top = topLeft + (hash(a + 1, b) - topLeft) * u;
+  const low = lowLeft + (hash(a + 1, b + 1) - lowLeft) * u;
   return top + (low - top) * smooth(y - b);
 };
 
@@ -93,17 +97,13 @@ export interface Shading {
   light?: [x: number, y: number, z: number];
   /** How rough the surface is, 0 to 1. */
   fur?: number;
-  /** Makes the whole part lighter or darker, -1 to 1. */
-  lift?: number;
-  /** Swaps the colors in places, for patterns. */
-  pattern?(x: number, y: number): Color[] | undefined;
 }
 function shade(d: Layer, x: number, y: number, nx: number, ny: number, s: Shading) {
   const [lx, ly, lz] = s.light ?? [0.62, -0.45, 0.64];
   const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
   const rough = s.fur ? (noise(x * 0.55 + 40, y * 0.38 + 90) - 0.5) * s.fur : 0;
-  const lit = 0.5 + 0.5 * (nx * lx + ny * ly + nz * lz) + rough + (s.lift ?? 0);
-  d.set(x, y, at(s.pattern?.(x, y) ?? s.colors, (lit - 0.18) * 1.15));
+  const lit = 0.5 + 0.5 * (nx * lx + ny * ly + nz * lz) + rough;
+  d.set(x, y, at(s.colors, (lit - 0.18) * 1.15));
 }
 /** A rounded shape, shaded in hard steps. */
 export function ball(d: Layer, cx: number, cy: number, rx: number, ry: number, s: Shading) {
@@ -135,7 +135,7 @@ export function limb(
     }
 }
 
-const SIDES = [
+export const SIDES = [
   [1, 0],
   [-1, 0],
   [0, 1],

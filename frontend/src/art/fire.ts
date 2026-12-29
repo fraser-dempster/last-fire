@@ -79,27 +79,31 @@ function drawFlames(d: Layer, t: number, high: number, wide: number) {
       r: wide * 0.42 * (1.12 - age) * (0.8 + 0.4 * hash(i, turn + 9)),
     };
   });
-  const inside = (x: number, up: number) =>
-    tongues.some((tongue, i) => {
-      const k = up / tongue.high;
-      if (k >= 1) return false;
+  /** The middle and half the width of every part of the fire that's `up` this high. */
+  const slices = (up: number) => [
+    ...tongues.map((tongue, i) => {
+      const k = Math.min(1, up / tongue.high);
       // Rounded in at the bottom, fullest a quarter of the way up, then in to a soft tip.
-      const half =
-        wide * tongue.wide * (k < 0.25 ? 0.74 + k * 1.2 : (1.07 - k ** 1.9 * 1.07) ** 0.95);
+      const half = tongue.wide * (k < 0.25 ? 0.74 + k * 1.2 : (1.07 - k ** 1.9 * 1.07) ** 0.95);
       const middle = tongue.x * wide * (1 - k * 0.3) + Math.sin(k * 4 - t * 5 + i * 2) * k * 2.6;
-      return Math.abs(x - middle) <= half;
-    }) || puffs.some((puff) => Math.hypot(x - puff.x, (up - puff.up) * 0.8) <= puff.r);
+      return [middle, k < 1 ? wide * half : -1];
+    }),
+    ...puffs.map((puff) => [puff.x, Math.sqrt(puff.r ** 2 - ((up - puff.up) * 0.8) ** 2)]),
+  ];
   SIZES.forEach((size, n) => {
+    const color = FIRE[SIZES.length - 1 - n];
+    const edge = wide * 1.2 * size;
     for (let up = 0; up < high * 1.25 * size; up++)
-      for (let x = -Math.ceil(wide * 1.2 * size); x <= wide * 1.2 * size; x++)
-        if (inside(x / size, up / size)) {
-          const color = FIRE[SIZES.length - 1 - n];
+      for (const [middle, half] of slices(up / size)) {
+        const right = Math.min(edge, (middle + half) * size);
+        for (let x = Math.ceil(Math.max(-edge, (middle - half) * size)); x <= right; x++) {
           d.set(x, -5 - up, color);
           if (up) continue;
           // The same flames lap down over the front log, unevenly, and the hotter ones less far.
           const lap = Math.round(noise(x * 0.45 + 7, t * 1.8) * 5) - n;
           for (let y = -4; y <= middleOf(LOGS[1], x) - 2 + lap; y++) d.set(x, y, color);
         }
+      }
   });
   // Bits that come loose from the tips
   for (let i = 0; i < 3; i++) {
