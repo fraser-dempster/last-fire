@@ -36,8 +36,8 @@ const SPARKS: Record<Rarity, number> = {
 };
 /** How far an answer shakes the picture, in art pixels. */
 const JOLT: Record<Rarity, number> = { common: 2, uncommon: 2, rare: 3, legendary: 4 };
-/** Higher than any screen, so an answer stops at the top. */
-const TOP = -1000;
+/** Just over the tallest flames. */
+const TOP = -84;
 const FLARE_FOR = 0.6;
 /** How long an answer stays on screen, in seconds. */
 const POPUP_FOR = 2.5;
@@ -195,7 +195,6 @@ export class Campfire {
         this.endedAt === null
           ? null
           : { kind: this.survived ? 'sunrise' : 'caught', age: now - this.endedAt },
-      toast: Math.min(2, Math.floor(this.elapsed(now) / 50)),
       sparks: this.sparks.map(({ x, y, life, full }) => ({
         x,
         y,

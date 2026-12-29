@@ -2,6 +2,7 @@ import { clamp, mix, noise, type Color } from './draw';
 import type { Tone } from './palette';
 
 const SKY = 255;
+const WATER = 254;
 /** How many steps the firelight falls away in. */
 const STEPS = 4;
 
@@ -50,6 +51,13 @@ export class Land {
     return this.h - this.oy;
   }
 
+  /** Water keeps its own color. The light on it moves, so it's drawn every frame instead. */
+  water(x: number, y: number, tone: Tone, step: number) {
+    this.set(x, y, tone, step);
+    const i = (Math.round(y) + this.oy) * this.w + Math.round(x) + this.ox;
+    if (this.has(x, y)) this.far[i] = WATER;
+  }
+
   set(x: number, y: number, tone: Tone, step: number, sky = false) {
     x = Math.round(x);
     y = Math.round(y);
@@ -63,13 +71,24 @@ export class Land {
     this.dawn[i] = pick(tone.dawn);
     const foot = this.foot ?? y;
     const far = Math.hypot(x, foot * 2.1, (foot - y) * 0.6) + noise(x * 0.16, y * 0.3) * 12;
-    this.far[i] = sky ? SKY : Math.min(SKY - 1, far);
+    this.far[i] = sky ? SKY : Math.min(WATER - 1, far);
   }
 
-  isSky(x: number, y: number) {
+  private has(x: number, y: number) {
     const px = Math.round(x) + this.ox;
     const py = Math.round(y) + this.oy;
-    return px >= 0 && py >= 0 && px < this.w && py < this.h && this.far[py * this.w + px] === SKY;
+    return px >= 0 && py >= 0 && px < this.w && py < this.h;
+  }
+  private is(x: number, y: number, kind: number) {
+    const i = (Math.round(y) + this.oy) * this.w + Math.round(x) + this.ox;
+    return this.has(x, y) && this.far[i] === kind;
+  }
+  isSky(x: number, y: number) {
+    return this.is(x, y, SKY);
+  }
+  /** Water with nothing standing in front of it. */
+  isWater(x: number, y: number) {
+    return this.is(x, y, WATER);
   }
 
   /** Copies the part on screen, lit in flat steps out to `reach`. */
@@ -84,6 +103,7 @@ export class Land {
       d < reach * 0.42 ? steps[3] : d < reach * 0.7 ? steps[2] : d < reach ? steps[1] : steps[0],
     );
     pick[SKY] = steps[0];
+    pick[WATER] = steps[0];
     for (let y = 0; y < size.h; y++) {
       let from = (y - size.y + this.oy) * w + this.ox - size.x;
       let to = y * size.w;

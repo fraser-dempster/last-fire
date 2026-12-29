@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { Rarity } from '../../shared/api';
 import { NIGHT_SECONDS } from '../../shared/rules';
 import {
+  nightText,
   bonusRows,
   countFood,
   foodRows,
@@ -60,11 +61,16 @@ test('sharing shows ten logs to a row and a link, and gives away no times', () =
   expect(
     shareText('2026-12-28', { seconds: 23, outlasted: 42, basis: 'today', rarities, score }, link),
   ).toBe(
-    `Last Fire 2026-12-28\nMy fire went out before sunrise and outlasted 42% of campers.\n${'🫐'.repeat(10)}\n🌰🐟\n${link}`,
+    `Cubby 2026-12-28\nMy fire went out before sunrise and outlasted 42% of campers.\n${'🫐'.repeat(10)}\n🌰🐟\n${link}`,
   );
   // No percentage without other players
   const alone = { seconds: NIGHT_SECONDS, outlasted: null, basis: 'none', rarities: [] } as const;
   expect(shareText('2026-12-28', { ...alone, rarities: [], score }, link)).toBe(
-    `Last Fire 2026-12-28\nMy bear survived the night 🌅.\n${link}`,
+    `Cubby 2026-12-28\nMy bear survived the night 🌅.\n${link}`,
   );
+});
+
+test('the night is written as a short date', () => {
+  expect(nightText('2026-12-31')).toBe('31 Dec');
+  expect(nightText('2027-01-01')).toBe('1 Jan');
 });

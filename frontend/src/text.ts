@@ -63,5 +63,16 @@ export function shareText(date: string, result: FinishResponse, link: string) {
     result.seconds >= NIGHT_SECONDS
       ? 'My bear survived the night 🌅'
       : 'My fire went out before sunrise';
-  return [`Last Fire ${date}`, `${ending}${percent}.`, ...rows, link].join('\n');
+  return [`Cubby ${date}`, `${ending}${percent}.`, ...rows, link].join('\n');
+}
+
+/** '2026-12-31' as '31 Dec'. */
+export function nightText(date: string) {
+  const [year, month, day] = date.split('-').map(Number);
+  // In UTC on both sides, or it could be the day before somewhere.
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(Date.UTC(year, month - 1, day));
 }

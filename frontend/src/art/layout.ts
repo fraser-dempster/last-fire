@@ -4,9 +4,9 @@
  */
 export const HORIZON = -58;
 /** Across the fire from the tent. */
-export const BEAR = { x: -47, y: -13 };
+export const BEAR = { x: -35, y: -7 };
 export const TENT = { x: 46, y: -14 };
-export const PILE = { x: 56, y: 22 };
+export const PILE = { x: 34, y: 12 };
 
 /** What part of the world is on screen: its size in art pixels, and where the fire is in it. */
 export interface Frame {
