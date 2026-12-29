@@ -68,6 +68,12 @@ test('small typos are forgiven, unless two answers are equally close', () => {
   assert.equal(findAnswer('pig', keys), undefined);
 });
 
+test('a typo between two spellings of the same answer still counts', async () => {
+  // One letter away from both "thorn bush" and "thorns bush".
+  const { results } = await play('a', [[0, 'thornxbush']]);
+  assert.deepEqual(results, [{ result: 'accepted', name: 'thorn', rarity: 'common' }]);
+});
+
 test('a full run', async () => {
   const { results, finish, played } = await play('a', [
     [0, 'cactus'],

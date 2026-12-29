@@ -2,6 +2,7 @@ import type {
   AnswerResponse,
   Campers,
   FinishResponse,
+  Rarity,
   StartRunResponse,
   Today,
 } from '../../shared/api.ts';
@@ -84,6 +85,31 @@ async function lockRun(tx: Queries, runId: string) {
   return { run, logs };
 }
 
+interface Answers {
+  ids: Map<string, number>;
+  byId: Map<number, { name: string; rarity: Rarity }>;
+}
+const loaded = new WeakMap<Db, Map<number, Answers>>();
+/** Kept for each prompt, as its answers never change: importing them again makes a new prompt. */
+async function getAnswers(db: Db, tx: Queries, promptId: number) {
+  if (!loaded.has(db)) loaded.set(db, new Map());
+  const prompts = loaded.get(db)!;
+  let answers = prompts.get(promptId);
+  if (!answers) {
+    const rows = await tx.query(
+      `select k.key, a.id, a.name, a.rarity from answer_keys k join answers a on a.id = k.answer_id
+       where k.prompt_id = $1`,
+      [promptId],
+    );
+    answers = {
+      ids: new Map(rows.map(({ key, id }) => [key, id])),
+      byId: new Map(rows.map(({ id, name, rarity }) => [id, { name, rarity }])),
+    };
+    prompts.set(promptId, answers);
+  }
+  return answers;
+}
+
 const secondsSince = (start: Date | string, now: Date) =>
   Math.max(0, (now.getTime() - new Date(start).getTime()) / 1000);
 
@@ -118,15 +144,13 @@ export function submitAnswer(
         'insert into guesses (run_id, text, at, result, answer_id) values ($1, $2, $3, $4, $5)',
         [runId, text, at, result, answerId],
       );
-    const rows = await tx.query('select key, answer_id from answer_keys where prompt_id = $1', [
-      run.prompt_id,
-    ]);
-    const answerId = findAnswer(toKey(text), new Map(rows.map((row) => [row.key, row.answer_id])));
+    const { ids, byId } = await getAnswers(db, tx, run.prompt_id);
+    const answerId = findAnswer(toKey(text), ids);
     if (answerId === undefined) {
       await save('unknown', null);
       return { result: 'unknown' };
     }
-    const [answer] = await tx.query('select name, rarity from answers where id = $1', [answerId]);
+    const answer = byId.get(answerId)!;
     if (logs.some((log) => log.answer_id === answerId)) {
       await save('repeat', answerId);
       return { result: 'repeat', name: answer.name };
