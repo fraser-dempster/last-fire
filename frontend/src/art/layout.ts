@@ -8,6 +8,9 @@ export const BEAR = { x: -47, y: -13 };
 export const TENT = { x: 46, y: -14 };
 export const PILE = { x: 56, y: 22 };
 
+/** The furthest down the screen the fire ever is, as a share of its height. */
+export const FIRE_LOWEST = 0.74;
+
 /** What part of the world is on screen: its size in art pixels, and where the fire is in it. */
 export interface Frame {
   w: number;

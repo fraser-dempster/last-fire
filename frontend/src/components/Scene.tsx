@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState, type RefObject } from 'react';
-import type { Frame } from '../art/layout';
+import { FIRE_LOWEST, type Frame } from '../art/layout';
 import { renderScene } from '../art/render';
 import type { Campfire, Label } from '../game/campfire';
 import { isDue } from '../game/pace';
@@ -96,7 +96,7 @@ export const Scene = memo(function Scene({ fire, step, panel, logo }: Props) {
       // The guests at breakfast stand in front of the fire, so leave them some ground.
       const guests = fire.current.over && fire.current.survived;
       const ground = guests ? Math.max(14, Math.min(58, free - 84)) : 14;
-      const target = room.beside ? h * 0.72 : Math.min(free * 0.74, free - ground);
+      const target = room.beside ? h * 0.72 : Math.min(free * FIRE_LOWEST, free - ground);
       const widthChanged = image?.width !== w;
       if (!image || widthChanged || image.height !== h) {
         const element = canvas.current!;

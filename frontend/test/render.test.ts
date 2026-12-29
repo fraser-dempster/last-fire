@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { renderScene } from '../src/art/render';
+import { getLand, renderScene } from '../src/art/render';
 import type { SceneView } from '../src/art/view';
 
 const playing: SceneView = {
@@ -35,3 +35,12 @@ for (const [screen, frame] of Object.entries(screens))
       expect(data.every((color) => color >>> 24 === 255)).toBe(true);
     }
   });
+
+test('the landscape is painted once, wherever the panel and the keyboard push the fire', () => {
+  const [w, h, x] = [206, 420, 103];
+  const land = getLand({ w, h, x, y: 60 });
+  for (const high of [h, 300, 180])
+    for (let y = 10; y <= high * 0.74; y += 10) expect(getLand({ w, h: high, x, y })).toBe(land);
+  // Turning the phone needs a new one.
+  expect(getLand({ w: h, h: w, x: 150, y: 140 })).not.toBe(land);
+});

@@ -5,7 +5,7 @@ import { drawFire, drawSparks, flicker } from './fire';
 import { paintGround } from './ground';
 import { paintHills } from './hills';
 import { Land } from './land';
-import { BEAR, HORIZON, TENT, type Frame } from './layout';
+import { BEAR, FIRE_LOWEST, HORIZON, TENT, type Frame } from './layout';
 import { drawPile } from './logs';
 import { drawMist } from './mist';
 import { drawParty } from './party';
@@ -24,20 +24,16 @@ import type { SceneView } from './view';
 import { drawVignette } from './vignette';
 
 let land: Land | null = null;
-let builtFor: Frame = { w: 0, h: 0, x: 0, y: 0 };
 /**
  * The landscape takes a moment to draw, so it's kept while the camera moves over it, like when a
- * phone's keyboard opens.
+ * phone's keyboard opens. It reaches as far as the panel or the keyboard can push the camera.
  */
-function getLand(frame: Frame) {
-  const { w, h, x, y } = frame;
-  const same = land && w === builtFor.w && Math.abs(x - builtFor.x) < 8;
-  if (same && x <= land!.ox && w - x <= land!.right && y <= land!.oy && h - y <= land!.bottom)
-    return land!;
-  const up = Math.max(y, same ? land!.oy : 0) + 24;
-  const down = Math.max(h - y, same ? land!.bottom : 0) + 24;
-  land = new Land(w + 16, up + down, x + 8, up);
-  builtFor = frame;
+export function getLand({ w, h, x, y }: Frame) {
+  const reaches =
+    land && x <= land.ox && w - x <= land.right && y <= land.oy && h - y <= land.bottom;
+  if (land?.w === w + 16 && reaches) return land;
+  const up = Math.max(y, Math.ceil(h * FIRE_LOWEST));
+  land = new Land(w + 16, up + h, x + 8, up);
   paintSky(land);
   paintHills(land);
   paintGround(land);
