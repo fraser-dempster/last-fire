@@ -16,9 +16,11 @@ Run `npm run dev` and open http://localhost:5173/art.html. It shows the whole sc
 | Where things stand                 | `layout.ts`              |
 | The bear and how he acts           | `bear.ts`                |
 | The fire, its sparks and its smoke | `fire.ts`                |
-| The log pile                       | `logs.ts`                |
+| The spare log                      | `logs.ts`                |
+| The title on the opening screen    | `title.ts`               |
 | The eyes in the dark               | `eyes.ts`                |
 | The mist                           | `mist.ts`                |
+| The lake and the light on it       | `lake.ts`                |
 | Breakfast at sunrise               | `party.ts`               |
 | The food and flames in the panels  | `food.ts`                |
 | How far the firelight reaches      | `land.ts`                |
@@ -39,7 +41,7 @@ We follow [pixelfx](https://github.com/patch-gg/pixelfx) for how things should l
 - The scene fills the screen on every device. Everything is placed from the foot of the fire, and an art pixel is always a whole number of screen pixels.
 - Color changes in hard steps, from a ramp. Shadows lean cool and highlights lean warm.
 - Firelight is flat bands of color. No soft glow, light rays or soft shadows. Only smoke and mist are see-through.
-- Characters and props get a one-pixel dark outline, and catch the light on the side facing the fire.
+- Characters and props around the fire are small, flat and have no outline. They catch the light on the side facing the fire.
 - The bear is warm and friendly. Whatever is in the forest, all we ever see of it is eyes.
 - Danger is shown by the scene, like a shrinking fire and more eyes opening in the dark.
 - All text is Press Start 2P, in three sizes set at the top of `style.css`: logo, title and body.

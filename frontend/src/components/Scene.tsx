@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { Frame } from '../art/layout';
 import { renderScene } from '../art/render';
+import type { Opening } from '../art/view';
 import type { Campfire, Label } from '../game/campfire';
 import { isDue } from '../game/pace';
 import { clock } from '../game/useGame';
+import { nightText } from '../text';
 
 /** Slow phones can't fill more art pixels than this every frame. */
 const MOST_PIXELS = 120_000;
@@ -11,20 +13,29 @@ const MOST_PIXELS = 120_000;
 const SPARE = 4;
 /** The panel's border is drawn outside its box. */
 const BORDER = 8;
-/** How far the moon hangs below the top, and the flames reach above the fire, for the logo. */
-const MOON_BOTTOM = 14;
-const FLAMES_TOP = 48;
+/** How far below the screen the fire is while the title shows, in art pixels. */
+const BELOW = 47;
+/** How long the camera takes to come down to it, in seconds. */
+const DROP_FOR = 1.1;
+/** Room for the title and the bear on top of it, and from there to the words below. */
+const TITLE_ROOM = 56;
+const UNDER_TITLE = 9;
 /** Every letter of the pixel font is as wide as it is tall. */
 const LETTER = 12;
 const LINE = 1.6;
+/** Room for the line and the prompt at the top, in CSS pixels. */
+const TOP_WORDS = 116;
+const NIGHT_STEPS = 90;
 
 interface Props {
   fire: RefObject<Campfire>;
   step(dt: number): void;
   /** The fire keeps clear of this. */
   panel: RefObject<HTMLElement | null>;
-  /** Whether to show the game's name over the scene. */
-  logo: boolean;
+  /** Whether the title is showing, with the camera up over the lake. */
+  opening: boolean;
+  /** Which night it is, for the line at the top. */
+  date?: string;
 }
 interface Space {
   width: number;
@@ -36,6 +47,8 @@ interface Space {
   beside: boolean;
 }
 
+/** Slow at both ends. */
+const ease = (k: number) => k * k * (3 - 2 * k);
 const between = (low: number, value: number, high: number) => Math.max(low, Math.min(high, value));
 
 /** The size of an art pixel in screen pixels. It has to be whole, or some come out fatter. */
@@ -44,12 +57,18 @@ function pixelSize({ width, height }: Space, dpr: number) {
   return Math.max(Math.round(2 * dpr), Math.round(smallest));
 }
 
-export function Scene({ fire, step, panel, logo }: Props) {
+export function Scene({ fire, step, panel, opening, date }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const space = useRef<Space>(null);
+  const aloft = useRef(opening);
+  useLayoutEffect(() => {
+    aloft.current = opening;
+  }, [opening]);
   const [shown, setShown] = useState({
-    logoTop: 0,
+    /** Where the words under the title go, while it's in sight. */
+    tagline: null as number | null,
+    night: 0,
     labels: [] as (Label & { left: number; top: number; highest: number; maxWidth: number })[],
   });
 
@@ -78,6 +97,8 @@ export function Scene({ fire, step, panel, logo }: Props) {
     let image: ImageData | null = null;
     let data = new Uint32Array();
     let fireY: number | null = null;
+    /** Where the camera came down from, when it set off, and where the title is in the sky. */
+    let drop: { from: number; at: number | null; title: number } | null = null;
     let last = clock();
     let drawn = -Infinity;
     let request = requestAnimationFrame(function draw(refreshed) {
@@ -112,7 +133,19 @@ export function Scene({ fire, step, panel, logo }: Props) {
         data = new Uint32Array(image.data.buffer);
       }
       // Only the height eases: moving sideways means drawing the whole landscape again.
-      if (fireY === null || widthChanged || Math.abs(target - fireY) < 0.5) fireY = target;
+      let title: Opening | null = null;
+      if (aloft.current) {
+        fireY = h + BELOW;
+        const foot = Math.round(Math.max(TITLE_ROOM, free * 0.42 + 20));
+        drop = { from: fireY, at: null, title: foot - fireY };
+        title = { y: drop.title, drop: 0 };
+      } else if (drop) {
+        drop.at ??= now;
+        const k = calm.matches ? 1 : Math.min(1, (now - drop.at) / DROP_FOR);
+        fireY = drop.from + (target - drop.from) * ease(k);
+        if (k < 1) title = { y: drop.title, drop: k };
+        else drop = null;
+      } else if (fireY === null || widthChanged || Math.abs(target - fireY) < 0.5) fireY = target;
       else fireY += (target - fireY) * Math.min(1, dt * 9);
       const frame: Frame = {
         w,
@@ -120,17 +153,16 @@ export function Scene({ fire, step, panel, logo }: Props) {
         x: Math.round(room.freeWidth / size / 2) + SPARE,
         y: Math.round(fireY),
       };
-      renderScene(data, frame, fire.current.view(now));
+      renderScene(data, frame, fire.current.view(now), title);
       context.putImageData(image, 0, 0);
       const shake = calm.matches ? 0 : between(-SPARE, Math.round(fire.current.shake), SPARE);
       canvas.current!.style.transform = shake ? `translateX(${shake * size}px)` : '';
 
-      // Between the moon and the flames if there's room, or else as high as it goes.
-      const moon = frame.y * 0.26 + MOON_BOTTOM;
-      const flames = frame.y - FLAMES_TOP;
-      const logoTop = flames - moon > 40 / size ? ((moon + flames) / 2) * size - 20 : 0;
+      const under = title && !title.drop ? frame.y + title.y + UNDER_TITLE : null;
       setShown({
-        logoTop,
+        tagline: under !== null && under + 8 < free ? under * size : null,
+        // In whole steps, so it grows by a pixel at a time like everything else.
+        night: Math.round(fire.current.view(now).night * NIGHT_STEPS) / NIGHT_STEPS,
         labels: fire.current.labels().map((label) => {
           const most = room.freeWidth - 16;
           const wide = label.text.length * LETTER + 24;
@@ -141,7 +173,7 @@ export function Scene({ fire, step, panel, logo }: Props) {
             maxWidth: most,
             left: between(half + 8, (frame.x - SPARE) * size, room.freeWidth - half - 8),
             top: (frame.y + label.y) * size,
-            highest: tall / 2 + 16,
+            highest: tall / 2 + TOP_WORDS,
           };
         }),
       });
@@ -151,7 +183,11 @@ export function Scene({ fire, step, panel, logo }: Props) {
 
   return (
     <div className="scene" ref={root}>
-      <canvas ref={canvas} role="img" aria-label="A bear sitting by a campfire" />
+      <canvas
+        ref={canvas}
+        role="img"
+        aria-label="A bear in a red scarf, by a campfire next to a lake"
+      />
       {shown.labels.map((label) => (
         <div
           key={label.id}
@@ -165,9 +201,23 @@ export function Scene({ fire, step, panel, logo }: Props) {
           {label.text}
         </div>
       ))}
-      {logo && (
-        <p className="logo" style={{ top: `max(var(--safe-top) + 14px, ${shown.logoTop}px)` }}>
-          Last Fire
+      {!opening && (
+        <div className="night">
+          <span>Cubby</span>
+          {date && <span>{nightText(date)}</span>}
+          <div
+            className="line"
+            role="progressbar"
+            aria-label="Night passed"
+            aria-valuenow={Math.round(shown.night * 100)}
+          >
+            <i style={{ width: `${shown.night * 100}%` }} />
+          </div>
+        </div>
+      )}
+      {shown.tagline !== null && (
+        <p className="tagline" style={{ top: shown.tagline }}>
+          The daily feed
         </p>
       )}
     </div>

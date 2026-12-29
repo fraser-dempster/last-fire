@@ -23,7 +23,13 @@ export interface SceneView {
   danger: number;
   /** `age` is how many seconds ago it ended. */
   ending: { kind: 'sunrise' | 'caught'; age: number } | null;
-  /** How toasted the marshmallow is, 0 to 2. */
-  toast: number;
   sparks: Spark[];
+}
+
+/** The title over the lake, before the camera comes down to the camp. */
+export interface Opening {
+  /** Where the letters stand. */
+  y: number;
+  /** How far down he has jumped, from 0 (still on the title) to 1. */
+  drop: number;
 }

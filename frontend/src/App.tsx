@@ -34,9 +34,11 @@ function useVisibleScreen() {
 export function App() {
   const game = useGame();
   const [text, setText] = useState('');
+  const [learning, setLearning] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   useVisibleScreen();
+  const opening = game.phase === 'home' || game.phase === 'loading';
 
   function begin() {
     // Phones only open the keyboard if the box is focused during the tap itself.
@@ -55,9 +57,11 @@ export function App() {
         fire={game.fire}
         step={game.step}
         panel={panel}
-        logo={game.phase === 'home' || game.phase === 'loading'}
+        opening={opening}
+        date={game.today?.date}
       />
-      <div className="panel" ref={panel}>
+      {game.phase === 'playing' && <h1 className="prompt">{game.today?.prompt}</h1>}
+      <div className={`panel ${opening && !learning ? 'opening' : game.phase}`} ref={panel}>
         {game.phase === 'over' && game.result && game.today ? (
           <Result date={game.today.date} result={game.result} />
         ) : game.phase === 'error' ? (
@@ -68,16 +72,25 @@ export function App() {
               Try again
             </button>
           </section>
-        ) : game.phase === 'loading' || game.phase === 'home' ? (
+        ) : opening ? (
           <section>
-            <h1>Keep the fire lit until sunrise</h1>
-            <p>Name things that fit tonight’s theme. Every answer feeds the fire.</p>
-            <Example />
-            <p>Rarer answers burn longer and score more.</p>
+            {learning ? (
+              <>
+                <h1>Keep the fire lit until sunrise</h1>
+                <p>Name things that fit tonight’s theme. Every answer feeds the fire.</p>
+                <Example />
+                <p>Rarer answers burn longer and score more.</p>
+              </>
+            ) : (
+              <h1 className="unseen">Cubby</h1>
+            )}
             <button className="main" onClick={begin} disabled={game.phase === 'loading'}>
-              {game.phase === 'loading' ? 'Gathering wood…' : 'Survive the night'}
+              {game.phase === 'loading' ? 'Gathering wood…' : 'Start'}
             </button>
-            <p className="note">You get one night a day.</p>
+            <button className="plain" onClick={() => setLearning(!learning)}>
+              {learning ? 'Back' : 'How to play'}
+            </button>
+            {!learning && <p className="note">You get one night a day.</p>}
           </section>
         ) : game.phase === 'won' ? (
           <section role="status">
@@ -90,7 +103,6 @@ export function App() {
           </section>
         ) : (
           <form onSubmit={submit}>
-            <h1>{game.today?.prompt}</h1>
             <input
               ref={input}
               value={text}

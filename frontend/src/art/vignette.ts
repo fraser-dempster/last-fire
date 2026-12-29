@@ -3,7 +3,7 @@ import { clamp, hex, mix, type Layer } from './draw';
 /** How many flat steps the edges get darker in. Dots mix each step into the next. */
 const STEPS = 7;
 const EDGE = hex('#050712');
-const DOTS = [0.2, 0.7, 0.95, 0.45];
+const DOTS = [0.4, 0.55, 0.65, 0.48];
 /** Distances are kept as whole numbers, this many to the edge of the screen. */
 const UNIT = 128;
 
@@ -30,7 +30,7 @@ function getFar({ w, h, ox, oy }: Layer) {
 /** Darkens the picture towards its edges. The smaller the `fire`, the further in the dark comes. */
 export function drawVignette(d: Layer, { fire, dawn }: { fire: number; dawn: number }) {
   const far = getFar(d);
-  const clear = 0.12 + 0.38 * clamp(fire);
+  const clear = 0.16 + 0.4 * clamp(fire);
   const darkest = (0.96 - 0.1 * clamp(fire)) * (1 - 0.75 * dawn);
   // Works out each distance once for each kind of dot, instead of once for each pixel.
   const steps = DOTS.map((dot) =>

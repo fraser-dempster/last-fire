@@ -10,7 +10,6 @@ const playing: SceneView = {
   dawn: 0,
   danger: 0,
   ending: null,
-  toast: 0,
   sparks: [],
 };
 const views: Record<string, SceneView> = {
@@ -35,3 +34,13 @@ for (const [screen, frame] of Object.entries(screens))
       expect(data.every((color) => color >>> 24 === 255)).toBe(true);
     }
   });
+
+test('the camera comes down from the title without leaving a gap', () => {
+  const { w, h, x, y } = screens['tall phone'];
+  for (const drop of [0, 0.5, 1]) {
+    const data = new Uint32Array(w * h);
+    const camera = Math.round(h + 40 + (y - h - 40) * drop);
+    renderScene(data, { w, h, x, y: camera }, playing, { y: 160 - h - 40, drop });
+    expect(data.every((color) => color >>> 24 === 255)).toBe(true);
+  }
+});

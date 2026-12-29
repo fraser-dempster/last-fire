@@ -1,10 +1,11 @@
 import { RARITIES } from '../../../shared/rules';
-import { drawBear, drawSeat, type Pose } from './bear';
+import { drawBear, type Pose } from './bear';
 import { stamp, type Layer } from './draw';
 import { drawFire } from './fire';
 import { flamePicture, foodPicture } from './food';
 import { PILE } from './layout';
 import { drawPile } from './logs';
+import { drawTitle } from './title';
 
 export interface Piece {
   name: string;
@@ -16,14 +17,11 @@ export interface Piece {
 
 /** Every piece on the art page. Add new art here. The landscape shows up in the whole scene. */
 export const PIECES: Piece[] = [
-  ...(['watch', 'run', 'cheer'] as Pose[]).map((pose): Piece => ({
+  ...(['watch', 'run', 'cheer', 'rest'] as Pose[]).map((pose): Piece => ({
     name: `Bear, ${pose}`,
     file: 'bear.ts',
     area: [70, 56, 28, 48],
-    draw: (d, view) => {
-      if (pose !== 'run') drawSeat(d, 0, 0);
-      drawBear(d, 0, 0, { pose, toast: 0, ...view });
-    },
+    draw: (d, view) => drawBear(d, 0, 0, { pose, ...view }),
   })),
   {
     name: 'Campfire',
@@ -40,6 +38,12 @@ export const PIECES: Piece[] = [
       drawFire(d, { t, fire, flare: left > 0 ? { rarity, left } : null });
     },
   })),
+  {
+    name: 'Title',
+    file: 'title.ts',
+    area: [150, 48, 75, 40],
+    draw: (d) => drawTitle(d, 0),
+  },
   {
     name: 'Log pile',
     file: 'logs.ts',

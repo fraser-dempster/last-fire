@@ -1,11 +1,13 @@
 import { hash, noise } from './draw';
 import type { Land } from './land';
-import { HORIZON } from './layout';
+import { shoreAt } from './lake';
 import { DIRT, FLOWER, GRASS, STONE } from './palette';
 
+/** About where the ground starts. */
+const SHORE = -30;
 /** How far out of the clearing a spot is. Below 1 is bare earth. */
 const clearing = (x: number, y: number) =>
-  Math.hypot(x / 82, (y - 6) / 30) + (noise(x * 0.09, y * 0.16) - 0.5) * 0.42;
+  Math.hypot(x / 58, (y - 2) / 18) + (noise(x * 0.09, y * 0.16) - 0.5) * 0.42;
 
 function tuft(land: Land, x: number, y: number, high: number) {
   land.foot = y;
@@ -22,12 +24,11 @@ function tuft(land: Land, x: number, y: number, high: number) {
 }
 
 export function paintGround(land: Land) {
-  for (let y = HORIZON + 4; y < land.bottom; y++)
-    for (let x = land.left; x < land.right; x++) {
-      if (y < HORIZON + 7 + noise(x * 0.06, 2) * 6) continue;
+  for (let x = land.left; x < land.right; x++)
+    for (let y = shoreAt(x); y < land.bottom; y++) {
       const out = clearing(x, y);
       // Patches get bigger nearer the bottom, as if they were closer.
-      const near = 1 / (1 + Math.max(0, y - HORIZON) * 0.012);
+      const near = 1 / (1 + Math.max(0, y - SHORE) * 0.012);
       const patch = noise(x * 0.07 * near + 9, y * 0.2 * near);
       if (out < 1) {
         const grit = hash(x >> 1, y);
@@ -36,7 +37,7 @@ export function paintGround(land: Land) {
           x,
           y,
           DIRT,
-          out > 0.93 ? 0 : grit > 0.988 ? 3 : grit < 0.014 ? 0 : packed > 0.58 ? 2 : 1,
+          out > 0.93 ? 0 : grit > 0.995 ? 3 : grit < 0.005 ? 0 : packed > 0.66 ? 2 : 1,
         );
       } else {
         const blade = hash(x, y >> 1);
@@ -47,9 +48,10 @@ export function paintGround(land: Land) {
   const placed = Array.from({ length: spots }, (_, i) => ({
     i,
     x: land.left + Math.floor(hash(i, 31) * land.w),
-    y: HORIZON + 14 + Math.floor(hash(i, 32) * (land.bottom - HORIZON)),
+    y: SHORE + 3 + Math.floor(hash(i, 32) * (land.bottom - SHORE)),
   })).sort((a, b) => a.y - b.y);
   for (const { i, x, y } of placed) {
+    if (y < shoreAt(x) + 3) continue;
     const out = clearing(x, y);
     const kind = hash(i, 33);
     if (out < 0.9) {

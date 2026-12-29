@@ -12,14 +12,14 @@ export interface Tone {
 
 export const SKY: Tone = {
   night: ramp(
-    '#080b1f',
-    '#0b1129',
-    '#101a3a',
-    '#16244d',
-    '#1e3163',
-    '#28417a',
-    '#37568f',
-    '#4b6fa6',
+    '#050a16',
+    '#081020',
+    '#0b182b',
+    '#102238',
+    '#172f48',
+    '#203e59',
+    '#2b4f6a',
+    '#3a647d',
   ),
   dawn: ramp(
     '#3d4a86',
@@ -32,17 +32,26 @@ export const SKY: Tone = {
     '#ffe6a3',
   ),
 };
-export const FAR: Tone = {
-  night: ramp('#172347', '#1d2c56', '#2a3e6c'),
-  dawn: ramp('#8a6c9e', '#a07faa', '#d3a2b0'),
+/** Shadow, two of bare rock, then snow in the shade and in the light. */
+export const PEAK: Tone = {
+  night: ramp('#223a50', '#2d485e', '#3d5c70', '#54768a', '#9db9c0'),
+  dawn: ramp('#83679c', '#a07faa', '#c290ac', '#d9a6b2', '#ffe9cc'),
 };
 export const MIDDLE: Tone = {
-  night: ramp('#101a38', '#152244', '#1f3058'),
+  night: ramp('#152a3e', '#1b3448', '#254356'),
   dawn: ramp('#5d5f8c', '#6f719a', '#a78fa8'),
 };
 export const WOODS: Tone = {
-  night: ramp('#0a1226', '#0e1930', '#16253e'),
+  night: ramp('#091624', '#0d1f30', '#152c3e'),
   dawn: ramp('#36566a', '#456c74', '#6f9280'),
+};
+export const HAZE: Tone = {
+  night: ramp('#35596c', '#55808e'),
+  dawn: ramp('#e8a99c', '#ffd6ae'),
+};
+export const LAKE: Tone = {
+  night: ramp('#0d2034', '#142d45', '#1d3d57', '#2d5670'),
+  dawn: ramp('#94648f', '#c47c8e', '#eda58c', '#ffd79c'),
 };
 export const PINE: Tone = {
   night: ramp('#050b16', '#091521', '#0e202c', '#152f38', '#214543'),

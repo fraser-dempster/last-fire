@@ -1,15 +1,22 @@
-import { cached, clamp, dither, hash, hex, Layer, mix, noise, ramp } from './draw';
+import { cached, clamp, dither, hash, hex, Layer, mix, ramp } from './draw';
 import type { Land } from './land';
 import { HORIZON } from './layout';
 import { SKY, WHITE } from './palette';
 
-/** One smooth fade from the top to the horizon, made of dots of a few colors. */
+/** Flat bands of color, with a thin seam of dots where two meet. */
+const SEAM = 0.22;
 export function paintSky(land: Land) {
   const last = SKY.night.length - 1;
   for (let y = land.top; y < HORIZON + 12; y++)
     for (let x = land.left; x < land.right; x++) {
-      const up = Math.max(0, HORIZON - 12 - y + (noise(x * 0.03, y * 0.1) - 0.5) * 6);
-      land.set(x, y, SKY, last - Math.sqrt(up / 215) * last + dither(x, y), true);
+      const up = Math.max(0, HORIZON - 12 - y);
+      land.set(
+        x,
+        y,
+        SKY,
+        last - Math.sqrt(up / 215) * last + 0.5 + (dither(x, y) - 0.5) * SEAM,
+        true,
+      );
     }
 }
 
@@ -36,15 +43,38 @@ export function drawStars(d: Layer, land: Land, t: number, dawn: number) {
   }
 }
 
-const MOON = ramp('#a3b0d4', '#dde4f5', '#ffffff');
-/** A crescent in three flat tones, darkest along its inner edge. */
+const MOON = ramp('#b9c7bd', '#dfe3cd', '#fbf6df');
+const GLOW = hex('#8fb4c4');
+/** Seas on the moon, as x, y and size. */
+const SEAS = [
+  [-4, -3, 3.4],
+  [-1, -5, 2.4],
+  [4, 2, 2.6],
+  [-3, 5, 2],
+  [6, -4, 1.3],
+];
+/** Rings of light around the moon: how far out each one ends, and how strong it is. */
+const RINGS = [
+  [18, 0.2],
+  [26, 0.12],
+  [36, 0.06],
+];
+/** A full moon in three flat tones, inside flat rings of its own light. */
 export function drawMoon(d: Layer, land: Land, x: number, y: number) {
-  const r = 12;
-  for (let j = -r; j <= r; j++)
-    for (let i = -r; i <= r; i++) {
-      const inner = Math.hypot(i + 6, j + 4) - 10.6;
-      if (Math.hypot(i, j) > r + 0.2 || inner < 0 || !land.isSky(x + i, y + j)) continue;
-      d.set(x + i, y + j, MOON[inner < 1.6 ? 0 : inner < 4 ? 1 : 2]);
+  const r = 11;
+  const out = RINGS[RINGS.length - 1][0];
+  for (let j = -out; j <= out; j++)
+    for (let i = -out; i <= out; i++) {
+      if (!land.isSky(x + i, y + j)) continue;
+      const far = Math.hypot(i, j);
+      if (far > r + 0.3) {
+        const ring = RINGS.find(([end]) => far + (dither(i, j) - 0.5) * 1.4 < end);
+        if (ring) d.blend(x + i, y + j, GLOW, ring[1]);
+        continue;
+      }
+      const sea = SEAS.some(([sx, sy, size]) => Math.hypot(i - sx, (j - sy) * 1.2) < size);
+      const shade = Math.hypot(i + 3, j + 3) > r + 1;
+      d.set(x + i, y + j, MOON[2 - (sea ? 1 : 0) - (shade ? 1 : 0)]);
     }
 }
 
@@ -58,7 +88,7 @@ export function drawSun(d: Layer, land: Land, x: number, y: number) {
     }
 }
 
-const NIGHT_CLOUD = ramp('#141d40', '#1d2a55', '#2b3d6e', '#5b74a4');
+const NIGHT_CLOUD = ramp('#0f1d31', '#172b42', '#25425a', '#4f7186');
 const DAWN_CLOUD = ramp('#a8729e', '#d18c9f', '#f6b69c', '#ffe9c0');
 /** One heap of puffs. Each pixel holds its step in the colors above, plus one. */
 export const cloud = cached((key) => {
@@ -103,7 +133,7 @@ export function drawClouds(
     mix(mix(color, DAWN_CLOUD[i], dawn), SKY.night[0], dim),
   );
   const wide = land.w + OUTSIDE * 2;
-  for (let c = 0; c < Math.max(5, Math.round(wide / 75)); c++) {
+  for (let c = 0; c < Math.max(3, Math.round(wide / 130)); c++) {
     const s = cloud(String(c));
     const start = (c * 0.38 + hash(c, 13) * 0.2) * wide;
     const x = Math.round(((start + t * (1.2 + hash(c, 14) * 1.6)) % wide) + land.left - OUTSIDE);
