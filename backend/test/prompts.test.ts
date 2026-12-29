@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { servedDate } from '../src/prompts.ts';
+import { servedDate, vagueNames } from '../src/prompts.ts';
 
 const now = new Date('2026-12-28T12:00:00Z');
 afterEach(() => vi.unstubAllEnvs());
@@ -17,4 +17,19 @@ test('production ignores the chosen date', () => {
   vi.stubEnv('PROMPT_DATE', '2026-12-31');
   vi.stubEnv('NODE_ENV', 'production');
   expect(servedDate(now)).toBe('2026-12-28');
+});
+
+test('another name that could mean several answers is pointed out', () => {
+  const warnings = vagueNames({
+    prompt: 'x',
+    answers: [
+      { name: 'hairbrush', aliases: ['brush', 'hair brush'], rarity: 'common' },
+      { name: 'scrubbing brush', rarity: 'rare' },
+      { name: 'pan', aliases: ['pot'], rarity: 'common' },
+      { name: 'depot', rarity: 'rare' },
+    ],
+  });
+  expect(warnings).toEqual([
+    '"brush" counts as "hairbrush", but could also mean: scrubbing brush.',
+  ]);
 });

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { openDb, type Db } from './db.ts';
-import { gameDate, importPrompt, schedulePrompt, unschedulePrompt } from './prompts.ts';
+import { gameDate, importPrompt, schedulePrompt, unschedulePrompt, vagueNames } from './prompts.ts';
 
 const HELP = `npm run answers import <file.json>        Save a prompt, without a day
 npm run answers schedule <prompt> <date>  Let players see it on that day
@@ -26,6 +26,7 @@ try {
     const file = JSON.parse(readFileSync(resolve(process.env.INIT_CWD ?? '.', value), 'utf8'));
     const id = await importPrompt(db, file);
     console.log(`Saved prompt ${id} with ${file.answers.length} answers. It has no day yet.`);
+    for (const warning of vagueNames(file)) console.log(`Check: ${warning}`);
     console.log(`Once it's checked, run: npm run answers schedule ${id} <date>`);
   } else if (command === 'schedule') {
     await schedulePrompt(db, Number(value), date);
