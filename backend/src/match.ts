@@ -23,7 +23,7 @@ function singular(word: string): string {
 }
 
 /** Finds the answer someone typed, forgiving small typos when only one answer is that close. */
-export function findAnswer(text: string, keys: Map<string, number>): number | undefined {
+export function findAnswer<T>(text: string, keys: Map<string, T>): T | undefined {
   const words = toWords(text);
   const key = words.join('');
   const exact = keys.get(key);
@@ -31,7 +31,7 @@ export function findAnswer(text: string, keys: Map<string, number>): number | un
   const allowed = key.length >= 9 ? 2 : key.length >= 5 ? 1 : 0;
   if (!allowed) return undefined;
   let best = allowed + 1;
-  let closest: [string, number][] = [];
+  let closest: [string, T][] = [];
   for (const [candidate, answer] of keys) {
     if (Math.abs(candidate.length - key.length) > allowed || candidate.length < 5) continue;
     const distance = edits(key, candidate);
