@@ -67,6 +67,15 @@ interface Look {
   fur: Color[];
   scarf: Color[];
 }
+/** The part around his neck, which hangs down by `sag` in the middle. */
+const scarfWrap = (d: Layer, top: number, sag: number, { scarf: [red, deep, bright] }: Look) => {
+  for (let x = 8; x <= 27; x++) {
+    const y = top + Math.round((1 - ((x - 17.5) / 9.5) ** 2) * sag);
+    rect(d, x, y, 1, 3, red);
+    d.set(x, y, bright);
+    if (x < 12 || x % 5 === 0) d.set(x, y + 2, deep);
+  }
+};
 const scarfEnd = (d: Layer, x: number, y: number, long: number, { flap, scarf }: Look) => {
   for (let i = 0; i < long; i++) {
     const wave = Math.sin(i * 0.4 + (flap / FLAPS) * Math.PI * 2);
@@ -83,7 +92,6 @@ const dots = (d: Layer, places: number[][], color: Color) => {
 function paintFront(d: Layer, look: Look) {
   const { pose, breath, blink, twitch } = look;
   const [fur, dark, light, pale] = look.fur;
-  const [red, deep, bright] = look.scarf;
   const cheer = pose === 'cheer';
 
   // Body, with his side turned away from the fire in the shade
@@ -167,12 +175,7 @@ function paintFront(d: Layer, look: Look) {
   rect(d, 26, 13 + hy, 2, 1, CHEEK);
 
   // Scarf
-  for (let x = 8; x <= 27; x++) {
-    const y = 18 + by + Math.round((1 - ((x - 17.5) / 9.5) ** 2) * 2);
-    rect(d, x, y, 1, 3, red);
-    d.set(x, y, bright);
-    if (x < 12 || x % 5 === 0) d.set(x, y + 2, deep);
-  }
+  scarfWrap(d, 18 + by, 2, look);
   scarfEnd(d, 12, 22 + by, 8, look);
 
   // Arms
@@ -196,7 +199,6 @@ function paintFront(d: Layer, look: Look) {
 /** From the side, for when he runs. */
 function paintSide(d: Layer, look: Look) {
   const [fur, dark, light, pale] = look.fur;
-  const [red, deep, bright] = look.scarf;
   const { twitch } = look;
   // Far foot, body, near leg and tail
   ell(d, 27, 35, 4.6, 2.6, dark);
@@ -249,12 +251,7 @@ function paintSide(d: Layer, look: Look) {
   d.set(27, 8, WHITE);
   rect(d, 25, 13, 2, 1, CHEEK);
   // Scarf and arm
-  for (let x = 8; x <= 27; x++) {
-    const y = 19 + Math.round((1 - ((x - 17.5) / 9.5) ** 2) * 1.6);
-    rect(d, x, y, 1, 3, red);
-    d.set(x, y, bright);
-    if (x < 12 || x % 5 === 0) d.set(x, y + 2, deep);
-  }
+  scarfWrap(d, 19, 1.6, look);
   scarfEnd(d, 15, 22, 9, look);
   ell(d, 24.5, 26, 4.6, 2.8, fur);
   rect(d, 22, 28, 6, 1, dark);
