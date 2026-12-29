@@ -25,3 +25,12 @@ test('short words have to be spelled right', () => {
   expect(findAnswer('sea urchn', keys)).toBe(1);
   expect(findAnswer('ice craem cone', keys)).toBe(2);
 });
+
+test('five-letter words can have letters swapped, missing or added, but not changed', () => {
+  const keys = list('bread', 'cloud', 'spear');
+  for (const text of ['break', 'clout', 'smear'])
+    expect(findAnswer(text, keys), text).toBeUndefined();
+  expect(findAnswer('braed', keys)).toBe(0);
+  expect(findAnswer('clodu', keys)).toBe(1);
+  expect(findAnswer('speear', keys)).toBe(2);
+});
