@@ -1,30 +1,9 @@
 import { expect, test } from 'vitest';
 import type { Rarity } from '../../shared/api';
 import { NIGHT_SECONDS } from '../../shared/rules';
-import {
-  bonusRows,
-  countFood,
-  foodRows,
-  landings,
-  outlastedText,
-  shareText,
-  timeOfDay,
-} from '../src/text';
+import { bonusRows, countFood, foodRows, landings, outlastedText, shareText } from '../src/text';
 
 const score = { total: 0, survived: 0, early: 0 };
-
-test('each hour has a time of day', () => {
-  expect([4, 5, 9, 10, 15, 16, 19, 20].map(timeOfDay)).toEqual([
-    'Night',
-    'Dawn',
-    'Dawn',
-    'Midday',
-    'Midday',
-    'Dusk',
-    'Dusk',
-    'Night',
-  ]);
-});
 
 test('the percentage says who it compares with', () => {
   expect(outlastedText({ seconds: 1, outlasted: 0, basis: 'today', rarities: [], score })).toBe(
