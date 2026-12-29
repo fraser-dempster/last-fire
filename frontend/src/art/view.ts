@@ -35,4 +35,9 @@ export interface Opening {
   /** How far down the screen the fire is while the title shows, and once he's landed. */
   up: number;
   down: number;
+  /** Seconds into How to play, where he hangs under his scarf. It runs backwards on the way out. */
+  guide: number;
+  /** How far down the screen his feet are while he hangs there, and how far down the words reach. */
+  rest: number;
+  words: number;
 }

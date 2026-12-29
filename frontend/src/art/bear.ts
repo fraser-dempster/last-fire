@@ -47,7 +47,6 @@ export const coat = (dawn: number) =>
 const NOSE = hex('#22130f');
 const FIRELIGHT = hex('#ffb35c');
 const MOONLIGHT = hex('#9fc0cc');
-const EYE_WHITE = hex('#fff3d6');
 const HONEY = hex('#ffc53d');
 const POT = [hex('#8c4a1e'), hex('#c9752c'), hex('#e59a4c')];
 
@@ -81,14 +80,10 @@ function place(d: Layer, x: number, y: number, picture: string, colors: Record<s
   );
 }
 
-type Eyes = 'open' | 'shut' | 'happy' | 'wide';
+type Eyes = 'open' | 'shut' | 'happy';
 function drawHead(d: Layer, x: number, y: number, c: Coat, eyes: Eyes) {
   place(d, x, y, HEAD, { f: c.fur, d: c.dark, m: c.muzzle, n: NOSE, e: NOSE });
   if (eyes === 'open') return;
-  if (eyes === 'wide') {
-    rect(d, x + 7, y + 4, 3, 3, EYE_WHITE);
-    return d.set(x + 9, y + 5, NOSE);
-  }
   d.set(x + 8, y + 5, eyes === 'happy' ? NOSE : c.fur);
   if (eyes === 'shut') return d.set(x + 7, y + 6, NOSE);
   d.set(x + 8, y + 6, c.fur);
@@ -172,7 +167,7 @@ function paintRunning(d: Layer, c: Coat, step: number) {
 }
 
 /** Stretched out in mid-air, with his scarf streaming behind him. */
-function paintLeaping(d: Layer, c: Coat, step: number) {
+function paintLeaping(d: Layer, c: Coat, eyes: Eyes, step: number) {
   limb(d, [-10, -7, 2.8], [-20, -2, 1.7], { colors: [c.dark] });
   limb(d, [5, -10, 2.6], [15, -9, 1.6], { colors: [c.dark] });
   ell(d, -7, -9, 8, 5.2, c.fur);
@@ -182,7 +177,7 @@ function paintLeaping(d: Layer, c: Coat, step: number) {
   for (let i = 0; i < 11; i++)
     rect(d, 3 - i, -12 + (i > 5 ? step : 0) + (i >> 2), 1, 3, i === 8 ? c.stripe : c.scarf);
   place(d, 4, -12, SCARF, { r: c.scarf, R: c.fold });
-  drawHead(d, 5, -23, c, 'open');
+  drawHead(d, 5, -23, c, eyes);
 }
 /** By his paws, with his face clear of his arms. His legs trail behind as he swings. */
 function paintHanging(d: Layer, c: Coat, eyes: Eyes, lean: number) {
@@ -217,7 +212,7 @@ const picture = cached((key) => {
   const moment = { up: Number(up), sway: Number(sway), eyes };
   if (pose === 'run') paintRunning(d, c, Number(step));
   else if (pose === 'rest') paintLying(d, c, moment);
-  else if (pose === 'leap') paintLeaping(d, c, Number(step));
+  else if (pose === 'leap') paintLeaping(d, c, eyes, Number(step));
   else if (pose === 'hang') paintHanging(d, c, eyes, Number(step));
   else paintSitting(d, c, moment, pose !== 'bare');
   if (light !== 'none') drawRim(d, light === 'fire' ? FIRELIGHT : MOONLIGHT);
@@ -261,13 +256,14 @@ export function drawPose(
   o: { pose: Pose; eyes?: Eyes; light?: 'fire' | 'moon'; sway?: number; step?: number },
   options?: StampOptions,
 ) {
-  const { pose, eyes = 'open', light = 'moon', sway = 0, step = 0 } = o;
+  const { pose, eyes = 'happy', light = 'moon', sway = 0, step = 0 } = o;
   stamp(d, picture([pose, 0, light, 0, sway, eyes, step].join(' ')), x, y, options);
 }
 
+const EYES = hex('#fff3d6');
 /** All that can be seen of him once he's in the tent. */
 export function drawHidingBear(d: Layer, t: number) {
   if (t % 2.7 < 0.15) return;
   const x = TENT.x - 2 + (Math.floor(t * 12) % 2);
-  for (const eye of [x, x + 4]) rect(d, eye, TENT.y - 7, 2, 2, EYE_WHITE);
+  for (const eye of [x, x + 4]) rect(d, eye, TENT.y - 7, 2, 2, EYES);
 }

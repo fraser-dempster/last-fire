@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { cameraAt, OPENING_FOR } from '../src/art/opening';
+import { cameraAt, GUIDE_FOR, OPENING_FOR } from '../src/art/opening';
 import { renderScene } from '../src/art/render';
 import type { SceneView } from '../src/art/view';
 
@@ -37,12 +37,14 @@ for (const [screen, frame] of Object.entries(screens))
   });
 
 test('the camera comes down from the title without leaving a gap', () => {
-  const { w, h, x, y } = screens['tall phone'];
+  const { w, h, x, y: down } = screens['tall phone'];
   const up = h + 47;
-  for (let age = 0; age < OPENING_FOR; age += 0.1) {
-    const data = new Uint32Array(w * h);
-    const frame = { w, h, x, y: Math.round(cameraAt(age, up, y)) };
-    renderScene(data, frame, playing, { y: 160 - up, age, up, down: y });
-    expect(data.every((color) => color >>> 24 === 255)).toBe(true);
-  }
+  // Straight from the title, and from How to play.
+  for (const guide of [0, 0.4, 0.8, GUIDE_FOR])
+    for (let age = 0; age < OPENING_FOR; age += 0.1) {
+      const opening = { y: 160 - up, age, up, down, guide, rest: 129, words: 260 };
+      const data = new Uint32Array(w * h);
+      renderScene(data, { w, h, x, y: Math.round(cameraAt(opening)) }, playing, opening);
+      expect(data.every((color) => color >>> 24 === 255)).toBe(true);
+    }
 });

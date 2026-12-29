@@ -6,7 +6,7 @@ import { drawTitle, TITLE_SEAT } from './title';
 import type { Opening } from './view';
 
 /** When things happen, in seconds after Start. */
-const JUMPS = 0.3;
+export const JUMPS = 0.3;
 /** Just past the top of his jump. */
 const OPENS = 0.55;
 const TOUCHES = 1.8;
@@ -18,8 +18,15 @@ export const OPENING_FOR = TOUCHES + 0.8;
 /** How hard he jumps, and how hard he's pulled back down, in art pixels a second. */
 const LEAP = 225;
 const PULL = 900;
-/** How high the hem of the scarf is above his feet. */
+/** How high the hem of the scarf is above his feet, and when it's spread to hold the words. */
 const HEM = 30;
+const WIDE_HEM = 36;
+/** How long he takes to get to where he hangs for How to play. */
+export const GUIDE_FOR = 1.5;
+/** From up there he's already in the air, so the opening starts this far in. */
+export const SKIPS = TOUCHES - 1.2;
+/** How much room he and the scarf need above his feet up there. */
+export const HANGS = WIDE_HEM + 20;
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const smooth = (k: number) => k * k * (3 - 2 * k);
@@ -31,8 +38,8 @@ const glide = (k: number) => 0.5 - Math.cos(k * Math.PI) / 2;
 const spring = (k: number) => 1 + 3 * (k - 1) ** 3 + 2 * (k - 1) ** 2;
 
 /** Where the fire is on the screen as the camera follows him down. */
-export const cameraAt = (age: number, up: number, down: number) =>
-  lerp(up, down, glide(part(age, 0.4, 1.3)));
+export const cameraAt = ({ age, up, down, guide }: Opening) =>
+  lerp(up, down, glide(guide ? part(age, SKIPS, TOUCHES - 0.12) : part(age, 0.4, 1.3)));
 
 const STEP = 1 / 240;
 /** How far down the screen he is at every step, if he sinks this fast under the scarf. */
@@ -87,36 +94,95 @@ export function floatAt(age: number, { y, up, down }: Opening) {
   };
 }
 
-type Bear = Omit<BearState, 'pose'>;
-/** Napping, crouching, jumping, then floating. Drawn over everything. */
-function drawFlight(d: Layer, bear: Bear, age: number, opening: Opening) {
-  const crouch = smooth(part(age, 0.1, JUMPS - 0.03));
-  // The letters give under him, and spring back when he's off.
-  const since = age - JUMPS;
-  const give = since < 0 ? 2 * crouch : -5 * Math.exp(-since * 8) * Math.cos(since * 24 + 1.1);
-  // It drifts up as well, or its foot would still show on a phone on its side.
-  drawTitle(d, opening.y - 14 * glide(part(age, 0.4, 1.3)), give);
-  const seat = opening.y + TITLE_SEAT.y;
-  if (!age) return drawBear(d, TITLE_SEAT.x, seat, { ...bear, pose: 'rest' });
-  if (since < 0)
-    return drawPose(d, TITLE_SEAT.x, seat + give, { pose: 'rest' }, { tall: 1 - 0.28 * crouch });
+/** Gathers speed, keeps it, then slows down just over the ground. */
+function sinkBy(k: number) {
+  const early = 0.28;
+  const late = 0.22;
+  const speed = 1 / (1 - early / 2 - 0.275 * late);
+  if (k < early) return (speed * k * k) / (2 * early);
+  const slowing = Math.max(0, k - (1 - late));
+  return speed * (k - early / 2 - (0.275 * slowing * slowing) / late);
+}
+/** The same for How to play: up off the title to where he hangs, and down from there on Start. */
+export function hangAt(t: number, { y, age, up, down, guide, rest }: Opening) {
+  const jump = clamp(guide - JUMPS, 0, OPENS - JUMPS);
+  const seat = up + y + TITLE_SEAT.y;
+  // A smaller jump on a small phone, so his scarf opens on the screen and not above it.
+  const room = clamp((seat - HANGS + 12) / 28, 0.4, 1);
+  const top = seat - room * (LEAP * jump - (PULL / 2) * jump * jump);
+  const bob = Math.sin(t * 1.9) * 1.6 * part(guide, 1, GUIDE_FOR);
+  const swing =
+    Math.sin(t * 3.1) *
+    lerp(6, 2.5, part(guide, 0.9, GUIDE_FOR)) *
+    smooth(part(guide, OPENS, 0.9)) *
+    (1 - part(age, TOUCHES - 0.6, TOUCHES - 0.1));
+  const x = lerp(TITLE_SEAT.x, 0, smooth(part(guide, JUMPS, 1.3)));
+  return {
+    x: lerp(x, BEAR.x, smooth(part(age, SKIPS, TOUCHES - 0.05))) + swing,
+    y: lerp(
+      lerp(top, rest, smooth(part(guide, OPENS, GUIDE_FOR))) + bob,
+      down + BEAR.y,
+      sinkBy(part(age, SKIPS, TOUCHES)),
+    ),
+    swing,
+  };
+}
+/** The middle of the scarf while it's spread wide enough for words, or null. */
+export function signAt(t: number, opening: Opening) {
+  if (opening.age || opening.guide < 1) return null;
+  const { x, y, swing } = hangAt(t, opening);
+  return { x: Math.round(x - swing), y: Math.round(y) - WIDE_HEM - 9 };
+}
 
-  const { x, y, swing } = floatAt(age, opening);
-  const feet = y - d.oy;
-  const step = Math.floor(age * 14) % 2 ? 1 : -1;
-  if (age < OPENS - 0.07) return drawPose(d, x, feet, { pose: 'leap', step });
-  const open = Math.max(0, spring(part(age, OPENS - 0.07, OPENS + 0.13)));
+type Bear = Omit<BearState, 'pose'>;
+/** The letters give under him, and spring back when he's off. Then they get out of the way. */
+function drawLeavingTitle(d: Layer, awake: number, { y, up, age, guide }: Opening) {
+  const since = awake - JUMPS;
+  const give =
+    since < 0 ? 2 * crouchAt(awake) : -5 * Math.exp(-since * 8) * Math.cos(since * 24 + 1.1);
+  // On Start the camera leaves them behind, all but their foot on a phone on its side.
+  const rise = guide
+    ? (up + y + 20) * smooth(part(guide, 0.5, 1.1))
+    : 14 * glide(part(age, 0.4, 1.3));
+  drawTitle(d, y - rise, give);
+  return give;
+}
+const crouchAt = (awake: number) => smooth(part(awake, 0.1, JUMPS - 0.03));
+
+/** Napping, crouching, jumping, then floating. Drawn over everything. */
+function drawFlight(d: Layer, bear: Bear, opening: Opening) {
+  const { age, guide } = opening;
+  // Start and How to play both begin with the same jump.
+  const awake = guide || age;
+  const give = drawLeavingTitle(d, awake, opening);
+  const seat = opening.y + TITLE_SEAT.y;
+  if (!awake) return drawBear(d, TITLE_SEAT.x, seat, { ...bear, pose: 'rest' });
+  if (awake < JUMPS) {
+    const tall = 1 - 0.28 * crouchAt(awake);
+    return drawPose(d, TITLE_SEAT.x, seat + give, { pose: 'rest', eyes: 'shut' }, { tall });
+  }
+
+  const { x, y, swing } = guide ? hangAt(bear.t, opening) : floatAt(age, opening);
+  const feet = Math.round(y) - d.oy;
+  if (awake < OPENS - 0.07)
+    return drawPose(d, x, feet, { pose: 'leap', step: Math.floor(awake * 14) % 2 ? 1 : -1 });
+  const wide = part(guide, OPENS, 1) * (1 - part(age, SKIPS, SKIPS + 0.35));
+  const slant = clamp(swing / 3, -2, 2);
+  const shape = {
+    open: Math.max(0, spring(part(awake, OPENS - 0.07, OPENS + 0.13))),
+    spread: wide && spring(wide),
+    slant,
+  };
   const hem = x - swing;
   // It stretches while it takes his weight.
-  const over = feet - HEM - 3 * Math.sin(Math.PI * part(age, OPENS, OPENS + 0.24));
-  const lean = clamp(swing / 3, -2, 2);
-  drawCanopy(d, hem, over, open, lean);
-  drawCords(d, [x, feet], [hem, over], open);
+  const stretch = 3 * Math.sin(Math.PI * part(awake, OPENS, OPENS + 0.24));
+  const over = Math.round(feet - lerp(HEM, WIDE_HEM, wide) - stretch);
+  drawCanopy(d, hem, over, shape);
+  drawCords(d, [x, feet], [hem, over], shape);
   drawPose(d, x, feet, {
     pose: 'hang',
-    eyes: age < 0.8 ? 'wide' : 'happy',
     light: age > 1.2 ? 'fire' : 'moon',
-    step: Math.round(lean),
+    step: Math.round(slant),
   });
 }
 
@@ -140,13 +206,16 @@ function drawTouchdown(d: Layer, age: number) {
   const air = 1 - smooth(part(age, 0, 0.26));
   if (age < 0.05) {
     const hem = y - 13 - 17 * air;
-    drawCanopy(d, x, hem, 1);
-    drawCords(d, [x, y], [x, hem], 1);
-    drawPose(d, x, y, { pose: 'hang', eyes: 'happy', light: 'fire' }, { tall: 0.94 });
+    drawCanopy(d, x, hem, { open: 1 });
+    drawCords(d, [x, y], [x, hem], { open: 1 });
+    drawPose(d, x, y, { pose: 'hang', light: 'fire' }, { tall: 0.94 });
     return;
   }
   if (age < 0.19)
-    drawCanopy(d, x + 5 * (1 - air), y - 12 - 18 * air, air * 0.95, -8 * air * (1 - air));
+    drawCanopy(d, x + 5 * (1 - air), y - 12 - 18 * air, {
+      open: air * 0.95,
+      slant: -8 * air * (1 - air),
+    });
   drawPose(
     d,
     x,
@@ -174,6 +243,10 @@ function drawDust(d: Layer, age: number) {
   }
 }
 
+/** How far down the screen the words reach, so the moon can keep below them. */
+export const wordsReach = ({ age, guide, words }: Opening) =>
+  words * smooth(part(guide, OPENS, 1.2)) * (1 - smooth(part(age, SKIPS, TOUCHES)));
+
 /** Whether he's still in the air, or on the title. */
 export const isAloft = ({ age }: Opening) => age < TOUCHES;
 /** What goes behind the flames, once he's down. */
@@ -182,6 +255,6 @@ export function drawLanding(d: Layer, { age }: Opening) {
 }
 /** What goes in front of everything. */
 export function drawOpening(d: Layer, bear: Bear, opening: Opening) {
-  if (isAloft(opening)) drawFlight(d, bear, opening.age, opening);
+  if (isAloft(opening)) drawFlight(d, bear, opening);
   else drawDust(d, opening.age - TOUCHES);
 }

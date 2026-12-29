@@ -378,9 +378,8 @@ canvas {
   text-align: center;
   pointer-events: none;
 }
-/* An answer and its points, over the fire or in the example on the home page. */
-.label,
-.chip {
+/* An answer and its points, over the fire. */
+.label {
   padding: 5px 8px 3px;
   background: var(--shade);
   color: #14080a;
@@ -392,8 +391,7 @@ canvas {
     -4px 0 var(--ink),
     4px 0 var(--ink);
 }
-.label.common,
-.chip.common {
+.label.common {
   background: #4753b0;
   color: #fff;
 }
@@ -495,40 +493,47 @@ canvas {
   opacity: 0;
 }
 
-/* ---------- Home ---------- */
+/* ---------- How to play, in the sky under Cubby's scarf ---------- */
 
-.example {
-  margin: 12px 4px 0;
-  padding: 10px 8px;
-  background: var(--ink);
+.sign {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: #fff3da;
+  font-size: var(--body);
+  font-weight: inherit;
+  line-height: 1;
+  text-shadow: 0 2px #3a1420;
+  white-space: nowrap;
+  pointer-events: none;
 }
-.panel .example p {
-  margin: 0;
-  color: var(--ember-light);
+.sign span {
+  display: block;
+  transform: translate(-50%, -50%);
 }
-.example ul {
+.rules {
+  position: absolute;
+  right: var(--safe-right);
+  left: var(--safe-left);
   padding: 0;
+  line-height: 1;
   list-style: none;
+  text-align: center;
+  text-shadow: var(--outline);
+  pointer-events: none;
 }
-.example li {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 8px;
+.rules:not(.open) li {
+  visibility: hidden;
 }
-
-/* Side by side where there's room, so the camp isn't hidden. */
-@container app (min-width: 700px) and (min-height: 521px) {
-  .panel.home,
-  .panel.loading {
-    width: 640px;
-  }
-  .example ul {
-    display: flex;
-    justify-content: center;
-    gap: 20px;
-  }
+.rules li + li {
+  margin-top: 42px;
+}
+.rules b {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--legendary);
+  font-size: var(--title);
+  font-weight: inherit;
 }
 
 /* ---------- Awkward screens ---------- */
@@ -559,14 +564,6 @@ canvas {
   .panel .total b {
     display: inline;
   }
-  .example {
-    margin-top: 8px;
-    padding: 6px 8px 8px;
-  }
-  /* Two answers are enough to show the idea. */
-  .example li:nth-child(2) {
-    display: none;
-  }
 }
 /* Not much height, usually because the keyboard is open. */
 @container app (max-height: 480px) {
@@ -587,8 +584,8 @@ canvas {
     min-height: 44px;
     margin-top: 10px;
   }
-  .example li {
-    margin-top: 4px;
+  .rules li + li {
+    margin-top: 22px;
   }
 }
 /* A small phone with its keyboard open: every line counts. */
@@ -617,6 +614,7 @@ canvas {
     margin: auto 0;
   }
   .tagline,
+  .rules,
   .night,
   .prompt {
     right: calc(min(44cqw, 400px) + 28px + var(--safe-right));
@@ -640,6 +638,36 @@ canvas {
   .prompt span {
     display: inline-block;
     animation: drop 0.2s cubic-bezier(0.3, 1.8, 0.6, 1) backwards;
+  }
+  /* One rule after another, just under his feet. */
+  .rules.open li {
+    animation: drop-in 0.3s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+  }
+  .rules.open li:nth-child(1) {
+    animation-delay: 1s;
+  }
+  .rules.open li:nth-child(2) {
+    animation-delay: 1.17s;
+  }
+  .rules.open li:nth-child(3) {
+    animation-delay: 1.34s;
+  }
+  /* They pull back a little, then flick away to the sides, clear of him. */
+  .rules:not(.open) li {
+    --away: -100cqw;
+    transform: translateX(var(--away));
+    transition:
+      transform 0.27s cubic-bezier(0.5, -0.15, 0.9, 0.5),
+      visibility 0s 0.27s;
+  }
+  .rules:not(.open) li:nth-child(2) {
+    --away: 100cqw;
+  }
+  @keyframes drop-in {
+    from {
+      transform: translateY(-24px);
+      visibility: hidden;
+    }
   }
   .panel.leaving {
     animation: leave 0.24s ease-in forwards;

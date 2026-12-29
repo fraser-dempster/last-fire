@@ -1,5 +1,4 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { Example } from './components/Example';
 import { Result } from './components/Result';
 import { Scene } from './components/Scene';
 import { useGame } from './game/useGame';
@@ -53,23 +52,14 @@ export function App() {
 
   const home = (
     <section>
-      {learning ? (
-        <>
-          <h1>Keep the fire lit until sunrise</h1>
-          <p>Name things that fit tonight’s theme. Every answer feeds the fire.</p>
-          <Example />
-          <p>Rarer answers burn longer and score more.</p>
-        </>
-      ) : (
-        <h1 className="unseen">Cubby</h1>
-      )}
+      <h1 className="unseen">Cubby</h1>
       <button className="main" onClick={game.begin} disabled={game.phase === 'loading'}>
         {game.phase === 'loading' ? 'Gathering wood…' : 'Start'}
       </button>
       <button className="plain" onClick={() => setLearning(!learning)}>
         {learning ? 'Back' : 'How to play'}
       </button>
-      {!learning && <p className="note">One try a night</p>}
+      <p className="note">One try a night</p>
     </section>
   );
 
@@ -80,6 +70,7 @@ export function App() {
         step={game.step}
         panel={panel}
         opening={opening}
+        learning={learning}
         landing={landing}
         onLanded={game.play}
         date={game.today?.date}
@@ -94,11 +85,11 @@ export function App() {
         </h1>
       )}
       {landing && (
-        <div className={`panel leaving ${learning ? '' : 'opening'}`} inert>
+        <div className="panel leaving opening" inert>
           {home}
         </div>
       )}
-      <div className={`panel ${opening && !learning ? 'opening' : game.phase}`} ref={panel}>
+      <div className={`panel ${opening ? 'opening' : game.phase}`} ref={panel}>
         {game.phase === 'over' && game.result && game.today ? (
           <Result date={game.today.date} result={game.result} />
         ) : game.phase === 'error' ? (

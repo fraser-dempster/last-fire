@@ -2,7 +2,7 @@ import { RARITIES } from '../../../shared/rules';
 import { drawBear, type Pose } from './bear';
 import { stamp, type Layer } from './draw';
 import { drawFire } from './fire';
-import { flamePicture, foodPicture } from './food';
+import { foodPicture } from './food';
 import { PILE } from './layout';
 import { drawPile } from './logs';
 import { drawCanopy, drawCords } from './parachute';
@@ -29,8 +29,17 @@ export const PIECES: Piece[] = [
     file: 'parachute.ts',
     area: [70, 56, 35, 48],
     draw: (d) => {
-      drawCanopy(d, 0, -30, 1);
-      drawCords(d, [0, 0], [0, -30], 1);
+      drawCanopy(d, 0, -30, { open: 1 });
+      drawCords(d, [0, 0], [0, -30], { open: 1 });
+    },
+  },
+  {
+    name: 'Scarf parachute for How to play',
+    file: 'parachute.ts',
+    area: [106, 64, 53, 60],
+    draw: (d) => {
+      drawCanopy(d, 0, -36, { open: 1, spread: 1 });
+      drawCords(d, [0, 0], [0, -36], { open: 1, spread: 1 });
     },
   },
   {
@@ -61,12 +70,9 @@ export const PIECES: Piece[] = [
     draw: (d) => drawPile(d),
   },
   ...RARITIES.map((rarity): Piece => ({
-    name: `Food and flame for a ${rarity} answer`,
+    name: `Food for a ${rarity} answer`,
     file: 'food.ts',
-    area: [40, 22, 1, 20],
-    draw: (d) => {
-      stamp(d, foodPicture(rarity), 0, -16);
-      stamp(d, flamePicture(rarity), 28, 0);
-    },
+    area: [17, 22, 1, 20],
+    draw: (d) => stamp(d, foodPicture(rarity), 0, -16),
   })),
 ];

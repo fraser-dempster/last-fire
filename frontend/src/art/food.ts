@@ -1,6 +1,6 @@
 import type { Rarity } from '../../../shared/api';
 import { ball, cached, Layer, limb, line, outline, ramp, rect } from './draw';
-import { EDGE, FIRE } from './palette';
+import { EDGE } from './palette';
 
 const BERRY = ramp('#2c3482', '#4753b0', '#7482ea', '#b9c2ff');
 const LEAF = ramp('#2f5a33', '#5f9a3c', '#9cc95a');
@@ -54,27 +54,6 @@ const DRAW: Record<Rarity, (d: Layer) => void> = {
 export const foodPicture = cached((rarity) => {
   const d = new Layer(SIZE, SIZE);
   DRAW[rarity as Rarity](d);
-  outline(d, EDGE);
-  return d;
-});
-
-/** A little flame, bigger the rarer the answer. */
-const FLAMES: Record<Rarity, number> = { common: 6, uncommon: 9, rare: 13, legendary: 17 };
-export const flamePicture = cached((rarity) => {
-  const tall = FLAMES[rarity as Rarity];
-  const wide = Math.ceil(tall * 0.36);
-  const d = new Layer(wide * 2 + 3, tall + 2, wide + 1, tall);
-  // From the outside in, each one smaller and hotter.
-  [1, 0.72, 0.4].forEach((size, i) => {
-    const color = FIRE[3 - i];
-    for (let up = 0; up < tall * size; up++) {
-      const high = up / (tall * size);
-      // Widest a quarter of the way up, then a tip that leans.
-      const half = wide * size * (high < 0.25 ? 0.75 + high : (1 - high) / 0.75);
-      const lean = high ** 2 * wide * 0.4;
-      for (let x = Math.round(lean - half); x <= Math.round(lean + half); x++) d.set(x, -up, color);
-    }
-  });
   outline(d, EDGE);
   return d;
 });

@@ -9,7 +9,7 @@ import { drawLakeLight, paintLake } from './lake';
 import { BEAR, HORIZON, TENT, type Frame } from './layout';
 import { drawPile } from './logs';
 import { drawMist } from './mist';
-import { drawLanding, drawOpening, isAloft } from './opening';
+import { drawLanding, drawOpening, isAloft, wordsReach } from './opening';
 import { drawParty } from './party';
 import {
   drawBirds,
@@ -98,9 +98,9 @@ export function renderScene(
   // Everything after this stands out from the dark: the moon, the eyes and the camp.
   drawVignette(d, { fire: fire + (flare ? flare.left * 0.25 : 0), dawn });
   // Below the words at the top. It slides away as a keyboard takes its room, or it would blink out.
+  const under = Math.max(UNDER_WORDS, opening ? wordsReach(opening) : 0);
   const high =
-    -Math.min(150, frame.y * 0.74, frame.y - UNDER_WORDS) -
-    Math.max(0, MOON_ROOM + 6 - frame.y) * 18;
+    -Math.min(150, frame.y * 0.74, frame.y - under) - Math.max(0, MOON_ROOM + 6 - frame.y) * 18;
   // To the left of the words at the top, over open water.
   const moonX = -Math.round(Math.min(124, frame.x * 0.6));
   const behindTitle =

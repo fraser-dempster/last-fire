@@ -1,6 +1,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Frame } from '../art/layout';
-import { cameraAt, LANDED, OPENING_FOR } from '../art/opening';
+import {
+  cameraAt,
+  GUIDE_FOR,
+  HANGS,
+  JUMPS,
+  LANDED,
+  OPENING_FOR,
+  signAt,
+  SKIPS,
+} from '../art/opening';
 import { renderScene } from '../art/render';
 import type { Opening } from '../art/view';
 import type { Campfire, Label } from '../game/campfire';
@@ -19,12 +28,22 @@ const BELOW = 47;
 /** Room for the title and the bear on top of it, and from there to the words below. */
 const TITLE_ROOM = 56;
 const UNDER_TITLE = 9;
+/** From Cubby's feet to the words of How to play, and from the end of those to the moon. */
+const UNDER_FEET = 16;
+const OVER_MOON = 24;
 /** Every letter of the pixel font is as wide as it is tall. */
 const LETTER = 12;
 const LINE = 1.6;
 /** Room for the line and the prompt at the top, in CSS pixels. */
 const TOP_WORDS = 116;
 const NIGHT_STEPS = 90;
+/** He goes back to his nap this much quicker than he left it. */
+const HURRY = 1.4;
+const RULES = [
+  ['Name things', 'that fit the theme'],
+  ['Rarer answers', 'burn longer'],
+  ['Keep it lit', 'until sunrise'],
+];
 
 interface Props {
   fire: RefObject<Campfire>;
@@ -33,6 +52,8 @@ interface Props {
   panel: RefObject<HTMLElement | null>;
   /** Whether the title is showing, with the camera up over the lake. */
   opening: boolean;
+  /** Whether How to play is open. */
+  learning: boolean;
   /** Whether Cubby is on his way down from it. */
   landing: boolean;
   onLanded(): void;
@@ -47,6 +68,8 @@ interface Space {
   freeHeight: number;
   /** The panel is beside the fire instead of below it. */
   beside: boolean;
+  /** How tall the words of How to play are. */
+  wordsHeight: number;
 }
 
 /** Eases the camera to where it should be, like when a keyboard opens. */
@@ -59,21 +82,34 @@ function pixelSize({ width, height }: Space, dpr: number) {
   return Math.max(Math.round(2 * dpr), Math.round(smallest));
 }
 
-export function Scene({ fire, step, panel, opening, landing, onLanded, date }: Props) {
+/** Where he hangs for How to play: a little above the middle, where people look first. */
+function hangingIn(free: number, words: number) {
+  const spare = free - HANGS - UNDER_FEET - words;
+  const rest = Math.round(Math.max(4, spare * 0.36)) + HANGS;
+  return { rest, words: rest + UNDER_FEET + words + OVER_MOON };
+}
+
+export function Scene({ fire, step, panel, opening, learning, landing, onLanded, date }: Props) {
   // Slow the first time, so it's done before he jumps instead of as he lands.
   const night = useMemo(() => date && nightText(date), [date]);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const rules = useRef<HTMLOListElement>(null);
   const space = useRef<Space>(null);
   const aloft = useRef(opening);
+  const reading = useRef(learning);
   const jumping = useRef(landing);
   useLayoutEffect(() => {
     aloft.current = opening;
+    reading.current = learning;
     jumping.current = landing;
-  }, [opening, landing]);
+  }, [opening, learning, landing]);
   const [shown, setShown] = useState({
     /** Where the words under the title go, while it's in sight. */
     tagline: null as number | null,
+    /** Where How to play goes: its name on the scarf, and the words below him. */
+    sign: null as { left: number; top: number } | null,
+    rules: 0,
     night: 0,
     labels: [] as (Label & { left: number; top: number; highest: number; maxWidth: number })[],
   });
@@ -89,11 +125,13 @@ export function Scene({ fire, step, panel, opening, landing, onLanded, date }: P
         freeWidth: beside ? card.left - BORDER - box.left : box.width,
         freeHeight: beside ? box.height : card.top - BORDER - box.top,
         beside,
+        wordsHeight: rules.current?.offsetHeight ?? 0,
       };
     };
     measure();
     const watcher = new ResizeObserver(measure);
-    for (const element of [root.current, panel.current]) if (element) watcher.observe(element);
+    for (const element of [root.current, panel.current, rules.current])
+      if (element) watcher.observe(element);
     return () => watcher.disconnect();
   }, [panel]);
 
@@ -106,6 +144,9 @@ export function Scene({ fire, step, panel, opening, landing, onLanded, date }: P
     /** Where the camera came down from, when it set off, and where the title is in the sky. */
     let drop: { from: number; at: number | null; title: number } | null = null;
     let landed = false;
+    /** Seconds into How to play. */
+    let guide = 0;
+    let hang = { rest: 0, words: 0 };
     let last = clock();
     let drawn = -Infinity;
     let request = requestAnimationFrame(function draw(refreshed) {
@@ -142,23 +183,35 @@ export function Scene({ fire, step, panel, opening, landing, onLanded, date }: P
       // Only the height eases: moving sideways means drawing the whole landscape again.
       let title: Opening | null = null;
       if (aloft.current) {
+        // Kept from here on: the text box needs less room than the buttons, so it would all shift.
+        hang = hangingIn(free, room.wordsHeight / size);
         fireY = h + BELOW;
         const foot = Math.round(Math.max(TITLE_ROOM, free * 0.42 + 20));
         drop = { from: fireY, at: null, title: foot - fireY };
         landed = false;
-        title = { y: drop.title, age: 0, up: fireY, down: target };
+        const way = reading.current ? dt : -dt * HURRY;
+        guide = calm.matches ? 0 : between(0, guide + way, GUIDE_FOR);
+        if (calm.matches && reading.current) guide = GUIDE_FOR;
+        title = { ...hang, y: drop.title, age: 0, up: fireY, down: target, guide };
       } else if (drop && (jumping.current || landed)) {
-        drop.at ??= now;
+        if (drop.at === null) {
+          // Until he jumps, How to play and Start look the same.
+          const jumped = guide >= JUMPS;
+          drop.at = now - (jumped ? SKIPS : guide);
+          if (!jumped) guide = 0;
+        }
+        if (guide) guide = Math.min(GUIDE_FOR, guide + dt);
         const age = calm.matches ? OPENING_FOR : now - drop.at;
-        if (age < LANDED) fireY = cameraAt(age, drop.from, target);
+        if (age < OPENING_FOR)
+          title = { ...hang, y: drop.title, age, up: drop.from, down: target, guide };
+        else drop = null;
+        if (title && age < LANDED) fireY = cameraAt(title);
         else if (landed) fireY = follow(fireY!, target, dt);
         else {
           fireY = target;
           landed = true;
           onLanded();
         }
-        if (age < OPENING_FOR) title = { y: drop.title, age, up: drop.from, down: target };
-        else drop = null;
       } else if (fireY === null || widthChanged || Math.abs(target - fireY) < 0.5) fireY = target;
       else fireY = follow(fireY, target, dt);
       const frame: Frame = {
@@ -172,8 +225,11 @@ export function Scene({ fire, step, panel, opening, landing, onLanded, date }: P
       const shake = calm.matches ? 0 : between(-SPARE, Math.round(fire.current.shake), SPARE);
       canvas.current!.style.transform = shake ? `translateX(${shake * size}px)` : '';
 
-      const under = title && !title.age ? frame.y + title.y + UNDER_TITLE : null;
+      const under = title && !title.age && !title.guide ? frame.y + title.y + UNDER_TITLE : null;
+      const sign = title && reading.current ? signAt(now, title) : null;
       setShown({
+        sign: sign && { left: (frame.x - SPARE + sign.x) * size, top: sign.y * size },
+        rules: (hang.rest + UNDER_FEET) * size,
         tagline: under !== null && under + 8 < free ? under * size : null,
         // In whole steps, so it grows by a pixel at a time like everything else.
         night: Math.round(fire.current.view(now).night * NIGHT_STEPS) / NIGHT_STEPS,
@@ -233,6 +289,27 @@ export function Scene({ fire, step, panel, opening, landing, onLanded, date }: P
         <p className="tagline" style={{ top: shown.tagline }}>
           The daily fire
         </p>
+      )}
+      {shown.sign && (
+        <h2
+          className="sign"
+          style={{ transform: `translate(${shown.sign.left}px, ${shown.sign.top}px)` }}
+        >
+          <span>How to play</span>
+        </h2>
+      )}
+      {(opening || landing) && (
+        <ol
+          className={`rules ${opening && learning ? 'open' : ''}`}
+          ref={rules}
+          style={{ top: shown.rules }}
+        >
+          {RULES.map(([what, why]) => (
+            <li key={what}>
+              <b>{what}</b> <span>{why}</span>
+            </li>
+          ))}
+        </ol>
       )}
     </div>
   );
