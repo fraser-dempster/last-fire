@@ -72,7 +72,7 @@ For the shared one, copy `backend/.env.example` to `backend/.env` and set `DATAB
 
 1. Make a branch: `git switch -c your-change`
 2. Run `npm run format`, `npm run typecheck` and `npm test`
-3. Push it and open a pull request
+3. Push it and open a pull request. If it changes how the game looks, attach before and after screenshots
 
 ## License
 

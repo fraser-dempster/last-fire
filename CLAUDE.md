@@ -19,7 +19,11 @@ Read `README.md` for the layout and commands, and `design/README.md` before touc
    npm test
    npm run build
    ```
-6. **Open a pull request** with `git push -u origin HEAD`, then `gh pr create`. Say what changed, why, and how you checked it. For anything visible, say where to look, and add a screenshot if you can.
+6. **Open a pull request** with `git push -u origin HEAD`, then `gh pr create`. Say what changed, why, and how you checked it. If it changes anything players can see, say where to look and always attach screenshots:
+   - Show before and after, at phone and computer size.
+   - Attach them to the pull request with `gh pr edit --attach before.png --attach after.png` (update `gh` if it doesn't know `--attach`). Don't commit them just for this.
+   - Use the example prompt from `backend/examples`, never a real one.
+   - If the look changes again before it's merged, replace them.
 7. **Stop there.** Don't merge unless the person you're working with tells you to, and never while the checks are failing.
 
 If `main` has moved on, rebase your branch onto it rather than merging, then push with `git push --force-with-lease`. Before rebasing, fetch and check whether anyone else has commits on the branch or has built another branch on it. If so, tell the person you're working with, since they'll need to move their work onto the new commits. If a conflict is in code you didn't write, keep what both sides meant to do, and ask if you can't tell.
