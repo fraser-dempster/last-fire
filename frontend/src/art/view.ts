@@ -30,6 +30,9 @@ export interface SceneView {
 export interface Opening {
   /** Where the letters stand. */
   y: number;
-  /** How far down he has jumped, from 0 (still on the title) to 1. */
-  drop: number;
+  /** Seconds since Start was pressed. 0 while he's still napping up there. */
+  age: number;
+  /** How far down the screen the fire is while the title shows, and once he's landed. */
+  up: number;
+  down: number;
 }

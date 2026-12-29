@@ -5,6 +5,7 @@ import { drawFire } from './fire';
 import { flamePicture, foodPicture } from './food';
 import { PILE } from './layout';
 import { drawPile } from './logs';
+import { drawCanopy, drawCords } from './parachute';
 import { drawTitle } from './title';
 
 export interface Piece {
@@ -17,12 +18,21 @@ export interface Piece {
 
 /** Every piece on the art page. Add new art here. The landscape shows up in the whole scene. */
 export const PIECES: Piece[] = [
-  ...(['watch', 'run', 'cheer', 'rest'] as Pose[]).map((pose): Piece => ({
+  ...(['watch', 'run', 'cheer', 'rest', 'leap', 'hang', 'bare'] as Pose[]).map((pose): Piece => ({
     name: `Bear, ${pose}`,
     file: 'bear.ts',
     area: [70, 56, 28, 48],
     draw: (d, view) => drawBear(d, 0, 0, { pose, ...view }),
   })),
+  {
+    name: 'Scarf parachute',
+    file: 'parachute.ts',
+    area: [70, 56, 35, 48],
+    draw: (d) => {
+      drawCanopy(d, 0, -30, 1);
+      drawCords(d, [0, 0], [0, -30], 1);
+    },
+  },
   {
     name: 'Campfire',
     file: 'fire.ts',

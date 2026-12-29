@@ -1,4 +1,4 @@
-import { cached, clamp, dither, hash, hex, Layer, mix, ramp } from './draw';
+import { cached, clamp, dither, hash, hex, Layer, mix, ramp, type Color } from './draw';
 import type { Land } from './land';
 import { HORIZON } from './layout';
 import { SKY, WHITE } from './palette';
@@ -60,21 +60,30 @@ const RINGS = [
   [36, 0.06],
 ];
 /** A full moon in three flat tones, inside flat rings of its own light. */
-export function drawMoon(d: Layer, land: Land, x: number, y: number) {
+/** Every pixel of the moon and its rings, worked out once: where, its color, and how see-through. */
+const MOON_PIXELS = (() => {
   const r = 11;
   const out = RINGS[RINGS.length - 1][0];
+  const all: [x: number, y: number, color: Color, amount: number][] = [];
   for (let j = -out; j <= out; j++)
     for (let i = -out; i <= out; i++) {
-      if (!land.isSky(x + i, y + j)) continue;
       const far = Math.hypot(i, j);
       if (far > r + 0.3) {
         const ring = RINGS.find(([end]) => far + (dither(i, j) - 0.5) * 1.4 < end);
-        if (ring) d.blend(x + i, y + j, GLOW, ring[1]);
+        if (ring) all.push([i, j, GLOW, ring[1]]);
         continue;
       }
       const sea = SEAS.some(([sx, sy, size]) => Math.hypot(i - sx, (j - sy) * 1.2) < size);
       const shade = Math.hypot(i + 3, j + 3) > r + 1;
-      d.set(x + i, y + j, MOON[2 - (sea ? 1 : 0) - (shade ? 1 : 0)]);
+      all.push([i, j, MOON[2 - (sea ? 1 : 0) - (shade ? 1 : 0)], 1]);
+    }
+  return all;
+})();
+export function drawMoon(d: Layer, land: Land, x: number, y: number) {
+  for (const [i, j, color, amount] of MOON_PIXELS)
+    if (land.isSky(x + i, y + j)) {
+      if (amount === 1) d.set(x + i, y + j, color);
+      else d.blend(x + i, y + j, color, amount);
     }
 }
 

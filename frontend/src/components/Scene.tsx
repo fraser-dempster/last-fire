@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { Frame } from '../art/layout';
+import { cameraAt, LANDED, OPENING_FOR } from '../art/opening';
 import { renderScene } from '../art/render';
 import type { Opening } from '../art/view';
 import type { Campfire, Label } from '../game/campfire';
@@ -15,8 +16,6 @@ const SPARE = 4;
 const BORDER = 8;
 /** How far below the screen the fire is while the title shows, in art pixels. */
 const BELOW = 47;
-/** How long the camera takes to come down to it, in seconds. */
-const DROP_FOR = 1.1;
 /** Room for the title and the bear on top of it, and from there to the words below. */
 const TITLE_ROOM = 56;
 const UNDER_TITLE = 9;
@@ -34,6 +33,9 @@ interface Props {
   panel: RefObject<HTMLElement | null>;
   /** Whether the title is showing, with the camera up over the lake. */
   opening: boolean;
+  /** Whether Cubby is on his way down from it. */
+  landing: boolean;
+  onLanded(): void;
   /** Which night it is, for the line at the top. */
   date?: string;
 }
@@ -47,8 +49,8 @@ interface Space {
   beside: boolean;
 }
 
-/** Slow at both ends. */
-const ease = (k: number) => k * k * (3 - 2 * k);
+/** Eases the camera to where it should be, like when a keyboard opens. */
+const follow = (y: number, target: number, dt: number) => y + (target - y) * Math.min(1, dt * 9);
 const between = (low: number, value: number, high: number) => Math.max(low, Math.min(high, value));
 
 /** The size of an art pixel in screen pixels. It has to be whole, or some come out fatter. */
@@ -57,14 +59,18 @@ function pixelSize({ width, height }: Space, dpr: number) {
   return Math.max(Math.round(2 * dpr), Math.round(smallest));
 }
 
-export function Scene({ fire, step, panel, opening, date }: Props) {
+export function Scene({ fire, step, panel, opening, landing, onLanded, date }: Props) {
+  // Slow the first time, so it's done before he jumps instead of as he lands.
+  const night = useMemo(() => date && nightText(date), [date]);
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const space = useRef<Space>(null);
   const aloft = useRef(opening);
+  const jumping = useRef(landing);
   useLayoutEffect(() => {
     aloft.current = opening;
-  }, [opening]);
+    jumping.current = landing;
+  }, [opening, landing]);
   const [shown, setShown] = useState({
     /** Where the words under the title go, while it's in sight. */
     tagline: null as number | null,
@@ -99,6 +105,7 @@ export function Scene({ fire, step, panel, opening, date }: Props) {
     let fireY: number | null = null;
     /** Where the camera came down from, when it set off, and where the title is in the sky. */
     let drop: { from: number; at: number | null; title: number } | null = null;
+    let landed = false;
     let last = clock();
     let drawn = -Infinity;
     let request = requestAnimationFrame(function draw(refreshed) {
@@ -138,15 +145,22 @@ export function Scene({ fire, step, panel, opening, date }: Props) {
         fireY = h + BELOW;
         const foot = Math.round(Math.max(TITLE_ROOM, free * 0.42 + 20));
         drop = { from: fireY, at: null, title: foot - fireY };
-        title = { y: drop.title, drop: 0 };
-      } else if (drop) {
+        landed = false;
+        title = { y: drop.title, age: 0, up: fireY, down: target };
+      } else if (drop && (jumping.current || landed)) {
         drop.at ??= now;
-        const k = calm.matches ? 1 : Math.min(1, (now - drop.at) / DROP_FOR);
-        fireY = drop.from + (target - drop.from) * ease(k);
-        if (k < 1) title = { y: drop.title, drop: k };
+        const age = calm.matches ? OPENING_FOR : now - drop.at;
+        if (age < LANDED) fireY = cameraAt(age, drop.from, target);
+        else if (landed) fireY = follow(fireY!, target, dt);
+        else {
+          fireY = target;
+          landed = true;
+          onLanded();
+        }
+        if (age < OPENING_FOR) title = { y: drop.title, age, up: drop.from, down: target };
         else drop = null;
       } else if (fireY === null || widthChanged || Math.abs(target - fireY) < 0.5) fireY = target;
-      else fireY += (target - fireY) * Math.min(1, dt * 9);
+      else fireY = follow(fireY, target, dt);
       const frame: Frame = {
         w,
         h,
@@ -158,7 +172,7 @@ export function Scene({ fire, step, panel, opening, date }: Props) {
       const shake = calm.matches ? 0 : between(-SPARE, Math.round(fire.current.shake), SPARE);
       canvas.current!.style.transform = shake ? `translateX(${shake * size}px)` : '';
 
-      const under = title && !title.drop ? frame.y + title.y + UNDER_TITLE : null;
+      const under = title && !title.age ? frame.y + title.y + UNDER_TITLE : null;
       setShown({
         tagline: under !== null && under + 8 < free ? under * size : null,
         // In whole steps, so it grows by a pixel at a time like everything else.
@@ -179,7 +193,7 @@ export function Scene({ fire, step, panel, opening, date }: Props) {
       });
     });
     return () => cancelAnimationFrame(request);
-  }, [fire, step]);
+  }, [fire, step, onLanded]);
 
   return (
     <div className="scene" ref={root}>
@@ -201,10 +215,10 @@ export function Scene({ fire, step, panel, opening, date }: Props) {
           {label.text}
         </div>
       ))}
-      {!opening && (
+      {!opening && !landing && (
         <div className="night">
           <span>Cubby</span>
-          {date && <span>{nightText(date)}</span>}
+          {night && <span>{night}</span>}
           <div
             className="line"
             role="progressbar"
@@ -217,7 +231,7 @@ export function Scene({ fire, step, panel, opening, date }: Props) {
       )}
       {shown.tagline !== null && (
         <p className="tagline" style={{ top: shown.tagline }}>
-          The daily feed
+          The daily fire
         </p>
       )}
     </div>

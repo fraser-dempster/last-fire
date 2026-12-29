@@ -1,4 +1,4 @@
-import { cached, clamp, dither, hex, Layer, limb, outline, stamp } from './draw';
+import { cached, hex, Layer, limb, outline, stamp } from './draw';
 
 type Point = [x: number, y: number];
 /** Each letter as the lines a fat brush would follow. */
@@ -70,16 +70,15 @@ const LINE = hex('#0a1220');
 /** How far the letters stick out below. */
 const THICK = 3;
 
-const letters = cached(() => {
-  const face = new Layer(WIDE + 4, TITLE_HIGH + THICK + 4, 2, 2);
-  [...NAME].forEach((letter, n) => {
-    for (const path of LETTERS[letter])
-      path.slice(1).forEach(([x, y], i) => {
-        const [fromX, fromY] = path[i];
-        limb(face, [fromX + n * NEXT, fromY, BRUSH], [x + n * NEXT, y, BRUSH], { colors: [FACE] });
-      });
-  });
-  const d = new Layer(face.w, face.h, WIDE / 2 + 2, TITLE_HIGH + 2);
+/** One letter, by its place in the name. Its foot is in the middle. */
+const letter = cached((n) => {
+  const face = new Layer(NEXT + 2, TITLE_HIGH + THICK + 4, 2, 2);
+  for (const path of LETTERS[NAME[Number(n)]])
+    path.slice(1).forEach(([x, y], i) => {
+      const [fromX, fromY] = path[i];
+      limb(face, [fromX, fromY, BRUSH], [x, y, BRUSH], { colors: [FACE] });
+    });
+  const d = new Layer(face.w, face.h, NEXT / 2, TITLE_HIGH + 2);
   face.data.forEach((color, i) => {
     if (!color) return;
     for (let down = 1; down <= THICK; down++)
@@ -89,23 +88,10 @@ const letters = cached(() => {
   outline(d, LINE);
   return d;
 });
-/** How much of the drop it takes the letters to break up. They'd be in the way of the prompt. */
-const GONE_BY = 0.35;
-/** How many steps they break up in. */
-const CRUMBS = 6;
-const crumbled = cached((step) => {
-  const whole = letters('');
-  const d = new Layer(whole.w, whole.h, whole.ox, whole.oy);
-  // In blocks of two by two, or it would look like a fade.
-  whole.data.forEach((color, i) => {
-    const x = (i % whole.w) >> 1;
-    const y = Math.floor(i / whole.w) >> 1;
-    if (dither(x, y) > Number(step) / CRUMBS) d.data[i] = color;
-  });
-  return d;
-});
-/** The name of the game in letters of honey. `y` is where they stand. */
-export function drawTitle(d: Layer, y: number, drop = 0) {
-  const step = Math.ceil(clamp(drop / GONE_BY) * CRUMBS);
-  if (step < CRUMBS) stamp(d, crumbled(String(step)), 0, y);
+/** The name of the game in letters of honey. `y` is where they stand, and `give` how far the two
+ * under Cubby are pushed down. */
+export function drawTitle(d: Layer, y: number, give = 0) {
+  [...NAME].forEach((name, n) =>
+    stamp(d, letter(String(n)), n * NEXT + 12 - WIDE / 2, y + (name === 'B' ? give : 0)),
+  );
 }

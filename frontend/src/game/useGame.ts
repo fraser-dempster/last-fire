@@ -7,7 +7,8 @@ import { Campfire } from './campfire';
 export const clock = () => performance.now() / 1000;
 const wait = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
-export type Phase = 'loading' | 'home' | 'playing' | 'won' | 'finishing' | 'over' | 'error';
+export type Phase =
+  'loading' | 'home' | 'landing' | 'playing' | 'won' | 'finishing' | 'over' | 'error';
 
 /** Connects one run of the game to the backend. */
 export function useGame() {
@@ -79,7 +80,9 @@ export function useGame() {
     }
   }, []);
 
-  const begin = useCallback(async () => {
+  const begin = useCallback(() => setPhase('landing'), []);
+  /** Cubby is down by the fire. The clock only starts now, so nobody pays for the way there. */
+  const play = useCallback(async () => {
     setPhase('playing');
     try {
       await beginRun(run.current.id);
@@ -139,6 +142,7 @@ export function useGame() {
     message,
     fire,
     begin,
+    play,
     submit,
     step,
     reload: load,

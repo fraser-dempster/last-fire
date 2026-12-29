@@ -275,12 +275,14 @@ canvas {
 
 /* ---------- While playing: just the box, so the camp has the screen to itself ---------- */
 
+.panel.landing,
 .panel.playing {
   overflow: visible;
   padding: 0;
   background: none;
   box-shadow: none;
 }
+.panel.landing input,
 .panel.playing input {
   height: 56px;
   margin: 0;
@@ -295,6 +297,7 @@ canvas {
     0 -4px var(--ink),
     0 12px var(--ink);
 }
+.panel.landing .message,
 .panel.playing .message {
   position: absolute;
   right: 0;
@@ -303,6 +306,11 @@ canvas {
   min-height: 0;
   margin: 0;
   text-shadow: var(--outline);
+}
+
+/* It holds its place while Cubby comes down, so the camp ends up in the right spot. */
+.panel.landing {
+  visibility: hidden;
 }
 
 /* ---------- Over the scene ---------- */
@@ -624,6 +632,37 @@ canvas {
   }
   .landed {
     animation: land 0.15s steps(3);
+  }
+  /* These come in once Cubby is down. Only transforms, so a phone doesn't lay the page out again. */
+  .night {
+    animation: drop 0.26s cubic-bezier(0.3, 1.4, 0.6, 1) backwards;
+  }
+  .prompt span {
+    display: inline-block;
+    animation: drop 0.2s cubic-bezier(0.3, 1.8, 0.6, 1) backwards;
+  }
+  .panel.leaving {
+    animation: leave 0.24s ease-in forwards;
+  }
+  @keyframes leave {
+    to {
+      transform: translateY(calc(100% + 40px));
+      visibility: hidden;
+    }
+  }
+  .panel.playing input {
+    animation: rise 0.26s cubic-bezier(0.3, 1.2, 0.6, 1);
+  }
+  @keyframes drop {
+    from {
+      transform: translateY(-48px);
+      visibility: hidden;
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(110px);
+    }
   }
   @keyframes land {
     from {

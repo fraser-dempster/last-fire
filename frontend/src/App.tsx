@@ -1,5 +1,4 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { flushSync } from 'react-dom';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Example } from './components/Example';
 import { Result } from './components/Result';
 import { Scene } from './components/Scene';
@@ -40,16 +39,39 @@ export function App() {
   useVisibleScreen();
   const opening = game.phase === 'home' || game.phase === 'loading';
 
-  function begin() {
-    // Phones only open the keyboard if the box is focused during the tap itself.
-    flushSync(() => void game.begin());
-    input.current?.focus();
-  }
+  const landing = game.phase === 'landing';
+
+  useEffect(() => {
+    // On a touch screen this could open the keyboard, and that's for the player to do.
+    if (game.phase === 'playing' && !navigator.maxTouchPoints) input.current?.focus();
+  }, [game.phase]);
   function submit(event: FormEvent) {
     event.preventDefault();
     game.submit(text);
     setText('');
   }
+
+  const home = (
+    <section>
+      {learning ? (
+        <>
+          <h1>Keep the fire lit until sunrise</h1>
+          <p>Name things that fit tonight’s theme. Every answer feeds the fire.</p>
+          <Example />
+          <p>Rarer answers burn longer and score more.</p>
+        </>
+      ) : (
+        <h1 className="unseen">Cubby</h1>
+      )}
+      <button className="main" onClick={game.begin} disabled={game.phase === 'loading'}>
+        {game.phase === 'loading' ? 'Gathering wood…' : 'Start'}
+      </button>
+      <button className="plain" onClick={() => setLearning(!learning)}>
+        {learning ? 'Back' : 'How to play'}
+      </button>
+      {!learning && <p className="note">One try a night</p>}
+    </section>
+  );
 
   return (
     <main className="app">
@@ -58,9 +80,24 @@ export function App() {
         step={game.step}
         panel={panel}
         opening={opening}
+        landing={landing}
+        onLanded={game.play}
         date={game.today?.date}
       />
-      {game.phase === 'playing' && <h1 className="prompt">{game.today?.prompt}</h1>}
+      {game.phase === 'playing' && (
+        <h1 className="prompt">
+          {game.today?.prompt.split(' ').map((word, i) => (
+            <Fragment key={i}>
+              <span style={{ animationDelay: `${0.08 + i * 0.06}s` }}>{word}</span>{' '}
+            </Fragment>
+          ))}
+        </h1>
+      )}
+      {landing && (
+        <div className={`panel leaving ${learning ? '' : 'opening'}`} inert>
+          {home}
+        </div>
+      )}
       <div className={`panel ${opening && !learning ? 'opening' : game.phase}`} ref={panel}>
         {game.phase === 'over' && game.result && game.today ? (
           <Result date={game.today.date} result={game.result} />
@@ -73,25 +110,7 @@ export function App() {
             </button>
           </section>
         ) : opening ? (
-          <section>
-            {learning ? (
-              <>
-                <h1>Keep the fire lit until sunrise</h1>
-                <p>Name things that fit tonight’s theme. Every answer feeds the fire.</p>
-                <Example />
-                <p>Rarer answers burn longer and score more.</p>
-              </>
-            ) : (
-              <h1 className="unseen">Cubby</h1>
-            )}
-            <button className="main" onClick={begin} disabled={game.phase === 'loading'}>
-              {game.phase === 'loading' ? 'Gathering wood…' : 'Start'}
-            </button>
-            <button className="plain" onClick={() => setLearning(!learning)}>
-              {learning ? 'Back' : 'How to play'}
-            </button>
-            {!learning && <p className="note">You get one night a day.</p>}
-          </section>
+          home
         ) : game.phase === 'won' ? (
           <section role="status">
             <h1>Your fire will last!</h1>
