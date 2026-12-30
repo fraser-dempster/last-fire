@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { openDb } from './db.ts';
+import { forgetPlayers } from './forget.ts';
 import { gameDate, importPrompt, schedulePrompt } from './prompts.ts';
 import { buildServer } from './server.ts';
 
@@ -15,6 +16,13 @@ if (!process.env.DATABASE_URL && process.env.NODE_ENV !== 'production') {
     console.log(`Loaded the example prompt for ${date}.`);
   }
 }
+
+// Every day, and at the start in case it's never up for a whole one.
+const DAY = 24 * 60 * 60 * 1000;
+const forget = () =>
+  forgetPlayers(db).catch((error) => console.error('Could not delete old games:', error.message));
+void forget();
+setInterval(forget, DAY).unref();
 
 const app = buildServer(db, { logger: process.env.NODE_ENV === 'production' });
 const address = await app.listen({
