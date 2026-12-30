@@ -11,6 +11,18 @@ const NOTE_FOR = 4;
 const COPIED = ['Copied, with a link.', 'Paste it to a friend.'];
 const FAILED = ['Sharing didn’t work', 'on this device.'];
 
+/** Phones have a menu for this. False when there isn't one, or it wouldn't open. */
+async function openShareSheet(text: string) {
+  if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return false;
+  try {
+    await navigator.share({ text });
+    return true;
+  } catch (error) {
+    // They closed it, which is up to them.
+    return (error as Error).name === 'AbortError';
+  }
+}
+
 function ShareButton({ date, result }: { date: string; result: FinishResponse }) {
   const [note, setNote] = useState<string[] | null>(null);
   useEffect(() => {
@@ -20,15 +32,12 @@ function ShareButton({ date, result }: { date: string; result: FinishResponse })
   }, [note]);
   async function share() {
     const text = shareText(date, result, location.origin);
+    if (await openShareSheet(text)) return;
     try {
-      if (navigator.share && matchMedia('(pointer: coarse)').matches)
-        await navigator.share({ text });
-      else {
-        await navigator.clipboard.writeText(text);
-        setNote([...COPIED]);
-      }
-    } catch (error) {
-      if ((error as Error).name !== 'AbortError') setNote([...FAILED]);
+      await navigator.clipboard.writeText(text);
+      setNote([...COPIED]);
+    } catch {
+      setNote([...FAILED]);
     }
   }
   return (
