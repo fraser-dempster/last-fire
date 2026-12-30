@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050a16" />
+    <meta name="color-scheme" content="dark" />
+    <title>Cubby: privacy</title>
+  </head>
+  <body>
+    <main class="privacy">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <a class="back" href="/">Back</a>
+      <h1>Privacy</h1>
+      <!-- Everything in a <mark> still has to be filled in. The email comes from links.ts. -->
+      <p class="date">From <mark>date</mark></p>
+      <p class="short">No account, name or email needed. No ads, cookies or trackers.</p>
+
+      <h2>In your browser</h2>
+      <p>
+        The game makes up a <em>random ID</em> and your browser keeps it. It’s how we know you’ve
+        had tonight’s try, and it doesn’t say who you are. Clear this site’s data and your browser
+        forgets it, but we still have what we saved. Private browsing won’t keep it for next time.
+      </p>
+
+      <h2>What we save</h2>
+      <p>
+        When you open the game, that ID and the time. When you play,
+        <em>the answers you enter</em>, even wrong ones, and how long your fire lasted. So please
+        don’t type anything private. Like most websites, our server also keeps a log with your
+        <em>IP address</em>.
+      </p>
+
+      <h2>What it’s for</h2>
+      <p>
+        Running and fixing the game, working out how many campers you outlasted, and adding good
+        answers we missed. The legal reason is our “legitimate interests”: keeping the game fair and
+        making it better.
+      </p>
+
+      <h2>Who has it</h2>
+      <p>
+        <mark>Your name or company</mark> runs Cubby. <mark>Hosts and countries</mark> store it for
+        us. Other players only get fire times, never whose they are. We don’t sell any of it, and we
+        don’t follow you to other sites.
+      </p>
+
+      <h2>For how long</h2>
+      <p>We delete it after <mark>how long</mark>.</p>
+
+      <h2>Your rights</h2>
+      <p>
+        You can ask for a copy of what we have, ask us to correct or delete it, or object to us
+        using it. Send us your ID, so we can find your games:
+      </p>
+      <p id="device">It shows here once you’ve played.</p>
+      <p>
+        If you’re not happy with our answer, you can complain to your country’s data protection
+        authority.
+      </p>
+
+      <h2>Sharing your fire</h2>
+      <p>
+        Your message has the date, how you did and a link to the game. No answers and no ID. You
+        send it yourself, so we never see who gets it.
+      </p>
+
+      <h2>Changes</h2>
+      <p>If any of this changes, we’ll update this page and the date at the top.</p>
+
+      <h2>Ask us</h2>
+      <p>
+        Write to <a id="email"><mark>your email</mark></a
+        >.
+      </p>
+
+      <div class="camp">
+        <canvas id="camp" aria-hidden="true"></canvas>
+        <a class="main" href="/">Back to the fire</a>
+      </div>
+    </main>
+    <script type="module" src="/src/privacy.ts"></script>
+  </body>
+</html>
