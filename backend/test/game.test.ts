@@ -121,13 +121,17 @@ test('everyone gets one night a day, and coming back shows how it went', async (
   assert.equal((await startRun(db, 'a', at(86400))).played, false);
 });
 
-test('leaving halfway uses up the night', async () => {
+test('someone who leaves can come back while their fire burns, but the clock runs on', async () => {
   const { runId } = await startRun(db, 'a', at(0));
   await beginRun(db, runId, at(0));
   await submitAnswer(db, runId, 'cactus', at(2));
-  assert.deepEqual(await startRun(db, 'a', at(10)), { runId, played: true });
-  const finish = await finishRun(db, runId, at(10));
-  assert.deepEqual([finish.seconds, finish.rarities], [10, ['common']]);
+  const night = { elapsed: 10, logs: [{ at: 2, rarity: 'common' }] };
+  assert.deepEqual(await startRun(db, 'a', at(10)), { runId, played: false, night });
+  assert.deepEqual(await beginRun(db, runId, at(10)), night);
+  // The fire had 20 seconds, and cactus gave it 3 more.
+  assert.deepEqual(await startRun(db, 'a', at(23)), { runId, played: true });
+  const finish = await finishRun(db, runId, at(400));
+  assert.deepEqual([finish.seconds, finish.rarities], [23, ['common']]);
 });
 
 test('the clock starts once, even without an answer', async () => {
@@ -233,6 +237,8 @@ test('a file with clashing answers is refused with a reason', () => {
   });
   assert.equal(problems.length, 1);
   assert.match(problems[0], /belongs to both/);
+  const long = checkFile({ ...example, prompt: 'x'.repeat(61) });
+  assert.deepEqual(long.problems, ['"prompt" is longer than 60 characters.']);
 });
 
 test('the API never sends the answers, and rejects bad requests', async () => {
@@ -247,7 +253,7 @@ test('the API never sends the answers, and rejects bad requests', async () => {
   const { runId } = (await send('/api/runs', { deviceId: 'a' })).json();
   assert.equal(
     (await app.inject({ method: 'POST', url: `/api/runs/${runId}/start` })).statusCode,
-    204,
+    200,
   );
   assert.equal(
     (await send(`/api/runs/${runId}/answers`, { text: 'nail' })).json().rarity,

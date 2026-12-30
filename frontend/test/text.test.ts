@@ -5,6 +5,7 @@ import {
   nightText,
   countFood,
   foodRows,
+  headlineFor,
   outlastedText,
   shareText,
   spokenResult,
@@ -85,4 +86,16 @@ test('sharing shows ten logs to a row and a link, and gives away no times', () =
 test('the night is written as a short date', () => {
   expect(nightText('2026-12-31')).toBe('31 Dec');
   expect(nightText('2027-01-01')).toBe('1 Jan');
+});
+
+test('the headline goes by the result once it is there', () => {
+  const lost = { seconds: 20, outlasted: null, basis: 'none' as const, rarities: [], score };
+  expect(headlineFor('playing', null, false)).toBeNull();
+  expect(headlineFor('won', null, true)).toBe('Your fire will last!');
+  expect(headlineFor('finishing', null, true)).toBe('The sun is up!');
+  expect(headlineFor('finishing', null, false)).toBe('The fire is out');
+  expect(headlineFor('over', lost, false)).toBe('The fire went out');
+  expect(headlineFor('over', { ...lost, seconds: NIGHT_SECONDS }, false)).toBe(
+    'You survived the night!',
+  );
 });

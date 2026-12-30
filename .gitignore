@@ -3,6 +3,8 @@ dist
 .env
 .DS_Store
 *.log
+# What the browser tests leave behind when one fails
+test-results
 # Local database
 backend/.data
 # This repo is public. Real answer lists would spoil upcoming days.

@@ -64,10 +64,7 @@ function show(id: string, night: ImageData, { from, to }: { from: number; to: nu
   canvas.getContext('2d')!.putImageData(night, 0, -from);
 }
 
-const night = drawNight();
-show('#sky', night, SKY);
-show('#camp', night, CAMP);
-
+// First, so nobody misses out on these when their browser can't draw.
 const device = savedDevice();
 if (device) document.querySelector('#device')!.textContent = device;
 if (EMAIL) {
@@ -75,3 +72,7 @@ if (EMAIL) {
   link.href = emailLink(EMAIL)!;
   link.textContent = EMAIL;
 }
+
+const night = drawNight();
+show('#sky', night, SKY);
+show('#camp', night, CAMP);
