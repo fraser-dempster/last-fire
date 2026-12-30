@@ -1,6 +1,6 @@
 import type { Rarity } from '../../../shared/api';
 import { ball, cached, Layer, limb, line, outline, ramp, rect } from './draw';
-import { EDGE } from './palette';
+import { EDGE, HONEY } from './palette';
 
 const BERRY = ramp('#2c3482', '#4753b0', '#7482ea', '#b9c2ff');
 const LEAF = ramp('#2f5a33', '#5f9a3c', '#9cc95a');
@@ -9,7 +9,6 @@ const CAP = ramp('#4a2c17', '#6f4524', '#96643a');
 const SALMON = ramp('#b84f45', '#e8705f', '#ff8f7a', '#ffc4b2');
 const BELLY = ramp('#ffe6da');
 const POT = ramp('#7d3a1c', '#b05a2a', '#d8803e', '#f3ad68');
-const HONEY = ramp('#d98a1c', '#ffc53d', '#ffe58f');
 
 /** Every food is drawn on a square this big. */
 const SIZE = 15;

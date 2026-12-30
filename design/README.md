@@ -18,6 +18,7 @@ Run `npm run dev` and open http://localhost:5173/art.html. It shows the whole sc
 | The fire, its sparks and its smoke | `fire.ts`                |
 | The spare log                      | `logs.ts`                |
 | The title on the opening screen    | `title.ts`               |
+| The bees that come for honey       | `bees.ts`                |
 | The eyes in the dark               | `eyes.ts`                |
 | The mist                           | `mist.ts`                |
 | The lake and the light on it       | `lake.ts`                |

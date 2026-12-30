@@ -7,6 +7,10 @@ const HIGH = 27;
 const HALF = 12;
 const POLES = 5;
 
+/** Whether the tent stands in front of this spot on the ground. */
+export const isTent = (x: number, y: number) =>
+  y <= TENT.y && Math.abs(x - TENT.x) <= Math.round((HALF * (y - TENT.y + HIGH)) / HIGH);
+
 /** Two flat sides of canvas around a dark doorway, and the tips of its poles. */
 export function paintTent(land: Land) {
   land.foot = TENT.y;

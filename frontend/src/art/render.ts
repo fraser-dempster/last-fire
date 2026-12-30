@@ -1,7 +1,8 @@
+import { drawBees, ringIn } from './bees';
 import { drawBear, drawHidingBear, type BearState } from './bear';
 import { clamp, hex, Layer } from './draw';
 import { drawEyes } from './eyes';
-import { drawFire, drawSparks, flicker } from './fire';
+import { drawFire, drawRing, drawSparks, flicker } from './fire';
 import { paintGround } from './ground';
 import { paintHills } from './hills';
 import { Land } from './land';
@@ -60,6 +61,8 @@ function drawFireflies(d: Layer, t: number) {
   }
 }
 
+/** From the middle of the points for honey down to where the flames may leap. */
+const POINTS_HIGH = 9;
 /** Shorter skies than this are full of words. */
 const MOON_ROOM = 150;
 /** How far down the screen the moon has to be to clear them. */
@@ -85,18 +88,17 @@ export function renderScene(
   view: SceneView,
   opening: Opening | null = null,
 ) {
-  const { t, fire, dawn, danger, ending, flare } = view;
+  const { t, fire, dawn, danger, ending, leap, honeys, happy, calm } = view;
   const land = getLand(frame);
   const d = new Layer(frame.w, frame.h, frame.x, frame.y, data);
   const caught = ending?.kind === 'caught' ? ending.age : null;
   const sunrise = ending?.kind === 'sunrise' ? ending.age : null;
 
-  const reach =
-    (18 + 165 * fire ** 1.15) * (0.8 + 0.2 * flicker(t)) + (flare ? flare.left * 26 : 0);
+  const reach = (18 + 165 * fire ** 1.15) * (0.8 + 0.2 * flicker(t)) + leap * 40;
   land.light(data, frame, { reach, dawn, danger });
   drawStars(d, land, t, dawn);
   // Everything after this stands out from the dark: the moon, the eyes and the camp.
-  drawVignette(d, { fire: fire + (flare ? flare.left * 0.25 : 0), dawn });
+  drawVignette(d, { fire: fire + leap * 0.3, dawn });
   // Below the words at the top. It slides away as a keyboard takes its room, or it would blink out.
   const under = Math.max(UNDER_WORDS, opening ? wordsReach(opening) : 0);
   const high =
@@ -116,6 +118,7 @@ export function renderScene(
   if (sunrise === null) drawEyes(d, { t, danger, width: frame.w });
   if (dawn < 0.5) drawFireflies(d, t);
   drawMist(d, { t, danger, width: frame.w });
+  if (!calm) for (const age of honeys) drawRing(d, age);
   const dark = Math.round(clamp(1 - fire * 1.6 - dawn) * 4) / 4;
   const shade = { tint: DARK, amount: dark * 0.72 };
   drawPile(d, shade);
@@ -125,12 +128,13 @@ export function renderScene(
     drawBear(d, BEAR.x, BEAR.y - hop, { ...bear, pose: 'cheer' });
   } else if (caught !== null) drawFleeingBear(d, bear, caught);
   else if (opening) drawLanding(d, opening);
-  else drawBear(d, BEAR.x, BEAR.y, { ...bear, pose: 'watch' });
-  drawFire(d, { t, fire, flare });
+  else drawBear(d, BEAR.x, BEAR.y, { ...bear, pose: 'watch', happy });
+  drawFire(d, { t, fire, leap, honeys, room: -ringIn(frame.y).y - POINTS_HIGH });
   if (sunrise !== null) {
     drawBirds(d, t, sunrise);
     drawParty(d, { t, age: sunrise, width: frame.w });
   }
   drawSparks(d, view.sparks);
+  if (view.bees !== null && !calm) drawBees(d, view.bees);
   if (opening) drawOpening(d, bear, opening);
 }
