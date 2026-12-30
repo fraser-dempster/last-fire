@@ -1,5 +1,9 @@
 /** Turns what someone typed into a key, so "The Sea-Urchins" and "sea urchin" are the same. */
 export function toKey(text: string): string {
+  return toWords(text).join('');
+}
+
+function toWords(text: string): string[] {
   return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f'’]/g, '')
@@ -8,8 +12,7 @@ export function toKey(text: string): string {
     .trim()
     .replace(/^(a|an|the|some) (?=.)/, '')
     .split(' ')
-    .map(singular)
-    .join('');
+    .map(singular);
 }
 
 function singular(word: string): string {
@@ -19,8 +22,10 @@ function singular(word: string): string {
   return word.endsWith('s') ? word.slice(0, -1) : word;
 }
 
-/** Finds the answer for a key, forgiving small typos when only one answer is that close. */
-export function findAnswer(key: string, keys: Map<string, number>): number | undefined {
+/** Finds the answer someone typed, forgiving small typos when only one answer is that close. */
+export function findAnswer(text: string, keys: Map<string, number>): number | undefined {
+  const words = toWords(text);
+  const key = words.join('');
   const exact = keys.get(key);
   if (exact !== undefined) return exact;
   const allowed = key.length >= 9 ? 2 : key.length >= 5 ? 1 : 0;
@@ -38,13 +43,15 @@ export function findAnswer(key: string, keys: Map<string, number>): number | und
   }
   if (new Set(closest.map(([, answer]) => answer)).size !== 1) return undefined;
   // Checked last, so ruling out a spelling can't make a tie look like a clear winner.
-  return closest.find(([candidate]) => couldBeTypo(key, candidate))?.[1];
+  return closest.find(([candidate]) => couldBeTypo(words, candidate))?.[1];
 }
 
 /** Whether close spellings are likely the same word, not two real words that look alike. */
-function couldBeTypo(key: string, candidate: string): boolean {
+function couldBeTypo(words: string[], candidate: string): boolean {
   // A different first letter is usually a different word, like "honey" and "money".
-  return key[0] === candidate[0];
+  if (words[0][0] !== candidate[0]) return false;
+  // So is a different short word, like "garden pan" and "garden pot".
+  return words.every((word) => word.length > 3 || candidate.includes(word));
 }
 
 /** How many letters you'd add, remove, change or swap to get from one word to the other. */

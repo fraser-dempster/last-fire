@@ -7,7 +7,7 @@ import type {
 } from '../../shared/api.ts';
 import { burnTime, LOG_GAP, NIGHT_SECONDS, scoreOf, type Log } from '../../shared/rules.ts';
 import type { Db, Queries } from './db.ts';
-import { findAnswer, toKey } from './match.ts';
+import { findAnswer } from './match.ts';
 import { servedDate } from './prompts.ts';
 
 /** With fewer finished runs than this today, compare with everyone who has ever played. */
@@ -121,7 +121,7 @@ export function submitAnswer(
     const rows = await tx.query('select key, answer_id from answer_keys where prompt_id = $1', [
       run.prompt_id,
     ]);
-    const answerId = findAnswer(toKey(text), new Map(rows.map((row) => [row.key, row.answer_id])));
+    const answerId = findAnswer(text, new Map(rows.map((row) => [row.key, row.answer_id])));
     if (answerId === undefined) {
       await save('unknown', null);
       return { result: 'unknown' };
