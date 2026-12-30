@@ -72,7 +72,8 @@ For the shared one, copy `backend/.env.example` to `backend/.env` and set `DATAB
 
 1. Make a branch: `git switch -c your-change`
 2. Run `npm run format`, `npm run typecheck` and `npm test`
-3. Push it and open a pull request. If it changes how the game looks, attach before and after screenshots
+3. Run `npm run test:browser` to play the game in Chrome and in Safari's engine. The first time, get the browsers with `npx playwright install chromium webkit`
+4. Push it and open a pull request. If it changes how the game looks, attach before and after screenshots
 
 ## License
 

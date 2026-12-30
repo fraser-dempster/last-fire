@@ -43,6 +43,10 @@ body {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+noscript {
+  display: block;
+  padding: 24px;
+}
 b,
 h1 {
   font-size: var(--title);
@@ -386,7 +390,12 @@ canvas {
   text-align: center;
   text-shadow: var(--outline);
   text-wrap: balance;
+  overflow-wrap: anywhere;
   pointer-events: none;
+}
+/* So a word that's wider than the screen breaks instead of leaving it. */
+.prompt span {
+  max-width: 100%;
 }
 @container app (min-width: 900px) and (min-height: 600px) {
   .prompt {
@@ -608,7 +617,7 @@ canvas {
   font-size: var(--body);
   font-weight: inherit;
   line-height: 1;
-  text-shadow: 0 2px #3a1420;
+  text-shadow: var(--outline);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -751,6 +760,10 @@ canvas {
   .reward.legendary {
     font-size: var(--title);
   }
+  .prompt {
+    top: calc(var(--safe-top) + 44px);
+    font-size: var(--body);
+  }
 }
 /* A phone on its side: the panel goes beside the fire. */
 @container app (max-height: 520px) and (min-width: 560px) and (min-aspect-ratio: 5/4) {
@@ -764,6 +777,14 @@ canvas {
     min-height: 0;
     max-height: calc(100% - 24px - var(--safe-top) - var(--safe-bottom));
     margin: auto 0;
+  }
+  /* The title needs the rest of the screen. */
+  .panel.opening {
+    width: min(44cqw, 300px);
+  }
+  /* At the bottom, so there's room for the message over it. */
+  .panel.playing {
+    margin-bottom: 0;
   }
   /* No grass behind it here. */
   .links {
@@ -795,6 +816,38 @@ canvas {
 @container app (max-height: 520px) and (min-width: 560px) and (max-width: 660px) {
   .follow b {
     display: none;
+  }
+}
+
+/* Zoomed in a lot, or a tiny window: a page as tall as a small phone, that scrolls. Not while
+   playing, when a keyboard can leave this little room and the text box has to stay in sight. */
+@media (max-height: 400px) and (max-width: 559px) {
+  .game:has(.panel.opening, .panel.over),
+  .game:has(.panel.opening, .panel.over) body {
+    height: auto;
+    overflow: auto;
+  }
+  .app:has(.panel.opening, .panel.over) {
+    position: relative;
+    top: 0;
+    height: 568px;
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
+/* High contrast mode swaps every colour for the player's own, and drops the shadows. */
+@media (forced-colors: active) {
+  .line {
+    outline: 1px solid CanvasText;
+  }
+  .line i {
+    background: Highlight;
+  }
+  .panel.playing input {
+    border: 2px solid CanvasText;
+  }
+  .panel.playing input:focus {
+    outline: 4px solid Highlight;
   }
 }
 

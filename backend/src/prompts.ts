@@ -21,11 +21,16 @@ const isDate = (text: string) =>
 /** A prompt has no day until it's scheduled, so any date in the file is ignored. */
 type UndatedPrompt = Omit<PromptFile, 'date'>;
 
+/** Any longer, and it runs into the text box on a small phone with its keyboard open. */
+const LONGEST_PROMPT = 60;
+
 /** Checks a file and explains every problem at once, so it can be fixed in one go. */
 export function checkFile(file: UndatedPrompt) {
   const problems: string[] = [];
   const keys = new Map<string, string>();
   if (!file.prompt?.trim()) problems.push('"prompt" is missing.');
+  if (file.prompt?.length > LONGEST_PROMPT)
+    problems.push(`"prompt" is longer than ${LONGEST_PROMPT} characters.`);
   if (!Array.isArray(file.answers) || !file.answers.length) problems.push('"answers" is empty.');
   for (const answer of Array.isArray(file.answers) ? file.answers : []) {
     if (!answer.name?.trim()) {
