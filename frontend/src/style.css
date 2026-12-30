@@ -497,13 +497,32 @@ canvas {
   margin-top: 0;
   color: var(--ember-light);
 }
+/* On a sign, so it isn't lost among the numbers. The frame is drawn 8px outside the box. */
 .panel .outlasted {
-  margin-top: 20px;
-  line-height: 20px;
+  /* Just wide enough for "You did better than", so the percentage starts the second line. */
+  width: min(100% - 16px, 328px);
+  margin: 26px auto 8px;
+  padding: 10px 12px;
+  background: var(--panel);
+  box-shadow:
+    inset 0 4px var(--panel-light),
+    inset 0 -4px var(--panel-dark),
+    0 -4px var(--ember-light),
+    0 4px var(--ember),
+    -4px 0 var(--ember),
+    4px 0 var(--ember),
+    0 0 0 4px var(--ink),
+    0 -8px var(--ink),
+    0 8px var(--ink),
+    -8px 0 var(--ink),
+    8px 0 var(--ink);
+  font-size: var(--title);
+  line-height: 1.5;
+  text-shadow: none;
   text-wrap: balance;
 }
 .panel .goodbye {
-  margin-top: 14px;
+  margin-top: 22px;
 }
 .lost .goodbye {
   color: var(--ember-light);
@@ -618,8 +637,14 @@ canvas {
     font-size: var(--body);
   }
 }
+/* The sign needs it too, to keep to two lines. */
+@container app (max-width: 371px) {
+  .panel .outlasted {
+    font-size: var(--body);
+  }
+}
 /* The sun is where this would go. */
-@container app (max-height: 760px) {
+@container app (max-height: 820px) {
   .over:not(.lost) .goodbye {
     display: none;
   }
@@ -639,10 +664,10 @@ canvas {
     margin-top: 14px;
   }
   .panel .outlasted {
-    margin-top: 12px;
+    margin-top: 20px;
   }
   .panel .goodbye {
-    margin-top: 10px;
+    margin-top: 18px;
   }
 }
 /* The oldest small phones, and any phone while its browser's bars are showing. */
@@ -661,7 +686,7 @@ canvas {
   }
   .panel .outlasted,
   .panel .goodbye {
-    margin-top: 8px;
+    margin-top: 16px;
   }
   .bonuses {
     display: none;
@@ -748,6 +773,12 @@ canvas {
   }
 }
 
+/* The same for the sign, where the panel is under half the screen. */
+@container app (max-height: 520px) and (min-width: 560px) and (max-width: 782px) {
+  .panel .outlasted {
+    font-size: var(--body);
+  }
+}
 /* A small phone on its side has no room for it next to the name. */
 @container app (max-height: 520px) and (min-width: 560px) and (max-width: 660px) {
   .follow b {
