@@ -24,18 +24,27 @@ export function findAnswer(key: string, keys: Map<string, number>): number | und
   const exact = keys.get(key);
   if (exact !== undefined) return exact;
   const allowed = key.length >= 9 ? 2 : key.length >= 5 ? 1 : 0;
-  let best = allowed + 1;
-  let found = new Set<number>();
   if (!allowed) return undefined;
+  let best = allowed + 1;
+  let closest: [string, number][] = [];
   for (const [candidate, answer] of keys) {
     if (Math.abs(candidate.length - key.length) > allowed || candidate.length < 5) continue;
     const distance = edits(key, candidate);
     if (distance < best) {
       best = distance;
-      found = new Set([answer]);
-    } else if (distance === best) found.add(answer);
+      closest = [];
+    }
+    if (distance === best && distance <= allowed) closest.push([candidate, answer]);
   }
-  return best <= allowed && found.size === 1 ? [...found][0] : undefined;
+  if (new Set(closest.map(([, answer]) => answer)).size !== 1) return undefined;
+  // Checked last, so ruling out a spelling can't make a tie look like a clear winner.
+  return closest.find(([candidate]) => couldBeTypo(key, candidate))?.[1];
+}
+
+/** Whether close spellings are likely the same word, not two real words that look alike. */
+function couldBeTypo(key: string, candidate: string): boolean {
+  // A different first letter is usually a different word, like "honey" and "money".
+  return key[0] === candidate[0];
 }
 
 /** How many letters you'd add, remove, change or swap to get from one word to the other. */
