@@ -147,8 +147,16 @@ const digitPicture = cached((key) => {
 });
 
 const wideOfAll = (score: string) => [...score].reduce((wide, digit) => wide + wideOf(digit), 0);
-/** The middle of the last number, from the middle of the screen. */
-export const scoreEnd = (score: string) => wideOfAll(score) / 2 - 2 - wideOf('0') / 2;
+/** How far the top of a number is to the right of its middle, like the 4's. */
+function topOff(digit: string) {
+  const points = DIGITS[digit].flat();
+  const top = Math.min(...points.map(([, y]) => y));
+  const across = points.filter(([, y]) => y === top).map(([x]) => x);
+  return Math.round((Math.min(...across) + Math.max(...across)) / 2 - 12);
+}
+/** The middle of the top of the last number, from the middle of the screen. */
+export const scoreEnd = (score: string) =>
+  wideOfAll(score) / 2 - 2 - wideOf('0') / 2 + topOff(score.at(-1)!);
 
 /** The score in the letters of the title. `footOf` says how far down each one stands, by its place. */
 export function drawScore(d: Layer, score: string, won: boolean, footOf: (n: number) => number) {

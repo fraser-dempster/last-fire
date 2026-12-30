@@ -117,3 +117,8 @@ test.each(['90', '410', '1,060'])(
     expect(Math.max(...under) - Math.min(...under)).toBeLessThan(4);
   },
 );
+
+test('it hangs from the top of a number, even when that is off to one side', () => {
+  expect(scoreEnd('950')).toBe(scoreEnd('951'));
+  expect(scoreEnd('954') - scoreEnd('950')).toBe(4);
+});
