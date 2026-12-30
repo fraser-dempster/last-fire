@@ -5,7 +5,6 @@ import {
   nightText,
   countFood,
   foodRows,
-  outlastedParts,
   outlastedText,
   shareText,
   spokenResult,
@@ -34,22 +33,6 @@ test('the percentage reads the same whoever it compares with', () => {
   expect(outlastedText({ seconds: 1, outlasted: 5, basis: 'all', rarities: [], score })).toBe(
     'You did better than 5% of campers',
   );
-});
-
-test('the percentage stands out, unless it is 0 or there is nobody to compare with', () => {
-  const parts = (outlasted: number | null) =>
-    outlastedParts({ seconds: 1, outlasted, basis: 'today', rarities: [], score });
-  expect(parts(42)).toEqual({
-    before: 'You did better than ',
-    percent: '42%',
-    after: ' of campers',
-  });
-  expect(parts(0)).toEqual({
-    before: 'You did better than 0% of campers',
-    percent: '',
-    after: '',
-  });
-  expect(parts(null).percent).toBe('');
 });
 
 test('each rarity is called after a food', () => {

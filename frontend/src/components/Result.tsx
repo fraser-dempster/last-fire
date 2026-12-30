@@ -3,7 +3,7 @@ import type { FinishResponse } from '../../../shared/api';
 import { cameraPicture } from '../art/camera';
 import { foodPicture } from '../art/food';
 import { EMAIL, emailLink, INSTAGRAM, instagramLink } from '../links';
-import { bonusRows, foodRows, goodbyeText, outlastedParts, shareText, withCommas } from '../text';
+import { bonusRows, foodRows, goodbyeText, outlastedText, shareText, withCommas } from '../text';
 import { Picture } from './Picture';
 
 /** How long the button says how sharing went, in seconds. */
@@ -46,7 +46,6 @@ function ShareButton({ date, result }: { date: string; result: FinishResponse })
 /** What the score is made of, for the eye only: `spokenResult` is what screen readers get. */
 function Tally({ result }: { result: FinishResponse }) {
   const bonuses = bonusRows(result.score);
-  const { before, percent, after } = outlastedParts(result);
   return (
     <div className="tally" aria-hidden="true">
       <ul>
@@ -66,15 +65,7 @@ function Tally({ result }: { result: FinishResponse }) {
           ))}
         </div>
       )}
-      <p className="outlasted">
-        {before}
-        {percent && (
-          <span>
-            <b>{percent}</b>
-            {after}
-          </span>
-        )}
-      </p>
+      <p className="outlasted">{outlastedText(result)}</p>
       <p className="goodbye">{goodbyeText(result)}</p>
     </div>
   );
