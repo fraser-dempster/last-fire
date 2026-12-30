@@ -11,9 +11,9 @@ export function timeOfDay(hour = new Date().getHours()): TimeOfDay {
 
 export const hasSurvived = ({ seconds }: FinishResponse) => seconds >= NIGHT_SECONDS;
 
-export function outlastedText({ outlasted, basis }: FinishResponse) {
+export function outlastedText({ outlasted }: FinishResponse) {
   if (outlasted === null) return 'You’re the first camper here!';
-  return `You outlasted ${outlasted}% of campers${basis === 'all' ? ' so far' : ' today'}`;
+  return `You did better than ${outlasted}% of campers`;
 }
 
 /** What players see instead of the rarity: one of them, then several. */
@@ -70,7 +70,8 @@ export function shareText(date: string, result: FinishResponse, link: string) {
   const pictures = result.rarities.map((rarity) => PICTURES[rarity]);
   const rows = [];
   while (pictures.length) rows.push(pictures.splice(0, 10).join(''));
-  const percent = result.outlasted === null ? '' : ` and outlasted ${result.outlasted}% of campers`;
+  const percent =
+    result.outlasted === null ? '' : ` and did better than ${result.outlasted}% of campers`;
   const ending = hasSurvived(result)
     ? 'My bear survived the night 🌅'
     : 'My fire went out before sunrise';
