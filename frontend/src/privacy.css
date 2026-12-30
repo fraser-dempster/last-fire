@@ -1,0 +1,88 @@
+/* Unlike the game, this page scrolls. */
+.privacy {
+  position: relative;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 max(22px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left));
+  overflow-x: clip;
+  color: var(--soft);
+  line-height: 2;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+/* Always as wide as the widest page. A phone shows the middle, and can be turned without drawing again. */
+.privacy canvas {
+  position: relative;
+  left: 50%;
+  width: 560px;
+  margin-left: -280px;
+}
+.privacy h1 {
+  position: absolute;
+  top: 146px;
+  right: 0;
+  left: 0;
+  color: var(--legendary);
+  font-size: var(--logo);
+  line-height: 1;
+  text-align: center;
+  text-shadow:
+    0 4px #c8691f,
+    0 8px var(--ink),
+    4px 4px var(--ink),
+    -4px 4px var(--ink),
+    4px 0 var(--ink),
+    -4px 0 var(--ink),
+    0 -4px var(--ink);
+}
+.privacy h2 {
+  margin: 26px 0 6px;
+  color: var(--ember-light);
+  font-size: var(--title);
+  font-weight: 400;
+  line-height: 1.5;
+}
+.privacy em,
+.privacy #device,
+.privacy #email,
+.privacy .short {
+  color: var(--cream);
+  font-style: normal;
+}
+.privacy .date {
+  text-align: center;
+}
+.privacy .short {
+  margin-top: 22px;
+}
+.privacy #device {
+  margin: 8px 0;
+}
+.privacy mark {
+  padding: 3px 5px 1px;
+  background: var(--ember-light);
+}
+.privacy .back {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  padding: 10px 14px;
+  color: var(--cream);
+  text-decoration: none;
+}
+.privacy .camp {
+  position: relative;
+  margin-top: 30px;
+}
+.privacy .main {
+  position: absolute;
+  right: 0;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 0;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+  padding: 13px 0;
+  text-align: center;
+  text-decoration: none;
+}
