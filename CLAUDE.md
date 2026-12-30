@@ -19,7 +19,7 @@ Read `README.md` for the layout and commands, and `design/README.md` before touc
    npm test
    npm run build
    ```
-6. **Open a pull request** with `git push -u origin HEAD`, then `gh pr create`. Say what changed, why, and how you checked it. If it changes anything players can see, say where to look and always attach screenshots:
+6. **Open a pull request into `main`** with `git push -u origin HEAD`, then `gh pr create --base main`. Don't aim it at another branch unless the person you're working with asks: GitHub would call it merged without it ever reaching `main`. If one has to be aimed at another branch, point it at `main` before it's merged. Say what changed, why, and how you checked it. If it changes anything players can see, say where to look and always attach screenshots:
    - Show before and after, at phone and computer size.
    - Attach them to the pull request with `gh pr edit --attach before.png --attach after.png` (update `gh` if it doesn't know `--attach`). Don't commit them just for this.
    - Use the example prompt from `backend/examples`, never a real one.
