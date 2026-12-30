@@ -8,3 +8,13 @@ const EARLY = 4;
 
 /** Whether to draw again, given when the screen refreshed now and when we last drew, in ms. */
 export const isDue = (now: number, last: number) => now - last >= FRAME_TIME - EARLY;
+
+/** Tells whether each thing it's given is any different from the one before. */
+export function spotChanges() {
+  let last: string | undefined;
+  return (next: unknown) => {
+    const before = last;
+    last = JSON.stringify(next);
+    return last !== before;
+  };
+}

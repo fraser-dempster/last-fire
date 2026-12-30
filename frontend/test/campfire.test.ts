@@ -176,3 +176,13 @@ test('screen readers hear that the fire is low, once each time', () => {
   }
   expect(heard).toEqual(['The fire is low.', 'mace +200']);
 });
+
+test('an answer in the air looks the same to the page in every frame', () => {
+  const fire = burnFor(1);
+  fire.addLog('cactus', 'common', 1);
+  fire.step(0.03, 1.03);
+  const before = fire.flying;
+  fire.step(0.03, 1.06);
+  expect(before).toHaveLength(1);
+  expect(fire.flying).toEqual(before);
+});

@@ -28,6 +28,17 @@ test('the buttons leave room for the title on a small phone on its side', async 
   expect(start!.width).toBeLessThanOrEqual(568 * 0.44);
 });
 
+test('opening a keyboard on a tablet does not zoom the scene', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await start(page);
+  const canvas = page.locator('.scene > canvas');
+  const wide = await canvas.getAttribute('width');
+  const tall = await canvas.getAttribute('height');
+  await page.setViewportSize({ width: 820, height: 760 });
+  await expect(canvas).not.toHaveAttribute('height', tall!);
+  await expect(canvas).toHaveAttribute('width', wide!);
+});
+
 /** What's left of a small phone, upright and on its side, with its keyboard open. */
 const WITH_KEYBOARD = [
   [320, 238],

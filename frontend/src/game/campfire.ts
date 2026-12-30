@@ -259,7 +259,10 @@ export class Campfire {
 
   /** The words on their way from the box to the fire. */
   get flying() {
-    return this.coming.filter(({ age }) => age < FLIES_FOR);
+    // Without the age. It's new every frame, and the page would be too.
+    return this.coming
+      .filter(({ age }) => age < FLIES_FOR)
+      .map(({ id, name, rarity }) => ({ id, name, rarity }));
   }
 
   /**
