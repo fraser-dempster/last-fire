@@ -108,7 +108,7 @@ export function useGame() {
   const finish = useCallback(async () => {
     setPhase('finishing');
     try {
-      // The card covers half the scene, so the ending gets a moment to play out first.
+      // Cubby flies off with the score, so the ending gets a moment to play out first.
       const [result] = await Promise.all([
         finishRun(run.current.id),
         wait(fire.current.survived ? 4 : 3),

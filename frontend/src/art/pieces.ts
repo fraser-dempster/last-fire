@@ -1,11 +1,14 @@
 import { RARITIES } from '../../../shared/rules';
+import { BEES_FOR, drawBees } from './bees';
 import { drawBear, type Pose } from './bear';
+import { cameraPicture } from './camera';
 import { stamp, type Layer } from './draw';
-import { drawFire } from './fire';
+import { drawFire, leapAt } from './fire';
 import { foodPicture } from './food';
 import { PILE } from './layout';
 import { drawPile } from './logs';
 import { drawCanopy, drawCords } from './parachute';
+import { drawScore } from './score';
 import { drawTitle } from './title';
 
 export interface Piece {
@@ -18,12 +21,14 @@ export interface Piece {
 
 /** Every piece on the art page. Add new art here. The landscape shows up in the whole scene. */
 export const PIECES: Piece[] = [
-  ...(['watch', 'run', 'cheer', 'rest', 'leap', 'hang', 'bare'] as Pose[]).map((pose): Piece => ({
-    name: `Bear, ${pose}`,
-    file: 'bear.ts',
-    area: [70, 56, 28, 48],
-    draw: (d, view) => drawBear(d, 0, 0, { pose, ...view }),
-  })),
+  ...(['watch', 'run', 'cheer', 'rest', 'leap', 'hang', 'bare', 'windy', 'bareRun'] as Pose[]).map(
+    (pose): Piece => ({
+      name: `Bear, ${pose}`,
+      file: 'bear.ts',
+      area: [70, 56, 28, 48],
+      draw: (d, view) => drawBear(d, 0, 0, { pose, ...view }),
+    }),
+  ),
   {
     name: 'Scarf parachute',
     file: 'parachute.ts',
@@ -46,23 +51,36 @@ export const PIECES: Piece[] = [
     name: 'Campfire',
     file: 'fire.ts',
     area: [84, 110, 42, 96],
-    draw: (d, { t, fire }) => drawFire(d, { t, fire, flare: null }),
+    draw: (d, { t, fire }) => drawFire(d, { t, fire }),
   },
   ...RARITIES.map((rarity): Piece => ({
     name: `Fire fed a ${rarity} answer`,
     file: 'fire.ts',
     area: [84, 110, 42, 96],
     draw: (d, { t, fire }) => {
-      const left = 1 - (t % 1.6) / 0.6;
-      drawFire(d, { t, fire, flare: left > 0 ? { rarity, left } : null });
+      const age = t % 3;
+      const honeys = rarity === 'legendary' ? [age] : [];
+      drawFire(d, { t, fire, leap: leapAt(rarity, age), honeys });
     },
   })),
+  {
+    name: 'Bees for honey',
+    file: 'bees.ts',
+    area: [150, 150, 75, 146],
+    draw: (d, { t }) => drawBees(d, t % BEES_FOR),
+  },
   {
     name: 'Title',
     file: 'title.ts',
     area: [150, 48, 75, 40],
     draw: (d) => drawTitle(d, 0),
   },
+  ...[true, false].map((won): Piece => ({
+    name: `Score, ${won ? 'survived' : 'fire out'}`,
+    file: 'score.ts',
+    area: [300, 48, 150, 40],
+    draw: (d) => drawScore(d, '1,234,567,890', won, () => 0),
+  })),
   {
     name: 'Log pile',
     file: 'logs.ts',
@@ -75,4 +93,10 @@ export const PIECES: Piece[] = [
     area: [17, 22, 1, 20],
     draw: (d) => stamp(d, foodPicture(rarity), 0, -16),
   })),
+  {
+    name: 'Camera for our photos',
+    file: 'camera.ts',
+    area: [13, 13, 1, 1],
+    draw: (d) => stamp(d, cameraPicture, 0, 0),
+  },
 ];

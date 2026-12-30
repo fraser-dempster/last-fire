@@ -18,11 +18,16 @@ Run `npm run dev` and open http://localhost:5173/art.html. It shows the whole sc
 | The fire, its sparks and its smoke | `fire.ts`                |
 | The spare log                      | `logs.ts`                |
 | The title on the opening screen    | `title.ts`               |
-| The eyes in the dark               | `eyes.ts`                |
-| The mist                           | `mist.ts`                |
+| The bees that come for honey       | `bees.ts`                |
+| The score on the last page         | `score.ts`               |
+| How the score comes up at the end  | `ending.ts`              |
+| The wind as the fire dies          | `wind.ts`                |
+| How he feels the cold, and hides   | `cold.ts`                |
+| His scarf, blown onto the score    | `scarf.ts`               |
 | The lake and the light on it       | `lake.ts`                |
-| Breakfast at sunrise               | `party.ts`               |
-| The food and flames in the panels  | `food.ts`                |
+| The leaves that blow by at sunrise | `leaves.ts`              |
+| The food on the last page          | `food.ts`                |
+| The camera on the last page        | `camera.ts`              |
 | How far the firelight reaches      | `land.ts`                |
 | Trees, tent, hills, ground, sky    | The file with that name  |
 | Order things are drawn in          | `render.ts`              |
@@ -40,10 +45,10 @@ We follow [pixelfx](https://github.com/patch-gg/pixelfx) for how things should l
 
 - The scene fills the screen on every device. Everything is placed from the foot of the fire, and an art pixel is always a whole number of screen pixels.
 - Color changes in hard steps, from a ramp. Shadows lean cool and highlights lean warm.
-- Firelight is flat bands of color. No soft glow, light rays or soft shadows. Only smoke and mist are see-through.
+- Firelight is flat bands of color. No soft glow, light rays or soft shadows. Only smoke, breath and wind are see-through.
 - Characters and props around the fire are small, flat and have no outline. They catch the light on the side facing the fire.
-- The bear is warm and friendly. Whatever is in the forest, all we ever see of it is eyes.
-- Danger is shown by the scene, like a shrinking fire and more eyes opening in the dark.
+- The bear is warm and friendly. Nothing is out to get him: it only gets cold.
+- Danger is shown by the scene, like a shrinking fire, a rising wind and a shivering bear.
 - All text is Press Start 2P, in three sizes set at the top of `style.css`: logo, title and body.
 - Landscape is painted once and kept. Anything drawn every frame has to be fast on a cheap phone.
 - Make original art. Other games are inspiration, not something to copy from.
