@@ -24,8 +24,7 @@ import {
 import { renderScene } from '../art/render';
 import type { Finale, Opening } from '../art/view';
 import type { Campfire } from '../game/campfire';
-import { isDue } from '../game/pace';
-import { clock } from '../game/useGame';
+import { clock, isDue } from '../game/pace';
 import { hasSurvived, nightText, withCommas } from '../text';
 import { Reward } from './Reward';
 

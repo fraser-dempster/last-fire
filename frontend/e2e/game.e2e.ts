@@ -1,18 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-/** From the home page to the text box, with the clock running. */
-async function start(page: Page) {
-  await page.goto('/');
-  const started = page.waitForResponse('**/start');
-  await page.getByRole('button', { name: 'Start' }).click();
-  await started;
-}
-
-async function answer(page: Page, text: string) {
-  const box = page.getByLabel('Your answer');
-  await box.fill(text);
-  await box.press('Enter');
-}
+import { expect, test } from '@playwright/test';
+import { answer, start } from './steps';
 
 test('a whole night, until the fire goes out', async ({ page, context, isMobile }) => {
   if (!isMobile) await context.grantPermissions(['clipboard-write']);

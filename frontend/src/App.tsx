@@ -144,7 +144,7 @@ export function App() {
           <section>
             <h1>The fire won’t light</h1>
             <p role="alert">{game.message}</p>
-            <button className="main" onClick={game.reload}>
+            <button className="main" onClick={game.retry}>
               Try again
             </button>
           </section>
