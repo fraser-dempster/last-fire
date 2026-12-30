@@ -46,6 +46,33 @@ export function checkFile(file: UndatedPrompt) {
   return { problems, keys };
 }
 
+/** Other names that could mean several answers, like "brush" for a hairbrush beside a scrubbing brush. */
+export function vagueNames(file: UndatedPrompt): string[] {
+  const warnings: string[] = [];
+  for (const answer of file.answers)
+    for (const alias of answer.aliases ?? []) {
+      const others = file.answers.filter(
+        (other) => other !== answer && spellings(other).some((text) => endsWith(text, alias)),
+      );
+      if (others.length)
+        warnings.push(
+          `"${alias}" counts as "${answer.name}", but could also mean: ${others.map(({ name }) => name).join(', ')}.`,
+        );
+    }
+  return warnings;
+}
+
+const spellings = (answer: PromptFile['answers'][number]) => [
+  answer.name,
+  ...(answer.aliases ?? []),
+];
+
+/** Compares whole words, so "paint pot" ends with "pot" but "depot" doesn't. */
+function endsWith(text: string, ending: string): boolean {
+  const words = (value: string) => value.trim().split(/[\s-]+/);
+  return toKey(words(text).slice(-words(ending).length).join(' ')) === toKey(ending);
+}
+
 /** Saves a prompt without a day, replacing an unscheduled one with the same text. */
 export async function importPrompt(db: Db, file: UndatedPrompt): Promise<number> {
   const { problems, keys } = checkFile(file);
