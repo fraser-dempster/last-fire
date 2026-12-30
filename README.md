@@ -46,6 +46,8 @@ Each part can move without waiting for the others.
 
 Prompts and their answers are loaded ahead of time, without a day. Players see a prompt only on the day it's scheduled for, so have a person check it first.
 
+Claude can suggest prompts and draft their answers: type `/daily-prompt` in Claude Code.
+
 ```sh
 npm run answers import backend/answers/melting.json   # saves it and prints its number
 npm run answers schedule 12 2026-12-31                # players will see prompt 12 that day
