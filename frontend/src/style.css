@@ -248,6 +248,18 @@ canvas {
   color: var(--ember-light);
 }
 
+/* A word to tap, inside a message. */
+.suggestion {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ember-light);
+  text-decoration: underline;
+  text-shadow: inherit;
+  text-underline-offset: 4px;
+}
+
 /* ---------- The opening: just the buttons, so the title has the screen to itself ---------- */
 
 .panel.opening {

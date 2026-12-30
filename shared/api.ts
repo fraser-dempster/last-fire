@@ -39,7 +39,9 @@ export interface AnswerRequest {
 export type AnswerResponse =
   | { result: 'accepted'; name: string; rarity: Rarity }
   | { result: 'repeat'; name: string }
-  | { result: 'unknown' | 'too_fast' | 'finished' };
+  /** The suggestion is a listed spelling a letter or two away. It only counts if the player sends it. */
+  | { result: 'unknown'; suggestion?: string }
+  | { result: 'too_fast' | 'finished' };
 
 /** POST /api/runs/:id/finish */
 export interface FinishResponse {

@@ -16,6 +16,7 @@ export function useGame() {
   const [today, setToday] = useState<Today | null>(null);
   const [result, setResult] = useState<FinishResponse | null>(null);
   const [message, setMessage] = useState('');
+  const [suggestion, setSuggestion] = useState<string>();
   const fire = useRef(new Campfire());
   const run = useRef({ id: '', waiting: [] as string[], busy: false, lastLog: -Infinity });
 
@@ -56,6 +57,7 @@ export function useGame() {
         const text = current.waiting[0];
         const reply = await sendAnswer(current.id, text);
         current.waiting.shift();
+        setSuggestion(reply.result === 'unknown' ? reply.suggestion : undefined);
         if (reply.result === 'finished') {
           current.waiting = [];
           break;
@@ -99,6 +101,7 @@ export function useGame() {
     (text: string) => {
       if (!text.trim() || fire.current.over || fire.current.survived) return;
       setMessage('');
+      setSuggestion(undefined);
       run.current.waiting.push(text.trim());
       void sendWaiting();
     },
@@ -140,6 +143,7 @@ export function useGame() {
     today,
     result,
     message,
+    suggestion,
     fire,
     begin,
     play,

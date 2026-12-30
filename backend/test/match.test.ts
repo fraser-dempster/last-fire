@@ -1,18 +1,34 @@
 import { expect, test } from 'vitest';
-import { findAnswer, toKey } from '../src/match.ts';
+import { findClosest, toKey } from '../src/match.ts';
 
-/** Each spelling is its own answer, so a test can say which one was found. */
+/** Each spelling is its own answer. */
 const list = (...spellings: string[]) => new Map(spellings.map((text, i) => [toKey(text), i]));
 
-test('a typo has to get the first letter right', () => {
-  const keys = list('nettle', 'pineapple', 'money');
-  for (const text of ['kettle', 'my pineapple', 'honey'])
-    expect(findAnswer(toKey(text), keys), text).toBeUndefined();
-  expect(findAnswer(toKey('netle'), keys)).toBe(0);
-  expect(findAnswer(toKey('pinapple'), keys)).toBe(1);
+test('the closest spelling is a letter or two away', () => {
+  const keys = list('hair brush', 'pineapple', 'spear', 'pin');
+  expect(findClosest('hair brash', keys)).toBe('hairbrush');
+  expect(findClosest('hiar brash', keys)).toBe('hairbrush');
+  expect(findClosest('pineaple', keys)).toBe('pineapple');
+  expect(findClosest('spaer', keys)).toBe('spear');
+  for (const text of ['hair bows', 'pinaplle tree', 'pig', '?'])
+    expect(findClosest(text, keys), text).toBeUndefined();
 });
 
-test('ruling out a spelling does not settle a tie', () => {
-  // One letter from both, so it stays unclear which was meant.
-  expect(findAnswer('scable', list('scabble', 'cable'))).toBeUndefined();
+test('the first letter has to be right', () => {
+  const keys = list('nettle', 'pineapple', 'money');
+  for (const text of ['kettle', 'my pineapple', 'honey'])
+    expect(findClosest(text, keys), text).toBeUndefined();
+});
+
+test('short words have to be spelled right', () => {
+  const keys = list('garden pot', 'sea urchin');
+  for (const text of ['garden pan', 'sky urchin'])
+    expect(findClosest(text, keys), text).toBeUndefined();
+  expect(findClosest('graden pot', keys)).toBe('gardenpot');
+});
+
+test('nothing is suggested when two answers are equally close', () => {
+  expect(findClosest('speat', list('spear', 'spean'))).toBeUndefined();
+  // Ruling out "cable" for its first letter doesn't settle it.
+  expect(findClosest('scable', list('scabble', 'cable'))).toBeUndefined();
 });

@@ -128,7 +128,23 @@ export function App() {
               enterKeyHint="go"
             />
             <p className="message" role="status">
-              {game.message}
+              {game.suggestion ? (
+                <>
+                  Did you mean{' '}
+                  <button
+                    type="button"
+                    className="suggestion"
+                    // Keeps the text box focused, so the phone's keyboard stays open.
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => game.submit(game.suggestion!)}
+                  >
+                    {game.suggestion}
+                  </button>
+                  ?
+                </>
+              ) : (
+                game.message
+              )}
             </p>
           </form>
         )}
