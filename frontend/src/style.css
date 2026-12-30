@@ -130,7 +130,7 @@ canvas {
   left: 0;
   display: flex;
   width: min(100% - 2 * var(--gap), 480px);
-  /* However much food there is, leave some of the scene to look at. */
+  /* However much it says, leave some of the scene to look at. */
   max-height: calc(100% - var(--gap) - var(--safe-top) - var(--safe-bottom) - min(120px, 22%));
   margin: 0 auto;
   padding: 14px 10px;
@@ -429,89 +429,116 @@ canvas {
   color: var(--legendary);
 }
 
-/* ---------- Result ---------- */
+/* ---------- The end: the score is up in the sky, with what it's made of under it ---------- */
 
+.panel.won,
+.panel.finishing,
+.panel.over {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.over {
+  bottom: calc(6px + var(--safe-bottom));
+  width: calc(100% - 2 * var(--gap));
+  min-height: calc(55% - 6px - var(--safe-bottom));
+  max-height: none;
+}
+.headline {
+  color: var(--ember-light);
+}
 .result {
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Lets the food scroll instead of pushing the buttons away. */
-  min-height: 0;
+  justify-content: space-between;
+  gap: 12px;
 }
-.result > * {
-  flex-shrink: 0;
+.tally {
+  line-height: 1;
+  text-shadow: var(--outline);
 }
-.result .scroll {
-  flex: 0 1 auto;
-  width: 100%;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.result {
-  --row: 34px;
-}
-.panel .total b {
-  display: block;
-  color: var(--legendary);
-  font-size: var(--logo);
-  line-height: 1.2;
-}
-.result .outlasted {
-  color: var(--ember-light);
-  text-wrap: balance;
-}
-/* The bear's table. Each food has its own row, with what it scored at the end. */
-.table {
-  margin: 12px 4px 0;
-  padding: 4px 8px 8px;
-  background: #5a3420;
-  box-shadow:
-    inset 0 4px #7d4c2e,
-    inset 0 -4px #3a2014;
-  list-style: none;
-}
-.table li {
+.tally ul {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--row);
-}
-.table li + li {
-  border-top: 2px solid #472817;
-}
-.foods {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-}
-/* They overlap when there are too many to stand side by side. */
-.foods i {
-  flex: 0 1 30px;
-  min-width: 0;
-}
-.foods i:last-child {
-  flex-shrink: 0;
-}
-.table b,
-.bonuses b {
-  font-size: var(--body);
-  color: var(--ember-light);
-}
-.bonuses {
-  margin: 0 4px;
+  justify-content: center;
   padding: 0;
   list-style: none;
 }
-.bonuses li {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  padding: 5px 8px 3px;
-  background: var(--panel-light);
+.tally li {
+  flex: 0 1 80px;
 }
-.waiting {
-  opacity: 0;
+.tally canvas {
+  margin: 0 auto 8px;
+}
+.panel .bonuses {
+  margin-top: 24px;
+}
+.bonuses span + span {
+  margin-left: 2ch;
+}
+.panel .outlasted {
+  margin-top: 18px;
+  line-height: 1.6;
+  text-wrap: balance;
+}
+.actions {
+  width: min(100%, 300px);
+}
+.actions .main {
+  margin-top: 4px;
+}
+.main small {
+  display: block;
+  font-size: var(--body);
+  line-height: 1.3;
+  white-space: pre-line;
+}
+.follow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  margin: 8px 4px 0;
+  padding: 0 12px;
+  background: var(--panel);
+  box-shadow:
+    0 -4px var(--ink),
+    0 4px var(--ink),
+    -4px 0 var(--ink),
+    4px 0 var(--ink);
+  color: inherit;
+  line-height: 1;
+  text-decoration: none;
+}
+.follow canvas {
+  flex: none;
+}
+.follow span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.follow b {
+  margin-left: auto;
+  color: var(--ember-light);
+  font-size: var(--body);
+}
+.links {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin-top: 6px;
+}
+.links a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  /* Apart, because Safari doesn't take them all in one. */
+  text-decoration-color: var(--soft);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
 
 /* ---------- How to play, in the sky under Cubby's scarf ---------- */
@@ -565,6 +592,16 @@ canvas {
     font-size: var(--body);
   }
 }
+/* Most phones while their browser's bars are showing. */
+@container app (max-height: 700px) {
+  .headline i,
+  .bonuses {
+    display: none;
+  }
+  .panel .outlasted {
+    margin-top: 12px;
+  }
+}
 /* The oldest small phones, and any phone while its browser's bars are showing. */
 @container app (max-height: 600px) {
   .panel {
@@ -578,12 +615,6 @@ canvas {
   }
   .main {
     margin-top: 14px;
-  }
-  .result {
-    --row: 30px;
-  }
-  .panel .total b {
-    display: inline;
   }
 }
 /* Not much height, usually because the keyboard is open. */
@@ -634,14 +665,26 @@ canvas {
     left: auto;
     width: min(44cqw, 400px);
     height: fit-content;
+    min-height: 0;
     max-height: calc(100% - 24px - var(--safe-top) - var(--safe-bottom));
     margin: auto 0;
+  }
+  /* No grass behind it here. */
+  .links {
+    text-shadow: var(--outline);
   }
   .tagline,
   .rules,
   .night,
   .prompt {
     right: calc(min(44cqw, 400px) + 28px + var(--safe-right));
+  }
+}
+
+/* A small phone on its side has no room for it next to the name. */
+@container app (max-height: 520px) and (min-width: 560px) and (max-width: 660px) {
+  .follow b {
+    display: none;
   }
 }
 
@@ -678,9 +721,6 @@ canvas {
   }
   .reward.leaving {
     animation: fade 0.25s steps(4) forwards;
-  }
-  .landed {
-    animation: land 0.15s steps(3);
   }
   /* These come in once Cubby is down. Only transforms, so a phone doesn't lay the page out again. */
   .night {
@@ -720,6 +760,54 @@ canvas {
       visibility: hidden;
     }
   }
+  /* The end. `--down` is when Cubby is down on the score. */
+  .headline span,
+  .points,
+  .tally li,
+  .tally p {
+    animation: hop 0.26s cubic-bezier(0.3, 1.6, 0.6, 1) calc(var(--down) + var(--wait)) backwards;
+  }
+  .points {
+    --wait: 0.1s;
+  }
+  /* From above, where it has nothing to cross. */
+  .headline span {
+    --wait: 0.2s;
+    --from: -12px;
+  }
+  .tally li {
+    --wait: 0.3s;
+  }
+  .tally li:nth-child(2) {
+    --wait: 0.4s;
+  }
+  .tally li:nth-child(3) {
+    --wait: 0.5s;
+  }
+  .tally li:nth-child(4) {
+    --wait: 0.6s;
+  }
+  .bonuses {
+    --wait: 0.7s;
+  }
+  .outlasted {
+    --wait: 0.8s;
+  }
+  .actions {
+    animation: slide 0.35s cubic-bezier(0.33, 1, 0.68, 1) calc(var(--down) + 0.8s) backwards;
+  }
+  @keyframes hop {
+    from {
+      transform: translateY(var(--from, 18px));
+      visibility: hidden;
+    }
+  }
+  @keyframes slide {
+    from {
+      transform: translateY(200px);
+      visibility: hidden;
+    }
+  }
   .panel.leaving {
     animation: leave 0.24s ease-in forwards;
   }
@@ -741,11 +829,6 @@ canvas {
   @keyframes rise {
     from {
       transform: translateY(110px);
-    }
-  }
-  @keyframes land {
-    from {
-      transform: translateY(-12px);
     }
   }
   @keyframes fade {

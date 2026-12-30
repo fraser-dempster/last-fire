@@ -1,12 +1,14 @@
 import { RARITIES } from '../../../shared/rules';
 import { BEES_FOR, drawBees } from './bees';
 import { drawBear, type Pose } from './bear';
+import { cameraPicture } from './camera';
 import { stamp, type Layer } from './draw';
 import { drawFire, leapAt } from './fire';
 import { foodPicture } from './food';
 import { PILE } from './layout';
 import { drawPile } from './logs';
 import { drawCanopy, drawCords } from './parachute';
+import { drawScore } from './score';
 import { drawTitle } from './title';
 
 export interface Piece {
@@ -71,6 +73,12 @@ export const PIECES: Piece[] = [
     area: [150, 48, 75, 40],
     draw: (d) => drawTitle(d, 0),
   },
+  ...[true, false].map((won): Piece => ({
+    name: `Score, ${won ? 'survived' : 'fire out'}`,
+    file: 'score.ts',
+    area: [300, 48, 150, 40],
+    draw: (d) => drawScore(d, '1,234,567,890', won, () => 0),
+  })),
   {
     name: 'Log pile',
     file: 'logs.ts',
@@ -83,4 +91,10 @@ export const PIECES: Piece[] = [
     area: [17, 22, 1, 20],
     draw: (d) => stamp(d, foodPicture(rarity), 0, -16),
   })),
+  {
+    name: 'Camera for our photos',
+    file: 'camera.ts',
+    area: [13, 13, 1, 1],
+    draw: (d) => stamp(d, cameraPicture, 0, 0),
+  },
 ];

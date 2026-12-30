@@ -47,3 +47,18 @@ export interface Opening {
   rest: number;
   words: number;
 }
+
+/** The score in the sky, and Cubby flying up to it on his scarf when the night is over. */
+export interface Finale {
+  won: boolean;
+  /** With its commas. */
+  score: string;
+  /** Seconds since he set off. */
+  age: number;
+  /** How far down the screen the score stands, and where the grass under the links starts. */
+  foot: number;
+  grass: number;
+  /** How far down the screen the fire is when he sets off, and once he's up there. */
+  from: number;
+  to: number;
+}

@@ -19,11 +19,14 @@ Run `npm run dev` and open http://localhost:5173/art.html. It shows the whole sc
 | The spare log                      | `logs.ts`                |
 | The title on the opening screen    | `title.ts`               |
 | The bees that come for honey       | `bees.ts`                |
+| The score on the last page         | `score.ts`               |
+| How he flies up to the score       | `ending.ts`              |
 | The eyes in the dark               | `eyes.ts`                |
 | The mist                           | `mist.ts`                |
 | The lake and the light on it       | `lake.ts`                |
 | Breakfast at sunrise               | `party.ts`               |
-| The food and flames in the panels  | `food.ts`                |
+| The food on the last page          | `food.ts`                |
+| The camera on the last page        | `camera.ts`              |
 | How far the firelight reaches      | `land.ts`                |
 | Trees, tent, hills, ground, sky    | The file with that name  |
 | Order things are drawn in          | `render.ts`              |

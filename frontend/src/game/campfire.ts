@@ -95,6 +95,10 @@ export class Campfire {
   start(now: number) {
     this.startedAt ??= now;
   }
+  /** The night was played earlier today, and not just now. */
+  get isOld() {
+    return this.endedWell !== null;
+  }
   elapsed(now: number) {
     if (this.startedAt === null) return 0;
     return (this.endedAt ?? now) - this.startedAt + this.skipped;

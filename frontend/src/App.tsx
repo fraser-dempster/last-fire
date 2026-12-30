@@ -1,7 +1,17 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from 'react';
+import { LANDS, SETTLED } from './art/ending';
 import { Result } from './components/Result';
 import { Scene } from './components/Scene';
 import { useGame } from './game/useGame';
+import { hasSurvived, spokenResult } from './text';
 
 /** Anything that hides this much of the page, in CSS pixels, is a keyboard and not a toolbar. */
 const KEYBOARD = 120;
@@ -27,6 +37,14 @@ function useVisibleScreen() {
       view.removeEventListener('scroll', measure);
     };
   }, []);
+}
+
+/** What it says at the top once the night is decided. */
+function headlineFor({ phase, result, fire }: ReturnType<typeof useGame>) {
+  if (result) return hasSurvived(result) ? 'You survived the night!' : 'The fire went out';
+  if (phase === 'won') return 'Your fire will last!';
+  if (phase !== 'finishing') return null;
+  return fire.current.survived ? 'The sun is up!' : 'The fire is out';
 }
 
 export function App() {
@@ -63,8 +81,13 @@ export function App() {
     </section>
   );
 
+  const { result } = game;
+  const headline = headlineFor(game);
+  // The words wait until Cubby is down on the score. Coming back later, he already is.
+  const down = LANDS - (game.fire.current.isOld ? SETTLED : 0);
+
   return (
-    <main className="app">
+    <main className="app" style={{ '--down': `${down}s` } as CSSProperties}>
       <Scene
         fire={game.fire}
         step={game.step}
@@ -74,6 +97,7 @@ export function App() {
         landing={landing}
         onLanded={game.play}
         date={game.today?.date}
+        result={result}
       />
       {game.phase === 'playing' && (
         <h1 className="prompt">
@@ -84,14 +108,33 @@ export function App() {
           ))}
         </h1>
       )}
+      {headline && (
+        <p className={`prompt ${result ? 'headline' : ''}`} key={game.phase} aria-hidden="true">
+          <span>
+            {/* The slanted part is left out where there's little room. */}
+            {result && hasSurvived(result) ? (
+              <>
+                You survived<i> the night</i>!
+              </>
+            ) : (
+              headline
+            )}
+          </span>
+        </p>
+      )}
+      {/* Always here, because screen readers only speak up about changes inside it. */}
+      <div className="unseen" role="status">
+        {headline && <h1>{headline}</h1>}
+        {result && spokenResult(result).map((line) => <p key={line}>{line}</p>)}
+      </div>
       {landing && (
         <div className="panel leaving opening" inert>
           {home}
         </div>
       )}
       <div className={`panel ${opening ? 'opening' : game.phase}`} ref={panel}>
-        {game.phase === 'over' && game.result && game.today ? (
-          <Result date={game.today.date} result={game.result} />
+        {result && game.today ? (
+          <Result date={game.today.date} result={result} />
         ) : game.phase === 'error' ? (
           <section>
             <h1>The fire won’t light</h1>
@@ -102,16 +145,7 @@ export function App() {
           </section>
         ) : opening ? (
           home
-        ) : game.phase === 'won' ? (
-          <section role="status">
-            <h1>Your fire will last!</h1>
-            <p>Here comes the sun.</p>
-          </section>
-        ) : game.phase === 'finishing' ? (
-          <section role="status">
-            <h1>{game.fire.current.survived ? 'The sun is up!' : 'The fire is out'}</h1>
-          </section>
-        ) : (
+        ) : headline ? null : (
           <form onSubmit={submit}>
             <input
               ref={input}

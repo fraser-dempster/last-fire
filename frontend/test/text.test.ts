@@ -3,12 +3,11 @@ import type { Rarity } from '../../shared/api';
 import { NIGHT_SECONDS } from '../../shared/rules';
 import {
   nightText,
-  bonusRows,
   countFood,
   foodRows,
-  landings,
   outlastedText,
   shareText,
+  spokenResult,
   timeOfDay,
 } from '../src/text';
 
@@ -42,17 +41,27 @@ test('each rarity is called after a food', () => {
   expect([countFood('rare', 2), countFood('legendary', 2)]).toEqual(['2 salmon', '2 honey']);
 });
 
-test('the last page adds up to the score, one food and one bonus at a time', () => {
+test('screen readers hear the score and everything that adds up to it', () => {
   const rarities: Rarity[] = ['common', 'rare', 'common'];
-  const lost = { seconds: 40, outlasted: null, basis: 'none', rarities } as const;
   expect(foodRows(rarities)).toEqual([
     { rarity: 'common', count: 2 },
     { rarity: 'rare', count: 1 },
   ]);
-  expect(landings({ ...lost, rarities, score: { ...score, total: 170 } })).toEqual([30, 30, 110]);
   const won = { total: 1060, survived: 300, early: 590 };
-  expect(landings({ ...lost, rarities, score: won })).toEqual([30, 30, 110, 300, 590]);
-  expect(bonusRows(won).map(({ text }) => text)).toEqual(['Survived bonus', 'Early bonus']);
+  expect(
+    spokenResult({ seconds: 90, outlasted: null, basis: 'none', rarities, score: won }),
+  ).toEqual([
+    '1,060 points',
+    '2 berries',
+    '1 salmon',
+    '300 sunrise bonus',
+    '590 early bonus',
+    'You’re the first camper here!',
+  ]);
+  expect(spokenResult({ seconds: 20, outlasted: 0, basis: 'all', rarities: [], score })).toEqual([
+    '0 points',
+    'You outlasted 0% of campers so far',
+  ]);
 });
 
 test('sharing shows ten logs to a row and a link, and gives away no times', () => {

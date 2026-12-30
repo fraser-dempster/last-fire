@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { riseAt } from '../src/art/ending';
 import { cameraAt, GUIDE_FOR, OPENING_FOR } from '../src/art/opening';
 import { renderScene } from '../src/art/render';
 import type { SceneView } from '../src/art/view';
@@ -39,6 +40,20 @@ for (const [screen, frame] of Object.entries(screens))
       expect(data.every((color) => color >>> 24 === 255)).toBe(true);
     }
   });
+
+test('the camera goes up to the score without leaving a gap', () => {
+  const { w, h, x, y: from } = screens['phone on its side'];
+  for (const [view, won] of [
+    [views.sunrise, true],
+    [views['fire out'], false],
+  ] as const)
+    for (let age = 0; age < 3; age += 0.1) {
+      const finale = { won, score: '12,480', age, foot: 115, grass: h - 28, from, to: 273 };
+      const data = new Uint32Array(w * h);
+      renderScene(data, { w, h, x, y: Math.round(riseAt(finale)) }, view, null, finale);
+      expect(data.every((color) => color >>> 24 === 255)).toBe(true);
+    }
+});
 
 test('the camera comes down from the title without leaving a gap', () => {
   const { w, h, x, y: down } = screens['tall phone'];
