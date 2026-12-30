@@ -24,9 +24,8 @@ import {
 import { renderScene } from '../art/render';
 import type { Finale, Opening } from '../art/view';
 import type { Campfire } from '../game/campfire';
-import { isDue } from '../game/pace';
-import { clock } from '../game/useGame';
-import { hasSurvived, nightText, withCommas } from '../text';
+import { clock, isDue, spotChanges } from '../game/pace';
+import { hasSurvived, nightText, RULES, withCommas } from '../text';
 import { Reward } from './Reward';
 
 /** Slow phones can't fill more art pixels than this every frame. */
@@ -64,11 +63,6 @@ const TENT_OVER = 2;
 const TENT_DOWN = 0.86;
 /** He goes back to his nap this much quicker than he left it. */
 const HURRY = 1.4;
-const RULES = [
-  ['Name things', 'that fit the theme'],
-  ['Rarer answers', 'burn longer'],
-  ['Keep it lit', 'until sunrise'],
-];
 
 interface Props {
   fire: RefObject<Campfire>;
@@ -90,6 +84,8 @@ interface Props {
 interface Space {
   width: number;
   height: number;
+  /** The most height there has been at this width, so a tablet's keyboard doesn't zoom the scene. */
+  tallest: number;
   /** The part of the screen the panel leaves free. */
   freeWidth: number;
   freeHeight: number;
@@ -109,8 +105,8 @@ const follow = (y: number, target: number, dt: number) => y + (target - y) * Mat
 const between = (low: number, value: number, high: number) => Math.max(low, Math.min(high, value));
 
 /** The size of an art pixel in screen pixels. It has to be whole, or some come out fatter. */
-function pixelSize({ width, height }: Space, dpr: number) {
-  const smallest = Math.sqrt((width * height * dpr * dpr) / MOST_PIXELS);
+function pixelSize({ width, tallest }: Space, dpr: number) {
+  const smallest = Math.sqrt((width * tallest * dpr * dpr) / MOST_PIXELS);
   return Math.max(Math.round(2 * dpr), Math.round(smallest));
 }
 
@@ -193,9 +189,12 @@ export function Scene({
       const box = root.current!.getBoundingClientRect();
       const card = panel.current!.getBoundingClientRect();
       const beside = card.left + card.width / 2 > box.left + box.width * 0.6;
+      const before = space.current;
+      const most = before?.width === box.width ? before.tallest : 0;
       space.current = {
         width: box.width,
         height: box.height,
+        tallest: Math.max(most, box.height),
         freeWidth: beside ? card.left - BORDER - box.left : box.width,
         freeHeight: beside ? box.height : card.top - BORDER - box.top,
         beside,
@@ -214,7 +213,9 @@ export function Scene({
   }, [panel]);
 
   useEffect(() => {
-    const context = canvas.current!.getContext('2d')!;
+    const context = canvas.current!.getContext('2d');
+    // Here it reaches the crash screen. An error in the drawing below wouldn't.
+    if (!context) throw new Error('This browser can’t draw the game.');
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let image: ImageData | null = null;
     let data = new Uint32Array();
@@ -227,7 +228,10 @@ export function Scene({
     /** Seconds into How to play. */
     let guide = 0;
     let hang = { rest: 0, words: 0 };
+    const isNew = spotChanges();
     let last = clock();
+    /** The time for everything that only moves to look alive. */
+    let alive = last;
     let drawn = -Infinity;
     let request = requestAnimationFrame(function draw(refreshed) {
       request = requestAnimationFrame(draw);
@@ -291,13 +295,13 @@ export function Scene({
         }
       } else if (ended.current) {
         flight ??= { at: now, from: Math.round(fireY ?? target) };
-        const settled = calm.matches || fire.current.isOld;
+        const age = now - flight.at;
         const won = hasSurvived(ended.current);
         finale = {
           ...placeScore(room, size, h, won),
           won,
           score: withCommas(ended.current.score.total),
-          age: now - flight.at + (settled ? SETTLED : 0),
+          age: calm.matches ? SETTLED : age + (fire.current.isOld ? SETTLED : 0),
           from: flight.from,
         };
         fireY = riseAt(finale);
@@ -309,7 +313,9 @@ export function Scene({
         x: Math.round(room.freeWidth / size / 2),
         y: Math.round(fireY),
       };
-      const view = { ...fire.current.view(now), calm: calm.matches };
+      // The fire has to burn while you play. On the other pages nothing needs to move.
+      if (!calm.matches || !(aloft.current || ended.current)) alive += dt;
+      const view = { ...fire.current.view(now), t: alive, calm: calm.matches };
       renderScene(data, frame, view, title, finale);
       context.putImageData(image, 0, 0);
 
@@ -317,7 +323,7 @@ export function Scene({
       const sign = title && reading.current ? signAt(now, title) : null;
       const { reward, flying, said } = fire.current;
       const [left, top] = [frame.x * size, (frame.y - INTO_FIRE) * size];
-      setShown({
+      const next = {
         fire: { left, top, boxX: room.boxX - left, boxY: room.boxY - top, boxWidth: room.boxWidth },
         words: flying,
         reward: reward && {
@@ -331,7 +337,9 @@ export function Scene({
         tagline: under !== null && under + 8 < free ? under * size : null,
         // In whole steps, so it grows by a pixel at a time like everything else.
         night: Math.round(view.night * NIGHT_STEPS) / NIGHT_STEPS,
-      });
+      };
+      // Most frames only change the canvas, and React can sit those out.
+      if (isNew(next)) setShown(next);
     });
     return () => cancelAnimationFrame(request);
   }, [fire, step, onLanded]);

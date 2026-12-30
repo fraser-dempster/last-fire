@@ -118,6 +118,8 @@ export class Land {
     this.steps.forEach((step, s) => {
       const fire = s / (STEPS - 1);
       for (let i = 0; i < step.length; i++) {
+        // Firelight never reaches the sky or the water, so `light` only uses their first step.
+        if (s && this.far[i] >= WATER) continue;
         let color = this.night[i];
         if (danger) color = mix(color, 0xff100604, danger * 0.45);
         if (fire) color = mix(color, this.lit[i], fire);

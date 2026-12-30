@@ -15,6 +15,7 @@
     "answers": "npm run answers -w backend --",
     "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
     "test": "npm test -w backend && npm test -w frontend",
+    "test:browser": "npm run test:browser -w frontend --",
     "build": "npm run build -w frontend",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
