@@ -1,3 +1,6 @@
+/** The time in seconds, for everything that moves. */
+export const clock = () => performance.now() / 1000;
+
 /** 30 drawings a second. Unlike 24, it fits evenly into screens that refresh 30, 60 or 120 times. */
 const FRAME_TIME = 1000 / 30;
 /** Screens aren't exactly on time. Skipping a refresh for being a hair early would show. */

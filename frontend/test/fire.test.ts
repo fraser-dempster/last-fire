@@ -25,7 +25,7 @@ test('the fire dies down in stages instead of vanishing', () => {
 
 test('the flames are almost gone by the time the fire goes out', () => {
   const campfire = new Campfire();
-  campfire.start(0);
+  campfire.catchUp({ elapsed: 0, logs: [] }, 0);
   for (let now = 0; now < START_SECONDS; now += 1 / 24) campfire.step(1 / 24, now);
   expect(campfire.view(START_SECONDS).fire).toBeLessThan(0.05);
 });
