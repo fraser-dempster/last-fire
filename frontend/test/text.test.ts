@@ -26,12 +26,12 @@ test('each hour has a time of day', () => {
   ]);
 });
 
-test('the percentage says who it compares with', () => {
+test('the percentage reads the same whoever it compares with', () => {
   expect(outlastedText({ seconds: 1, outlasted: 0, basis: 'today', rarities: [], score })).toBe(
-    'You outlasted 0% of campers today',
+    'You did better than 0% of campers',
   );
   expect(outlastedText({ seconds: 1, outlasted: 5, basis: 'all', rarities: [], score })).toBe(
-    'You outlasted 5% of campers so far',
+    'You did better than 5% of campers',
   );
 });
 
@@ -62,7 +62,7 @@ test('screen readers hear the score and everything that adds up to it', () => {
   expect(spokenResult({ seconds: 20, outlasted: 0, basis: 'all', rarities: [], score })).toEqual([
     'Your bear is warm in the tent.',
     '0 points',
-    'You outlasted 0% of campers so far',
+    'You did better than 0% of campers',
     'Rekindle it tomorrow.',
   ]);
 });
@@ -73,7 +73,7 @@ test('sharing shows ten logs to a row and a link, and gives away no times', () =
   expect(
     shareText('2026-12-28', { seconds: 23, outlasted: 42, basis: 'today', rarities, score }, link),
   ).toBe(
-    `Cubby 2026-12-28\nMy fire went out before sunrise and outlasted 42% of campers.\n${'🫐'.repeat(10)}\n🌰🐟\n${link}`,
+    `Cubby 2026-12-28\nMy fire went out before sunrise and did better than 42% of campers.\n${'🫐'.repeat(10)}\n🌰🐟\n${link}`,
   );
   // No percentage without other players
   const alone = { seconds: NIGHT_SECONDS, outlasted: null, basis: 'none', rarities: [] } as const;
