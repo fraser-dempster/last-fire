@@ -44,13 +44,17 @@ Each part can move without waiting for the others.
 
 ## Getting a day ready
 
-Prompts and their answers are loaded ahead of time, without a day. Players see a prompt only on the day it's scheduled for, so have a person check it first.
+Prompts and their answers are loaded ahead of time, without a day. Players see a prompt only on the day it's scheduled for, so each list is checked first.
+
+Claude can choose a prompt, write its answers and check them: type `/daily-prompt` in Claude Code.
 
 ```sh
 npm run answers import backend/answers/melting.json   # saves it and prints its number
 npm run answers schedule 12 2026-12-31                # players will see prompt 12 that day
 npm run answers unschedule 12                         # takes it off, until its day starts
 npm run answers status                                # the next 14 days, and prompts without a day
+npm run answers history                               # every prompt ever saved
+npm run answers next                                  # the next empty day, and how hard to make it
 npm run answers misses 2026-12-31                     # what players tried that wasn't listed
 ```
 
