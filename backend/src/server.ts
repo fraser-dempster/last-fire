@@ -4,7 +4,9 @@ import type { AnswerRequest, StartRunRequest } from '../../shared/api.ts';
 import type { Db } from './db.ts';
 import { beginRun, finishRun, getToday, NotFound, startRun, submitAnswer } from './game.ts';
 
-const text = (maxLength: number) => ({ type: 'string', minLength: 1, maxLength });
+/** Postgres can't store a null character, and nobody types one. */
+const pattern = '^[^\\u0000]*$';
+const text = (maxLength: number) => ({ type: 'string', minLength: 1, maxLength, pattern });
 const body = (properties: object) => ({
   type: 'object',
   required: Object.keys(properties),

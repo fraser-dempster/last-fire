@@ -70,3 +70,6 @@ function edits(a: string, b: string): number {
   }
   return rows[a.length][b.length];
 }
+
+/** Players can send characters that recolour, rewrite or paste into the terminal they're shown in. */
+export const printable = (text: string) => text.replace(/[\p{Cc}\p{Cf}]/gu, '\uFFFD');

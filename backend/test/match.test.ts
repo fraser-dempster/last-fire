@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { findClosest, toKey } from '../src/match.ts';
+import { findClosest, printable, toKey } from '../src/match.ts';
 
 /** Each spelling is its own answer. */
 const list = (...spellings: string[]) => new Map(spellings.map((text, i) => [toKey(text), i]));
@@ -31,4 +31,10 @@ test('nothing is suggested when two answers are equally close', () => {
   expect(findClosest('speat', list('spear', 'spean'))).toBeUndefined();
   // Ruling out "cable" for its first letter doesn't settle it.
   expect(findClosest('scable', list('scabble', 'cable'))).toBeUndefined();
+});
+
+test('nothing a player typed can control the terminal', () => {
+  expect(printable('café 🌵')).toBe('café 🌵');
+  for (const sneaky of ['\u001b', '\n', '\u009b', '\u202e'])
+    expect(printable(`a${sneaky}b`)).toBe('a\uFFFDb');
 });

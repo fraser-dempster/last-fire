@@ -255,3 +255,13 @@ test('the API never sends the answers, and rejects bad requests', async () => {
   );
   await app.close();
 });
+
+test('a null character is turned away instead of breaking the backend', async () => {
+  const app = buildServer(db);
+  const { runId } = await startRun(db, 'a', at(0));
+  const send = async (url: string, payload: object) =>
+    (await app.inject({ method: 'POST', url, payload })).statusCode;
+  assert.equal(await send(`/api/runs/${runId}/answers`, { text: 'a\u0000b' }), 400);
+  assert.equal(await send('/api/runs', { deviceId: 'a\u0000b' }), 400);
+  await app.close();
+});
