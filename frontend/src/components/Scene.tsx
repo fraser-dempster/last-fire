@@ -24,8 +24,7 @@ import {
 import { renderScene } from '../art/render';
 import type { Finale, Opening } from '../art/view';
 import type { Campfire } from '../game/campfire';
-import { isDue } from '../game/pace';
-import { clock } from '../game/useGame';
+import { clock, isDue } from '../game/pace';
 import { hasSurvived, nightText, withCommas } from '../text';
 import { Reward } from './Reward';
 
@@ -214,7 +213,9 @@ export function Scene({
   }, [panel]);
 
   useEffect(() => {
-    const context = canvas.current!.getContext('2d')!;
+    const context = canvas.current!.getContext('2d');
+    // Here it reaches the crash screen. An error in the drawing below wouldn't.
+    if (!context) throw new Error('This browser can’t draw the game.');
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let image: ImageData | null = null;
     let data = new Uint32Array();
