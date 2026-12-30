@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FinishResponse, Today } from '../../../shared/api';
 import { LOG_GAP } from '../../../shared/rules';
-import { beginRun, finishRun, getToday, sendAnswer, startRun } from '../api';
+import { beginRun, finishRun, getToday, startRun, wait } from '../api';
 import { Campfire } from './campfire';
-
-export const clock = () => performance.now() / 1000;
-const wait = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+import { deliver } from './deliver';
+import { clock } from './pace';
 
 export type Phase =
   'loading' | 'home' | 'landing' | 'playing' | 'won' | 'finishing' | 'over' | 'error';
@@ -28,6 +27,10 @@ export function useGame() {
       run.current = { id: started.runId, waiting: [], busy: false, lastLog: -Infinity };
       setToday(today);
       setMessage('');
+      if (started.night) {
+        fire.current.catchUp(started.night, clock());
+        return setPhase('playing');
+      }
       if (!started.played) return setPhase('home');
       const result = await finishRun(started.runId);
       fire.current.showEnding(result.seconds, clock());
@@ -55,11 +58,13 @@ export function useGame() {
       while (current.waiting.length) {
         await wait(Math.max(0, current.lastLog + LOG_GAP - clock()));
         const text = current.waiting[0];
-        const reply = await sendAnswer(current.id, text);
+        const reply = await deliver(fire.current, current.id, text, setMessage);
         current.waiting.shift();
         setSuggestion(reply.result === 'unknown' ? reply.suggestion : undefined);
         if (reply.result === 'finished') {
           current.waiting = [];
+          // The backend's clock is ahead of ours, so go by that one and let the night end.
+          fire.current.catchUp(await beginRun(current.id), clock());
           break;
         }
         if (reply.result === 'accepted') {
@@ -87,9 +92,9 @@ export function useGame() {
   const play = useCallback(async () => {
     setPhase('playing');
     try {
-      await beginRun(run.current.id);
+      const night = await beginRun(run.current.id);
       // Starting after the backend means its clock is never behind ours at sunrise.
-      fire.current.start(clock());
+      fire.current.catchUp(night, clock());
       void sendWaiting();
     } catch (error) {
       setMessage((error as Error).message);
@@ -124,6 +129,9 @@ export function useGame() {
     }
   }, []);
 
+  /** Asks for the result again if that's what went wrong. After midnight, `load` is a new night. */
+  const retry = useCallback(() => (fire.current.over ? finish() : load()), [finish, load]);
+
   /** Moves the scene on. Called for every frame that gets drawn. */
   const step = useCallback(
     (dt: number) => {
@@ -149,6 +157,6 @@ export function useGame() {
     play,
     submit,
     step,
-    reload: load,
+    retry,
   };
 }

@@ -6,12 +6,13 @@ import {
   useState,
   type CSSProperties,
   type FormEvent,
+  type MouseEvent,
 } from 'react';
 import { LANDS, SETTLED } from './art/ending';
 import { Result } from './components/Result';
 import { Scene } from './components/Scene';
 import { useGame } from './game/useGame';
-import { hasSurvived, WARM, spokenResult } from './text';
+import { hasSurvived, RULES, WARM, spokenResult } from './text';
 
 /** Anything that hides this much of the page, in CSS pixels, is a keyboard and not a toolbar. */
 const KEYBOARD = 120;
@@ -47,11 +48,18 @@ function headlineFor({ phase, result, fire }: ReturnType<typeof useGame>) {
   return fire.current.survived ? 'The sun is up!' : 'The fire is out';
 }
 
+/** Focusing the text box opens a phone's keyboard, and that's for the player to do. */
+const byTouch = ({ detail, nativeEvent }: MouseEvent) =>
+  navigator.maxTouchPoints > 0 &&
+  detail > 0 && // Pressing a key clicks 0 times.
+  (nativeEvent as PointerEvent).pointerType !== 'mouse';
+
 export function App() {
   const game = useGame();
   const [text, setText] = useState('');
   const [learning, setLearning] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const touched = useRef(navigator.maxTouchPoints > 0);
   const panel = useRef<HTMLDivElement>(null);
   useVisibleScreen();
   const opening = game.phase === 'home' || game.phase === 'loading';
@@ -59,8 +67,7 @@ export function App() {
   const landing = game.phase === 'landing';
 
   useEffect(() => {
-    // On a touch screen this could open the keyboard, and that's for the player to do.
-    if (game.phase === 'playing' && !navigator.maxTouchPoints) input.current?.focus();
+    if (game.phase === 'playing' && !touched.current) input.current?.focus();
   }, [game.phase]);
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -68,10 +75,15 @@ export function App() {
     setText('');
   }
 
+  function begin(event: MouseEvent) {
+    touched.current = byTouch(event);
+    game.begin();
+  }
+
   const home = (
     <section>
       <h1 className="unseen">Cubby</h1>
-      <button className="main" onClick={game.begin} disabled={game.phase === 'loading'}>
+      <button className="main" onClick={begin} disabled={game.phase === 'loading'}>
         {game.phase === 'loading' ? 'Gathering wood…' : 'Start'}
       </button>
       <button className="plain" onClick={() => setLearning(!learning)}>
@@ -126,6 +138,8 @@ export function App() {
       )}
       {/* Always here, because screen readers only speak up about changes inside it. */}
       <div className="unseen" role="status">
+        {opening && learning && RULES.map((rule) => <p key={rule[0]}>{rule.join(' ')}.</p>)}
+        {game.phase === 'playing' && <p>{game.today?.prompt}</p>}
         {headline && <h1>{headline}</h1>}
         {result && spokenResult(result).map((line) => <p key={line}>{line}</p>)}
       </div>
@@ -144,7 +158,7 @@ export function App() {
           <section>
             <h1>The fire won’t light</h1>
             <p role="alert">{game.message}</p>
-            <button className="main" onClick={game.reload}>
+            <button className="main" onClick={game.retry}>
               Try again
             </button>
           </section>

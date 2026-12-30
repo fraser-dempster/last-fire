@@ -26,11 +26,22 @@ export interface StartRunRequest {
 }
 export interface StartRunResponse {
   runId: string;
-  /** This player has already had today's night. Finishing the run again gives its result. */
+  /** This player's night is over. Finishing the run again gives its result. */
   played: boolean;
+  /** Only while the fire is still burning, for someone who left and came back. */
+  night?: Night;
 }
 
-/** POST /api/runs/:id/start starts the clock, and sends nothing back. */
+/**
+ * POST /api/runs/:id/start starts the clock. Asking again doesn't restart it, so it's also how the
+ * game catches up after losing its connection.
+ */
+export interface Night {
+  /** Seconds since the clock started. It never stops, whether or not the player is there. */
+  elapsed: number;
+  /** Every log that landed, in order, and how many seconds in. */
+  logs: { at: number; rarity: Rarity }[];
+}
 
 /** POST /api/runs/:id/answers */
 export interface AnswerRequest {

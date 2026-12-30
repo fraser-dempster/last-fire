@@ -24,9 +24,8 @@ import {
 import { renderScene } from '../art/render';
 import type { Finale, Opening } from '../art/view';
 import type { Campfire } from '../game/campfire';
-import { isDue } from '../game/pace';
-import { clock } from '../game/useGame';
-import { hasSurvived, nightText, withCommas } from '../text';
+import { clock, isDue } from '../game/pace';
+import { hasSurvived, nightText, RULES, withCommas } from '../text';
 import { Reward } from './Reward';
 
 /** Slow phones can't fill more art pixels than this every frame. */
@@ -64,11 +63,6 @@ const TENT_OVER = 2;
 const TENT_DOWN = 0.86;
 /** He goes back to his nap this much quicker than he left it. */
 const HURRY = 1.4;
-const RULES = [
-  ['Name things', 'that fit the theme'],
-  ['Rarer answers', 'burn longer'],
-  ['Keep it lit', 'until sunrise'],
-];
 
 interface Props {
   fire: RefObject<Campfire>;
@@ -214,7 +208,9 @@ export function Scene({
   }, [panel]);
 
   useEffect(() => {
-    const context = canvas.current!.getContext('2d')!;
+    const context = canvas.current!.getContext('2d');
+    // Here it reaches the crash screen. An error in the drawing below wouldn't.
+    if (!context) throw new Error('This browser can’t draw the game.');
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let image: ImageData | null = null;
     let data = new Uint32Array();
