@@ -1,5 +1,6 @@
 import type { FinishResponse, Rarity, Score } from '../../shared/api';
 import { NIGHT_SECONDS, RARITIES } from '../../shared/rules';
+import type { Phase } from './game/useGame';
 
 /** How to play. */
 export const RULES = [
@@ -17,6 +18,14 @@ export function timeOfDay(hour = new Date().getHours()): TimeOfDay {
 }
 
 export const hasSurvived = ({ seconds }: FinishResponse) => seconds >= NIGHT_SECONDS;
+
+/** What it says at the top once the night is decided. */
+export function headlineFor(phase: Phase, result: FinishResponse | null, survived: boolean) {
+  if (result) return hasSurvived(result) ? 'You survived the night!' : 'The fire went out';
+  if (phase === 'won') return 'Your fire will last!';
+  if (phase !== 'finishing') return null;
+  return survived ? 'The sun is up!' : 'The fire is out';
+}
 
 export function outlastedText({ outlasted }: FinishResponse) {
   if (outlasted === null) return 'You’re the first camper here!';
