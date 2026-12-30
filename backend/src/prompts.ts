@@ -100,6 +100,27 @@ export async function importPrompt(db: Db, file: UndatedPrompt): Promise<number>
   });
 }
 
+interface SavedPrompt {
+  id: number;
+  text: string;
+  /** Null until it's scheduled. */
+  date: string | null;
+  /** How many common answers it has, which decides its difficulty. */
+  common: number;
+}
+
+/** Every prompt ever saved, in the order they're played, so a new idea can be compared with them all. */
+export const allPrompts = (db: Queries): Promise<SavedPrompt[]> =>
+  db.query(`select id, text, play_on::text as date,
+      (select count(*)::int from answers a where a.prompt_id = p.id and a.rarity = 'common') as common
+    from prompts p order by play_on nulls last, id`);
+
+/** The scheduled prompt with the same words, if there is one. Similar ideas need a person or Claude. */
+export async function findRepeat(db: Queries, text: string): Promise<SavedPrompt | undefined> {
+  const key = toKey(text);
+  return (await allPrompts(db)).find((prompt) => prompt.date && toKey(prompt.text) === key);
+}
+
 /** Players see the prompt on this day. A prompt can move until its day starts. */
 export async function schedulePrompt(db: Db, id: number, date: string, today = gameDate()) {
   if (!isDate(date)) throw new Error('The date must look like 2026-12-31.');

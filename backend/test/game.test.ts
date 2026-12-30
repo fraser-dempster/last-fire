@@ -14,7 +14,9 @@ import {
 } from '../src/game.ts';
 import { findAnswer, toKey } from '../src/match.ts';
 import {
+  allPrompts,
   checkFile,
+  findRepeat,
   gameDate,
   importPrompt,
   schedulePrompt,
@@ -251,4 +253,21 @@ test('the API never sends the answers, and rejects bad requests', async () => {
     'common',
   );
   await app.close();
+});
+
+test('a prompt that already has a day is spotted, however it is written', async () => {
+  assert.equal((await findRepeat(db, 'name THINGS with spike!'))?.date, DAY);
+  assert.equal(await findRepeat(db, 'Something else'), undefined);
+});
+
+test('a prompt without a day can be saved again, and shows up in the history', async () => {
+  await importPrompt(db, { ...example, prompt: 'Next' });
+  assert.equal(await findRepeat(db, 'Next'), undefined);
+  assert.deepEqual(
+    (await allPrompts(db)).map(({ text, date }) => [text, date]),
+    [
+      [example.prompt, DAY],
+      ['Next', null],
+    ],
+  );
 });

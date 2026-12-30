@@ -1,12 +1,24 @@
 /** Checks an answer file without opening a database, which `npm run answers import` always does. */
 import { readFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import { difficultyOf } from '../../../backend/src/difficulty.ts';
 import { toKey } from '../../../backend/src/match.ts';
 import { checkFile, vagueNames } from '../../../backend/src/prompts.ts';
 import { RARITIES } from '../../../shared/rules.ts';
 
-const [listPath, wordsPath] = process.argv.slice(2);
+const FEWEST_ANSWERS = 200;
+/** With fewer than this, too many players would get stuck at the start. */
+const FEWEST_COMMON = 6;
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options: { final: { type: 'string' } },
+});
+const [listPath, wordsPath] = positionals;
 if (!listPath) {
-  console.error('Usage: node .claude/skills/daily-prompt/check.ts <file.json> [words.txt]');
+  console.error(
+    'Usage: node .claude/skills/daily-prompt/check.ts <file.json> [words.txt] [--final]',
+  );
   process.exit(1);
 }
 
@@ -33,4 +45,19 @@ if (wordsPath) {
     `Missing, out of ${words.length} words`,
     words.filter((word) => !keys.has(toKey(word))),
   );
+}
+
+if (values.final) {
+  const reasons: string[] = [];
+  const difficulty = difficultyOf(count('common'));
+  if (difficulty !== values.final) reasons.push(`It's ${difficulty}, not ${values.final}.`);
+  if (count('common') < FEWEST_COMMON)
+    reasons.push(`It needs at least ${FEWEST_COMMON} common answers.`);
+  if (file.answers.length < FEWEST_ANSWERS)
+    reasons.push(`It needs at least ${FEWEST_ANSWERS} answers.`);
+  if (reasons.length) {
+    show('Not ready', reasons);
+    process.exit(1);
+  }
+  console.log(`Ready, and ${difficulty}`);
 }

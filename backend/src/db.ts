@@ -23,6 +23,11 @@ export async function openDb(): Promise<Db> {
   return db;
 }
 
+/** For commands that only read, so an unmerged migration can't reach the hosted database. */
+export async function openDbToRead(): Promise<Db> {
+  return process.env.DATABASE_URL ? hosted(process.env.DATABASE_URL) : openDb();
+}
+
 export async function memoryDb(): Promise<Db> {
   const db = wrapLocal(new PGlite());
   await migrate(db);
