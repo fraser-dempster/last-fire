@@ -93,6 +93,74 @@ test('a full run', async () => {
   assert.equal(finish.score.total, 90);
 });
 
+/** Counts how often the whole answer list is fetched. */
+function countLoads(real: Db) {
+  const counter = { loads: 0 };
+  const transaction: Db['transaction'] = (work) =>
+    real.transaction((tx) =>
+      work({
+        ...tx,
+        query: (sql, params) => {
+          if (sql.includes('from answer_keys')) counter.loads++;
+          return tx.query(sql, params);
+        },
+      }),
+    );
+  return { counter, counted: { ...real, transaction } };
+}
+
+test('the answer list is loaded once, not for every guess', async () => {
+  const { counter, counted } = countLoads(db);
+  for (const device of ['a', 'b']) {
+    const { runId } = await startRun(db, device, at(0));
+    const results = [];
+    for (const [i, text] of ['cactus', 'zzzzzzzz', 'cactus'].entries())
+      results.push((await submitAnswer(counted, runId, text, at(i))).result);
+    assert.deepEqual(results, ['accepted', 'unknown', 'repeat']);
+  }
+  const { runId } = await startRun(db, 'c', at(0));
+  assert.deepEqual(await submitAnswer(counted, runId, 'hegdehog', at(0)), {
+    result: 'unknown',
+    suggestion: 'hedgehog',
+  });
+  assert.equal(counter.loads, 1);
+});
+
+test('a night that runs past the day change keeps its own list', async () => {
+  const { counter, counted } = countLoads(db);
+  const next: PromptFile = { ...example, answers: [{ name: 'butter', rarity: 'common' }] };
+  await schedulePrompt(db, await importPrompt(db, { ...next, prompt: 'Next' }), '2026-12-29', DAY);
+  const midnight = Date.parse('2026-12-29T00:00:00Z');
+  const before = new Date(midnight - 1000);
+  const after = new Date(midnight + 1000);
+  const late = await startRun(db, 'late', before);
+  await submitAnswer(counted, late.runId, 'cactus', before);
+  const early = await startRun(db, 'early', after);
+  const guess = async (runId: string, text: string) =>
+    (await submitAnswer(counted, runId, text, after)).result;
+  assert.equal(await guess(early.runId, 'nail'), 'unknown');
+  assert.equal(await guess(early.runId, 'butter'), 'accepted');
+  assert.equal(await guess(late.runId, 'butter'), 'unknown');
+  assert.equal(await guess(late.runId, 'nail'), 'accepted');
+  assert.equal(counter.loads, 2);
+});
+
+test('only the last two lists stay in memory', async () => {
+  const { counter, counted } = countLoads(db);
+  const days = [DAY, '2026-12-29', '2026-12-30'];
+  const runs = [];
+  for (const [i, day] of days.entries()) {
+    if (i) await schedulePrompt(db, await importPrompt(db, { ...example, prompt: day }), day, DAY);
+    runs.push((await startRun(db, 'a', at(i * 86400))).runId);
+    await submitAnswer(counted, runs[i], 'cactus', at(i * 86400));
+  }
+  assert.equal(counter.loads, 3);
+  await submitAnswer(counted, runs[1], 'nail', at(86401));
+  assert.equal(counter.loads, 3);
+  await submitAnswer(counted, runs[0], 'nail', at(1));
+  assert.equal(counter.loads, 4);
+});
+
 test('logs can not be thrown on faster than the rules allow', async () => {
   const { results } = await play('a', [
     [0, 'cactus'],
