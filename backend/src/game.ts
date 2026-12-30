@@ -103,6 +103,29 @@ interface Spelling {
   spelling: string | null;
 }
 
+/** Today's list, and yesterday's for nights that run past the day change. */
+const LISTS_KEPT = 2;
+const savedLists = new WeakMap<Db, Map<number, Spelling[]>>();
+
+/**
+ * Keeps the list in memory, so each guess doesn't fetch all of it again.
+ * It can't go out of date, because a saved prompt's list never changes.
+ */
+async function getSpellings(db: Db, tx: Queries, promptId: number): Promise<Spelling[]> {
+  const lists = savedLists.get(db) ?? new Map<number, Spelling[]>();
+  savedLists.set(db, lists);
+  const saved = lists.get(promptId);
+  if (saved) return saved;
+  const rows = await tx.query<Spelling>(
+    'select key, answer_id, spelling from answer_keys where prompt_id = $1',
+    [promptId],
+  );
+  lists.set(promptId, rows);
+  // A Map remembers the order things were added, so the first one is the oldest.
+  if (lists.size > LISTS_KEPT) lists.delete(lists.keys().next().value!);
+  return rows;
+}
+
 /** The listed spelling a player probably meant, unless that answer is already on the fire. */
 function suggest(text: string, rows: Spelling[], used: Set<number>): string | undefined {
   const closest = findClosest(text, new Map(rows.map((row) => [row.key, row.answer_id])));
@@ -133,10 +156,7 @@ export function submitAnswer(
         'insert into guesses (run_id, text, at, result, answer_id) values ($1, $2, $3, $4, $5)',
         [runId, text, at, result, answerId],
       );
-    const rows = await tx.query<Spelling>(
-      'select key, answer_id, spelling from answer_keys where prompt_id = $1',
-      [run.prompt_id],
-    );
+    const rows = await getSpellings(db, tx, run.prompt_id);
     const key = toKey(text);
     const answerId = rows.find((row) => row.key === key)?.answer_id;
     if (answerId === undefined) {
