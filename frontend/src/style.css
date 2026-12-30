@@ -11,9 +11,9 @@
   --ember: #ff8a2a;
   --ember-light: #ffc873;
   --ember-dark: #b8441a;
-  --common: #7482ea;
-  --uncommon: #bd7c45;
-  --rare: #ff8f7a;
+  --common: #a9b4ff;
+  --uncommon: #ecb27c;
+  --rare: #ffa593;
   --legendary: #ffc53d;
 
   /* The only three sizes of type. The font is drawn on an 8 pixel grid. */
@@ -102,7 +102,7 @@ canvas {
   display: block;
   image-rendering: pixelated;
 }
-.scene canvas {
+.scene > canvas {
   position: absolute;
   top: 0;
 }
@@ -274,7 +274,7 @@ canvas {
   clip-path: inset(50%);
 }
 
-/* ---------- While playing: just the box, so the camp has the screen to itself ---------- */
+/* ---------- While playing: just words over a line, so the camp has the screen ---------- */
 
 .panel.landing,
 .panel.playing {
@@ -287,16 +287,37 @@ canvas {
 .panel.playing input {
   height: 56px;
   margin: 0;
-  background: var(--panel);
+  background: none;
   border: 0;
+  color: var(--legendary);
+  text-align: center;
+  text-shadow: var(--outline);
+}
+.panel.playing input::placeholder {
+  color: var(--soft);
+}
+.panel.playing form {
+  position: relative;
+}
+/* The line under the words. It gets longer once you can type. */
+.panel.playing form::after {
+  content: '';
+  position: absolute;
+  right: 24px;
+  bottom: 4px;
+  left: 24px;
+  height: 8px;
+  background: linear-gradient(var(--ember-light) 50%, #e08a45 50%);
   box-shadow:
-    inset 0 4px var(--panel-dark),
-    0 4px var(--ember),
-    0 8px var(--ember-dark),
-    -4px 0 var(--ink),
-    4px 0 var(--ink),
     0 -4px var(--ink),
-    0 12px var(--ink);
+    0 4px var(--ink),
+    -4px 0 var(--ink),
+    4px 0 var(--ink);
+  pointer-events: none;
+}
+.panel.playing form:focus-within::after {
+  right: 4px;
+  left: 4px;
 }
 .panel.landing .message,
 .panel.playing .message {
@@ -372,29 +393,41 @@ canvas {
   white-space: nowrap;
   pointer-events: none;
 }
-.label {
+/* An answer on its way from the box into the fire, and what it gave. */
+.word,
+.reward {
   position: absolute;
   width: max-content;
-  transform: translate(-50%, -50%);
+  translate: -50% -50%;
+  font-size: var(--title);
+  line-height: 1.4;
   text-align: center;
+  text-shadow: var(--outline);
   pointer-events: none;
 }
-/* An answer and its points, over the fire. */
-.label {
-  padding: 5px 8px 3px;
-  background: var(--shade);
-  color: #14080a;
+.word {
+  display: none;
+  overflow-wrap: anywhere;
 }
-.label {
-  box-shadow:
-    0 -4px var(--ink),
-    0 4px var(--ink),
-    -4px 0 var(--ink),
-    4px 0 var(--ink);
+.reward {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
-.label.common {
-  background: #4753b0;
-  color: #fff;
+.reward.legendary {
+  font-size: var(--logo);
+}
+.common {
+  color: var(--common);
+}
+.uncommon {
+  color: var(--uncommon);
+}
+.rare {
+  color: var(--rare);
+}
+.legendary {
+  color: var(--legendary);
 }
 
 /* ---------- Result ---------- */
@@ -428,18 +461,6 @@ canvas {
 .result .outlasted {
   color: var(--ember-light);
   text-wrap: balance;
-}
-.common {
-  --shade: var(--common);
-}
-.uncommon {
-  --shade: var(--uncommon);
-}
-.rare {
-  --shade: var(--rare);
-}
-.legendary {
-  --shade: var(--legendary);
 }
 /* The bear's table. Each food has its own row, with what it scored at the end. */
 .table {
@@ -601,6 +622,9 @@ canvas {
   .panel .message {
     margin-top: 4px;
   }
+  .reward.legendary {
+    font-size: var(--title);
+  }
 }
 /* A phone on its side: the panel goes beside the fire. */
 @container app (max-height: 520px) and (min-width: 560px) and (min-aspect-ratio: 5/4) {
@@ -623,10 +647,37 @@ canvas {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .label {
-    animation: pop 0.2s steps(3);
+  .word {
+    display: block;
+    /* It's over a frame or so before FLIES_FOR, which starts counting before anything is drawn. */
+    animation: fly 0.3s linear forwards;
   }
-  .label.leaving {
+  @keyframes fly {
+    from {
+      transform: translate(var(--box-x), var(--box-y));
+      animation-timing-function: cubic-bezier(0.2, 0.5, 0.5, 1);
+    }
+    70% {
+      transform: translate(calc(var(--box-x) * 0.2), -36px);
+      animation-timing-function: ease-in;
+    }
+    to {
+      transform: scale(0.3);
+    }
+  }
+  .reward {
+    --from: 76px;
+    animation: come-up 0.2s cubic-bezier(0.3, 1.6, 0.6, 1);
+  }
+  .reward.legendary {
+    --from: 30px;
+  }
+  @keyframes come-up {
+    from {
+      transform: translateY(var(--from));
+    }
+  }
+  .reward.leaving {
     animation: fade 0.25s steps(4) forwards;
   }
   .landed {
@@ -679,7 +730,7 @@ canvas {
       visibility: hidden;
     }
   }
-  .panel.playing input {
+  .panel.playing form {
     animation: rise 0.26s cubic-bezier(0.3, 1.2, 0.6, 1);
   }
   @keyframes drop {
@@ -700,13 +751,8 @@ canvas {
   }
   @keyframes fade {
     to {
-      transform: translate(-50%, -50%) scale(0.7);
+      transform: scale(0.7);
       opacity: 0;
-    }
-  }
-  @keyframes pop {
-    from {
-      transform: translate(-50%, -50%) scale(1.4);
     }
   }
 }

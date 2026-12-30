@@ -1,7 +1,8 @@
 import { RARITIES } from '../../../shared/rules';
+import { BEES_FOR, drawBees } from './bees';
 import { drawBear, type Pose } from './bear';
 import { stamp, type Layer } from './draw';
-import { drawFire } from './fire';
+import { drawFire, leapAt } from './fire';
 import { foodPicture } from './food';
 import { PILE } from './layout';
 import { drawPile } from './logs';
@@ -46,17 +47,24 @@ export const PIECES: Piece[] = [
     name: 'Campfire',
     file: 'fire.ts',
     area: [84, 110, 42, 96],
-    draw: (d, { t, fire }) => drawFire(d, { t, fire, flare: null }),
+    draw: (d, { t, fire }) => drawFire(d, { t, fire }),
   },
   ...RARITIES.map((rarity): Piece => ({
     name: `Fire fed a ${rarity} answer`,
     file: 'fire.ts',
     area: [84, 110, 42, 96],
     draw: (d, { t, fire }) => {
-      const left = 1 - (t % 1.6) / 0.6;
-      drawFire(d, { t, fire, flare: left > 0 ? { rarity, left } : null });
+      const age = t % 3;
+      const honeys = rarity === 'legendary' ? [age] : [];
+      drawFire(d, { t, fire, leap: leapAt(rarity, age), honeys });
     },
   })),
+  {
+    name: 'Bees for honey',
+    file: 'bees.ts',
+    area: [150, 150, 75, 146],
+    draw: (d, { t }) => drawBees(d, t % BEES_FOR),
+  },
   {
     name: 'Title',
     file: 'title.ts',

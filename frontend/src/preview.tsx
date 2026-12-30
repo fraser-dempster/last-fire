@@ -42,7 +42,10 @@ function Tile({ piece, fire, night, ending }: Options & { piece: Piece }) {
           {
             t,
             fire: size,
-            flare: null,
+            leap: 0,
+            honeys: [],
+            bees: null,
+            happy: false,
             night,
             dawn,
             danger,

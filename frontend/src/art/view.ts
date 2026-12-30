@@ -1,5 +1,3 @@
-import type { Rarity } from '../../../shared/api';
-
 export interface Spark {
   x: number;
   y: number;
@@ -13,8 +11,16 @@ export interface SceneView {
   t: number;
   /** 0 (out) to 1 (roaring). */
   fire: number;
-  /** The last answer, and how much of its burst is left, from 1 to 0. */
-  flare: { rarity: Rarity; left: number } | null;
+  /** How much higher than that the flames leap for an answer. */
+  leap: number;
+  /** Seconds since each honey that went in lately. */
+  honeys: number[];
+  /** Seconds since the honey the bees came for. */
+  bees: number | null;
+  /** Whether Cubby is pleased with what the fire gave him. */
+  happy: boolean;
+  /** Whether to leave out what flies about, for people who asked for less movement. */
+  calm?: boolean;
   /** How much of the night has passed, 0 to 1. */
   night: number;
   /** How light the sky is, from 0 (night) to 1 (morning). */

@@ -8,6 +8,9 @@ export const BEAR = { x: -35, y: -7 };
 export const TENT = { x: 46, y: -14 };
 export const PILE = { x: 34, y: 12 };
 
+/** How far down the screen the words at the top reach while playing. */
+export const WORDS_END = 58;
+
 /** What part of the world is on screen: its size in art pixels, and where the fire is in it. */
 export interface Frame {
   w: number;

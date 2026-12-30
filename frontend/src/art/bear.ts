@@ -24,6 +24,7 @@ export interface BearState {
   dawn: number;
   /** 0 to 1. He breathes faster when it gets dark. */
   danger: number;
+  happy?: boolean;
 }
 
 /** At night, and in the morning. */
@@ -227,7 +228,7 @@ export function drawBear(
   d: Layer,
   x: number,
   y: number,
-  { pose, t, fire, dawn, danger }: BearState,
+  { pose, t, fire, dawn, danger, happy }: BearState,
   options: StampOptions = {},
 ) {
   const resting = pose === 'rest';
@@ -240,7 +241,7 @@ export function drawBear(
       resting ? 'moon' : fire > 0.12 && dawn < 0.8 ? 'fire' : 'none',
       Math.sin(t * (1.8 + danger * 4)) > 0 ? 1 : 0,
       Math.sin(t * 1.1) > 0.3 ? 1 : 0,
-      pose === 'cheer' ? 'happy' : blink ? 'shut' : 'open',
+      pose === 'cheer' || happy ? 'happy' : blink ? 'shut' : 'open',
       Math.floor(t * 9) % 2 ? 1 : -1,
     ].join(' '),
   );

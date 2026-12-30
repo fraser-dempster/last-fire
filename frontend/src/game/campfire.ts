@@ -4,9 +4,12 @@ import {
   fireAt,
   NIGHT_SECONDS,
   POINTS,
+  SECONDS_ADDED,
   START_SECONDS,
   type Log,
 } from '../../../shared/rules';
+import { BEES_FOR } from '../art/bees';
+import { leapAt } from '../art/fire';
 import type { SceneView } from '../art/view';
 
 interface Spark {
@@ -17,32 +20,35 @@ interface Spark {
   life: number;
   full: number;
 }
-/** Words drawn over the scene, centered above the fire. */
-export interface Label {
+/** An answer the fire took, and how many seconds ago. */
+interface Fed {
   id: number;
-  text: string;
+  name: string;
   rarity: Rarity;
-  y: number;
-  /** It's fading out. */
-  leaving?: boolean;
+  age: number;
 }
 
-/** How many sparks an answer throws up. */
-const SPARKS: Record<Rarity, number> = {
-  common: 8,
-  uncommon: 11,
-  rare: 16,
-  legendary: 30,
+/** How many sparks an answer throws up, and how fast the quickest ones go. */
+const SPARKS: Record<Rarity, { many: number; fastest: number }> = {
+  common: { many: 5, fastest: 140 },
+  uncommon: { many: 7, fastest: 140 },
+  rare: { many: 12, fastest: 140 },
+  legendary: { many: 34, fastest: 260 },
 };
-/** How far an answer shakes the picture, in art pixels. */
-const JOLT: Record<Rarity, number> = { common: 2, uncommon: 2, rare: 3, legendary: 4 };
-/** Just over the tallest flames. */
-const TOP = -84;
-const FLARE_FOR = 0.6;
-/** How long an answer stays on screen, in seconds. */
-const POPUP_FOR = 2.5;
-/** How long it then takes to fade out. The same as `fade` in style.css. */
+/** How long an answer takes to fly from the box into the fire, in seconds. */
+const FLIES_FOR = 0.34;
+/** Before honey roars, the fire holds its breath this long and sinks by this much. */
+const HUSH_FOR = 0.3;
+const HUSH = 0.7;
+const burstsAt = (rarity: Rarity) => FLIES_FOR + (rarity === 'legendary' ? HUSH_FOR : 0);
+/** When the points show once the flames leap, in seconds. Honey lets the fire roar first. */
+const showsAt = (rarity: Rarity) => (rarity === 'legendary' ? 0.4 : 0);
+/** And for how long. */
+const showsFor = (rarity: Rarity) => (rarity === 'legendary' ? 2.6 : 1);
+/** How long they then take to fade out. The same as `fade` in style.css. */
 const FADE_FOR = 0.25;
+/** By now the flames are back to normal and the points are gone, whatever went in. */
+const SETTLED = 3.3;
 /** With this much fuel left, in seconds, it starts to get dark and eyes appear. */
 const DANGER_BELOW = 20;
 /** When the sky starts to lighten, in seconds. */
@@ -60,10 +66,8 @@ const spread = (size: number) => (Math.random() - 0.5) * size;
 /** The moving parts of one run. Knows nothing about React or the network. */
 export class Campfire {
   logs: Log[] = [];
-  /** The last answer. The next one takes its place. */
-  popup: { id: number; name: string; rarity: Rarity; age: number } | null = null;
-  /** How far the picture is knocked sideways right now, in art pixels. */
-  shake = 0;
+  /** What the last answer was and gave, for screen readers. */
+  said = '';
   over = false;
   private startedAt: number | null = null;
   private endedAt: number | null = null;
@@ -76,7 +80,13 @@ export class Campfire {
   private size = 1;
   private danger = 0;
   private dawn = 0;
-  private flare: { rarity: Rarity; left: number } | null = null;
+  /** Answers on their way into the fire. They already count, but the fire doesn't show it yet. */
+  private coming: Fed[] = [];
+  /** Answers the flames are still leaping for, oldest first. */
+  private fed: Fed[] = [];
+  private hush = 0;
+  /** Seconds since the honey the bees came for. */
+  private bees: number | null = null;
   private nextId = 1;
 
   get started() {
@@ -107,6 +117,7 @@ export class Campfire {
   end(now: number) {
     this.endedAt ??= Math.min(now, this.startedAt! + burnTime(this.logs) - this.skipped);
     this.over = true;
+    this.said = '';
   }
 
   /** For someone who comes back later the same day. Everything has settled down by now. */
@@ -120,20 +131,30 @@ export class Campfire {
     this.dawn = this.endedWell ? 1 : 0;
   }
 
-  /** Everything happens at once: the seconds, the popup, the shake and the bigger fire. */
+  /** The seconds count at once. The fire only shows it when the word has flown in. */
   addLog(name: string, rarity: Rarity, now: number) {
     // The backend took this answer, so it landed in time even if the reply was slow.
     const at = Math.min(this.elapsed(now), burnTime(this.logs) - 0.001);
     this.logs.push({ at, rarity });
     if (this.survived) this.skipping = Math.max(0, this.untilSunrise(now) / SKIP_FOR - 1);
-    this.popup = { id: this.nextId++, name, rarity, age: 0 };
-    this.flare = { rarity, left: 1 };
-    // It jumps to its new size. Only burning down is slow.
-    this.size = Math.max(this.size, sizeFor(this.fuel(now)));
-    this.shake = JOLT[rarity];
-    for (let i = 0; i < SPARKS[rarity]; i++) {
-      const angle = -Math.PI / 2 + spread(2.2);
-      const speed = 60 + Math.random() * 130;
+    this.coming.push({ id: this.nextId++, name, rarity, age: 0 });
+  }
+
+  /** The flames leap, the sparks fly and the points are on their way. */
+  private burst(answer: Fed) {
+    const { name, rarity } = answer;
+    this.fed.push({ ...answer, age: 0 });
+    this.said = `${name} +${POINTS[rarity]}`;
+    // Bees that are already up finish their round. They're here for this one too.
+    if (rarity === 'legendary') this.bees ??= 0;
+    this.throwSparks(rarity);
+  }
+
+  private throwSparks(rarity: Rarity) {
+    const { many, fastest } = SPARKS[rarity];
+    for (let i = 0; i < many; i++) {
+      const angle = -Math.PI / 2 + spread(2);
+      const speed = 60 + Math.random() * (fastest - 60);
       const life = 0.4 + Math.random() * 0.8;
       this.sparks.push({
         x: spread(16),
@@ -146,32 +167,44 @@ export class Campfire {
     }
   }
 
-  step(dt: number, now: number) {
-    if (this.popup && (this.popup.age += dt) >= POPUP_FOR + FADE_FOR) this.popup = null;
+  /** Moves the answers along, from the box into the fire until it has settled down again. */
+  private feed(dt: number) {
+    for (const answer of [...this.coming, ...this.fed]) answer.age += dt;
+    if (this.bees !== null && (this.bees += dt) > BEES_FOR) this.bees = null;
+    const bursts = ({ rarity, age }: Fed) => age >= burstsAt(rarity);
+    this.coming.filter(bursts).forEach((answer) => this.burst(answer));
+    this.coming = this.coming.filter((answer) => !bursts(answer));
+    this.fed = this.fed.filter(({ age }) => age < SETTLED);
+    // Only honey is still coming once its word is in the fire.
+    const hush = this.coming.some(({ age }) => age >= FLIES_FOR) ? HUSH : 0;
+    this.hush += (hush - this.hush) * Math.min(1, dt * 12);
+  }
 
+  step(dt: number, now: number) {
+    this.feed(dt);
     if (!this.over) this.skipped += Math.min(dt * this.skipping, this.untilSunrise(now));
 
-    const fuel = this.fuel(now);
+    // Without what's still in the air.
+    const inAir = this.coming.reduce((sum, { rarity }) => sum + SECONDS_ADDED[rarity], 0);
+    const fuel = Math.max(0, this.fuel(now) - inAir);
+    const won = this.survived && !inAir;
     const lost = this.over && !this.survived;
     let size = 1; // Roaring on the home page
     if (lost) size = 0;
-    else if (this.survived) size = 0.55;
+    else if (won) size = 0.55;
     else if (this.started) size = sizeFor(fuel);
     let danger = this.started ? Math.max(0, 1 - fuel / DANGER_BELOW) : 0;
     if (lost) danger = 1;
-    else if (this.survived) danger = 0;
+    else if (won) danger = 0;
     // The sun itself waits until the night is won.
     const late = Math.max(0, this.elapsed(now) - DAWN_FROM) / (NIGHT_SECONDS - DAWN_FROM);
     const dawn = this.over && this.survived ? 1 : 0.7 * late ** 1.5;
-    this.size += (size - this.size) * Math.min(1, dt * 3);
+    // It grows quickly, but never in one jump. Burning down is slow.
+    this.size += (size - this.size) * Math.min(1, dt * (size > this.size ? 10 : 3));
     // The dark is thrown back much faster than it creeps in.
     this.danger += (danger - this.danger) * Math.min(1, dt * (danger < this.danger ? 9 : 3));
     this.dawn += (dawn - this.dawn) * Math.min(1, dt * 1.5);
     if (dawn - this.dawn < 0.002) this.dawn = dawn;
-    if (this.flare && (this.flare.left -= dt / FLARE_FOR) <= 0) this.flare = null;
-    // From side to side every frame, less and less.
-    const jolt = this.flare ? JOLT[this.flare.rarity] * (this.flare.left * 2 - 1) : 0;
-    this.shake = jolt > 0 ? Math.ceil(jolt) * (this.shake > 0 ? -1 : 1) : 0;
     this.sparks = this.sparks.filter((spark) => {
       spark.life -= dt;
       // They slow down and burn out in the air, so nothing falls back on the fire.
@@ -186,8 +219,11 @@ export class Campfire {
   view(now: number): SceneView {
     return {
       t: now,
-      fire: this.size,
-      flare: this.flare,
+      fire: this.size * (1 - this.hush),
+      leap: Math.max(0, ...this.fed.map(({ rarity, age }) => leapAt(rarity, age))),
+      honeys: this.fed.filter(({ rarity }) => rarity === 'legendary').map(({ age }) => age),
+      bees: this.bees,
+      happy: ['rare', 'legendary'].includes(this.reward?.rarity ?? ''),
       night: Math.min(1, this.elapsed(now) / NIGHT_SECONDS),
       dawn: this.dawn,
       danger: this.danger < 0.01 ? 0 : this.danger,
@@ -203,11 +239,23 @@ export class Campfire {
     };
   }
 
-  labels(): Label[] {
-    if (!this.popup) return [];
-    const { id, name, rarity, age } = this.popup;
-    const leaving = age >= POPUP_FOR;
-    // Leaves out the seconds it added, so players have to judge the fire by looking at it.
-    return [{ id, text: `${name} +${POINTS[rarity]}`, rarity, y: TOP, leaving }];
+  /** The words on their way from the box to the fire. */
+  get flying() {
+    return this.coming.filter(({ age }) => age < FLIES_FOR);
+  }
+
+  /**
+   * What the last answer gave, over the fire. The next one's points take its place. Leaves out the
+   * seconds it added, so players have to judge the fire by looking at it.
+   */
+  get reward() {
+    const [last] = this.fed
+      .map(({ id, rarity, age }) => ({ id, rarity, up: age - showsAt(rarity) }))
+      .filter(({ up }) => up >= 0)
+      .sort((a, b) => a.up - b.up);
+    if (!last) return null;
+    const { id, rarity, up } = last;
+    const left = showsFor(rarity) - up;
+    return left > -FADE_FOR ? { id, rarity, leaving: left <= 0 } : null;
   }
 }
