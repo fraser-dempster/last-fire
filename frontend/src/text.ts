@@ -1,5 +1,5 @@
 import type { FinishResponse, Rarity, Score } from '../../shared/api';
-import { NIGHT_SECONDS, POINTS, RARITIES } from '../../shared/rules';
+import { NIGHT_SECONDS, RARITIES } from '../../shared/rules';
 
 type TimeOfDay = 'Dawn' | 'Midday' | 'Dusk' | 'Night';
 
@@ -8,6 +8,8 @@ export function timeOfDay(hour = new Date().getHours()): TimeOfDay {
   if (hour < 10) return 'Dawn';
   return hour < 16 ? 'Midday' : 'Dusk';
 }
+
+export const hasSurvived = ({ seconds }: FinishResponse) => seconds >= NIGHT_SECONDS;
 
 export function outlastedText({ outlasted, basis }: FinishResponse) {
   if (outlasted === null) return 'You’re the first camper here!';
@@ -25,7 +27,6 @@ export const countFood = (rarity: Rarity, count: number) =>
   `${count} ${FOODS[rarity][count === 1 ? 0 : 1]}`;
 
 export const withCommas = (points: number) => points.toLocaleString('en');
-export const formatPoints = (points: number) => `${withCommas(points)} points`;
 
 /** How much of each food there is, leaving out the ones with none. */
 export const foodRows = (rarities: Rarity[]) =>
@@ -36,14 +37,25 @@ export const foodRows = (rarities: Rarity[]) =>
 
 export const bonusRows = ({ survived, early }: Score) =>
   [
-    { text: 'Survived bonus', points: survived },
-    { text: 'Early bonus', points: early },
+    { text: 'Survived the night', points: survived },
+    { text: 'Finished early', points: early },
   ].filter(({ points }) => points > 0);
 
-/** What each food and then each bonus adds to the score, in the order the last page shows them. */
-export const landings = ({ rarities, score }: FinishResponse) => [
-  ...foodRows(rarities).flatMap(({ rarity, count }) => Array<number>(count).fill(POINTS[rarity])),
-  ...bonusRows(score).map(({ points }) => points),
+/** Under the headline when the fire went out. */
+export const WARM = 'Your bear is warm in the tent.';
+export const goodbyeText = (result: FinishResponse) =>
+  hasSurvived(result) ? 'See you at tomorrow’s fire.' : 'Rekindle it tomorrow.';
+
+/** The last page for screen readers, under its headline. */
+export const spokenResult = (result: FinishResponse) => [
+  ...(hasSurvived(result) ? [] : [WARM]),
+  `${withCommas(result.score.total)} points`,
+  ...foodRows(result.rarities).map(({ rarity, count }) => countFood(rarity, count)),
+  ...bonusRows(result.score).map(
+    ({ text, points }) => `Bonus: ${text}, ${withCommas(points)} points`,
+  ),
+  outlastedText(result),
+  goodbyeText(result),
 ];
 
 const PICTURES: Record<Rarity, string> = {
@@ -59,10 +71,9 @@ export function shareText(date: string, result: FinishResponse, link: string) {
   const rows = [];
   while (pictures.length) rows.push(pictures.splice(0, 10).join(''));
   const percent = result.outlasted === null ? '' : ` and outlasted ${result.outlasted}% of campers`;
-  const ending =
-    result.seconds >= NIGHT_SECONDS
-      ? 'My bear survived the night 🌅'
-      : 'My fire went out before sunrise';
+  const ending = hasSurvived(result)
+    ? 'My bear survived the night 🌅'
+    : 'My fire went out before sunrise';
   return [`Cubby ${date}`, `${ending}${percent}.`, ...rows, link].join('\n');
 }
 

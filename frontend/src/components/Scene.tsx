@@ -7,9 +7,10 @@ import {
   type CSSProperties,
   type RefObject,
 } from 'react';
-import type { Rarity } from '../../../shared/api';
+import type { FinishResponse, Rarity } from '../../../shared/api';
 import { ringIn } from '../art/bees';
-import { WORDS_END, type Frame } from '../art/layout';
+import { riseAt, SETTLED } from '../art/ending';
+import { SUN, TENT, WORDS_END, type Frame } from '../art/layout';
 import {
   cameraAt,
   GUIDE_FOR,
@@ -21,11 +22,11 @@ import {
   SKIPS,
 } from '../art/opening';
 import { renderScene } from '../art/render';
-import type { Opening } from '../art/view';
+import type { Finale, Opening } from '../art/view';
 import type { Campfire } from '../game/campfire';
 import { isDue } from '../game/pace';
 import { clock } from '../game/useGame';
-import { nightText } from '../text';
+import { hasSurvived, nightText, withCommas } from '../text';
 import { Reward } from './Reward';
 
 /** Slow phones can't fill more art pixels than this every frame. */
@@ -46,6 +47,21 @@ const FOOD_ROOM = 10;
 /** How far up the flames a word goes in. */
 const INTO_FIRE = 8;
 const NIGHT_STEPS = 90;
+/** From the foot of the score to the word under it, in art pixels, and that word's room above the
+ * food, in CSS pixels. */
+const UNDER_SCORE = 9;
+const POINTS_ROOM = 22;
+/** How far below the middle the score stands beside the panel, clear of the headline. */
+const BELOW_MIDDLE = 17;
+/** From the bottom of the panel to just over the last page's buttons, and just over its links. */
+const BUTTONS = 164;
+const LINKS = 56;
+/** From the middle of the sun to the button, and to the score when that's what is over it. */
+const SUN_OVER = 16;
+const SUN_UNDER = 38;
+/** From the foot of the tent to the button, and how far down it is when the panel is beside it. */
+const TENT_OVER = 2;
+const TENT_DOWN = 0.86;
 /** He goes back to his nap this much quicker than he left it. */
 const HURRY = 1.4;
 const RULES = [
@@ -68,6 +84,8 @@ interface Props {
   onLanded(): void;
   /** Which night it is, for the line at the top. */
   date?: string;
+  /** Once it's here, the score comes up. */
+  result: FinishResponse | null;
 }
 interface Space {
   width: number;
@@ -81,6 +99,7 @@ interface Space {
   boxX: number;
   boxY: number;
   boxWidth: number;
+  panelBottom: number;
   /** How tall the words of How to play are. */
   wordsHeight: number;
 }
@@ -106,7 +125,37 @@ function hangingIn(free: number, words: number) {
 const pointsUp = (rarity: Rarity, above: number) =>
   rarity === 'legendary' ? ringIn(above).y : Math.max(-FOOD_UP, WORDS_END + FOOD_ROOM - above);
 
-export function Scene({ fire, step, panel, opening, learning, landing, onLanded, date }: Props) {
+/** Where the score, the grass and the sky go on the last page, in art pixels. */
+function placeScore(
+  { beside, freeHeight, panelBottom }: Space,
+  size: number,
+  h: number,
+  won: boolean,
+) {
+  const foot = beside
+    ? Math.round(h / 2) + BELOW_MIDDLE
+    : Math.floor((freeHeight - POINTS_ROOM) / size) - UNDER_SCORE;
+  const button = (panelBottom - BUTTONS) / size;
+  const sun = beside ? foot + SUN_UNDER : button - SUN_OVER;
+  const tent = beside ? h * TENT_DOWN : button - TENT_OVER;
+  return {
+    foot,
+    grass: beside ? h : Math.round((panelBottom - LINKS) / size),
+    to: won ? Math.round(sun) - SUN.y : Math.round(tent) - TENT.y,
+  };
+}
+
+export function Scene({
+  fire,
+  step,
+  panel,
+  opening,
+  learning,
+  landing,
+  onLanded,
+  date,
+  result,
+}: Props) {
   // Slow the first time, so it's done before he jumps instead of as he lands.
   const night = useMemo(() => date && nightText(date), [date]);
   const root = useRef<HTMLDivElement>(null);
@@ -116,17 +165,21 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
   const aloft = useRef(opening);
   const reading = useRef(learning);
   const jumping = useRef(landing);
+  const ended = useRef(result);
   useLayoutEffect(() => {
     aloft.current = opening;
     reading.current = learning;
     jumping.current = landing;
-  }, [opening, learning, landing]);
+    ended.current = result;
+  }, [opening, learning, landing, result]);
   const [shown, setShown] = useState({
     /** Where the words under the title go, while it's in sight. */
     tagline: null as number | null,
     /** Where How to play goes: its name on the scarf, and the words below him. */
     sign: null as { left: number; top: number } | null,
     rules: 0,
+    /** Where the word under the score goes. */
+    points: null as number | null,
     night: 0,
     /** The foot of the fire, and where the answer box is from there. */
     fire: { left: 0, top: 0, boxX: 0, boxY: 0, boxWidth: 0 },
@@ -149,6 +202,7 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
         boxX: card.left + card.width / 2 - box.left,
         boxY: card.top - box.top,
         boxWidth: card.width,
+        panelBottom: card.bottom - box.top,
         wordsHeight: rules.current?.offsetHeight ?? 0,
       };
     };
@@ -168,6 +222,8 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
     /** Where the camera came down from, when it set off, and where the title is in the sky. */
     let drop: { from: number; at: number | null; title: number } | null = null;
     let landed = false;
+    /** When the camera set off for the score, and from where. */
+    let flight: { at: number; from: number } | null = null;
     /** Seconds into How to play. */
     let guide = 0;
     let hang = { rest: 0, words: 0 };
@@ -189,10 +245,7 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
       const w = Math.ceil(room.width / size);
       const h = Math.ceil(room.height / size);
       const free = room.freeHeight / size;
-      // The guests at breakfast stand in front of the fire, so leave them some ground.
-      const guests = fire.current.over && fire.current.survived;
-      const ground = guests ? Math.max(14, Math.min(58, free - 84)) : 14;
-      const target = room.beside ? h * 0.72 : Math.min(free * 0.74, free - ground);
+      const target = room.beside ? h * 0.72 : Math.min(free * 0.74, free - 14);
       const widthChanged = image?.width !== w;
       if (!image || widthChanged || image.height !== h) {
         const element = canvas.current!;
@@ -205,6 +258,7 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
       }
       // Only the height eases: moving sideways means drawing the whole landscape again.
       let title: Opening | null = null;
+      let finale: Finale | null = null;
       if (aloft.current) {
         // Kept from here on: the text box needs less room than the buttons, so it would all shift.
         hang = hangingIn(free, room.wordsHeight / size);
@@ -235,6 +289,18 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
           landed = true;
           onLanded();
         }
+      } else if (ended.current) {
+        flight ??= { at: now, from: Math.round(fireY ?? target) };
+        const settled = calm.matches || fire.current.isOld;
+        const won = hasSurvived(ended.current);
+        finale = {
+          ...placeScore(room, size, h, won),
+          won,
+          score: withCommas(ended.current.score.total),
+          age: now - flight.at + (settled ? SETTLED : 0),
+          from: flight.from,
+        };
+        fireY = riseAt(finale);
       } else if (fireY === null || widthChanged || Math.abs(target - fireY) < 0.5) fireY = target;
       else fireY = follow(fireY, target, dt);
       const frame: Frame = {
@@ -244,7 +310,7 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
         y: Math.round(fireY),
       };
       const view = { ...fire.current.view(now), calm: calm.matches };
-      renderScene(data, frame, view, title);
+      renderScene(data, frame, view, title, finale);
       context.putImageData(image, 0, 0);
 
       const under = title && !title.age && !title.guide ? frame.y + title.y + UNDER_TITLE : null;
@@ -261,6 +327,7 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
         said,
         sign: sign && { left: (frame.x + sign.x) * size, top: sign.y * size },
         rules: (hang.rest + UNDER_FEET) * size,
+        points: finale && (finale.foot + UNDER_SCORE) * size,
         tagline: under !== null && under + 8 < free ? under * size : null,
         // In whole steps, so it grows by a pixel at a time like everything else.
         night: Math.round(view.night * NIGHT_STEPS) / NIGHT_STEPS,
@@ -323,6 +390,11 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
       {shown.tagline !== null && (
         <p className="tagline" style={{ top: shown.tagline }}>
           The daily fire
+        </p>
+      )}
+      {shown.points !== null && (
+        <p className="tagline points" style={{ top: shown.points }} aria-hidden="true">
+          points
         </p>
       )}
       {shown.sign && (
