@@ -32,7 +32,7 @@ test('an answer counts at once, and shows when its word has flown into the fire'
   expect(inAir.fire).toBeLessThanOrEqual(before.fire);
   expect(inAir.leap).toBe(0);
   expect(inAir.reward).toBe(null);
-  expect(fire.said).toBe('');
+  expect(fire.said).not.toContain('Hedgehog');
   const landed = watch(fire, 14.3, 0.3).at(-1)!;
   expect(fire.flying).toEqual([]);
   expect(landed.fire).toBeGreaterThan(before.fire + 0.1);
@@ -163,4 +163,16 @@ test('coming back picks the night up where the backend has it', () => {
   const more = [...logs, { at: 12, rarity: 'rare' as const }];
   expect(fire.catchUp({ elapsed: 13, logs: more }, 103)).toBe('rare');
   expect(fire.logs).toEqual(logs);
+});
+
+test('screen readers hear that the fire is low, once each time', () => {
+  const fire = new Campfire();
+  fire.catchUp({ elapsed: 0, logs: [] }, 0);
+  const heard: string[] = [];
+  for (let now = 0; now < 21; now += 0.05) {
+    if (Math.abs(now - 14) < 0.01) fire.addLog('mace', 'legendary', now);
+    fire.step(0.05, now);
+    if (fire.said && fire.said !== heard.at(-1)) heard.push(fire.said);
+  }
+  expect(heard).toEqual(['The fire is low.', 'mace +200']);
 });

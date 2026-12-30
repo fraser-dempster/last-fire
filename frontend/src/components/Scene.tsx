@@ -25,7 +25,7 @@ import { renderScene } from '../art/render';
 import type { Finale, Opening } from '../art/view';
 import type { Campfire } from '../game/campfire';
 import { clock, isDue } from '../game/pace';
-import { hasSurvived, nightText, withCommas } from '../text';
+import { hasSurvived, nightText, RULES, withCommas } from '../text';
 import { Reward } from './Reward';
 
 /** Slow phones can't fill more art pixels than this every frame. */
@@ -63,11 +63,6 @@ const TENT_OVER = 2;
 const TENT_DOWN = 0.86;
 /** He goes back to his nap this much quicker than he left it. */
 const HURRY = 1.4;
-const RULES = [
-  ['Name things', 'that fit the theme'],
-  ['Rarer answers', 'burn longer'],
-  ['Keep it lit', 'until sunrise'],
-];
 
 interface Props {
   fire: RefObject<Campfire>;
