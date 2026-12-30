@@ -27,7 +27,7 @@ export const hash = (x: number, y = 0) => {
   n = Math.imul(n ^ (n >>> 13), 1274126177);
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 };
-const smooth = (x: number) => x * x * (3 - 2 * x);
+export const smooth = (x: number) => x * x * (3 - 2 * x);
 /** Smooth noise from 0 to 1. */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 /** Add this before rounding down to a step, and two colors meet in a neat pattern of dots. */

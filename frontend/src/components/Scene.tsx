@@ -1,5 +1,15 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import type { Frame } from '../art/layout';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type RefObject,
+} from 'react';
+import type { Rarity } from '../../../shared/api';
+import { ringIn } from '../art/bees';
+import { WORDS_END, type Frame } from '../art/layout';
 import {
   cameraAt,
   GUIDE_FOR,
@@ -12,15 +22,14 @@ import {
 } from '../art/opening';
 import { renderScene } from '../art/render';
 import type { Opening } from '../art/view';
-import type { Campfire, Label } from '../game/campfire';
+import type { Campfire } from '../game/campfire';
 import { isDue } from '../game/pace';
 import { clock } from '../game/useGame';
 import { nightText } from '../text';
+import { Reward } from './Reward';
 
 /** Slow phones can't fill more art pixels than this every frame. */
 const MOST_PIXELS = 120_000;
-/** Extra picture off each side of the screen, so shaking it never shows an edge. */
-const SPARE = 4;
 /** The panel's border is drawn outside its box. */
 const BORDER = 8;
 /** How far below the screen the fire is while the title shows, in art pixels. */
@@ -31,11 +40,11 @@ const UNDER_TITLE = 9;
 /** From Cubby's feet to the words of How to play, and from the end of those to the moon. */
 const UNDER_FEET = 16;
 const OVER_MOON = 24;
-/** Every letter of the pixel font is as wide as it is tall. */
-const LETTER = 12;
-const LINE = 1.6;
-/** Room for the line and the prompt at the top, in CSS pixels. */
-const TOP_WORDS = 116;
+/** How far over the foot of the fire the food comes up, and the room it needs, in art pixels. */
+const FOOD_UP = 60;
+const FOOD_ROOM = 10;
+/** How far up the flames a word goes in. */
+const INTO_FIRE = 8;
 const NIGHT_STEPS = 90;
 /** He goes back to his nap this much quicker than he left it. */
 const HURRY = 1.4;
@@ -68,6 +77,10 @@ interface Space {
   freeHeight: number;
   /** The panel is beside the fire instead of below it. */
   beside: boolean;
+  /** The middle of the panel's top edge, where words leave the answer box, and how wide it is. */
+  boxX: number;
+  boxY: number;
+  boxWidth: number;
   /** How tall the words of How to play are. */
   wordsHeight: number;
 }
@@ -88,6 +101,10 @@ function hangingIn(free: number, words: number) {
   const rest = Math.round(Math.max(4, spare * 0.36)) + HANGS;
   return { rest, words: rest + UNDER_FEET + words + OVER_MOON };
 }
+
+/** Where the points show, in art pixels from the foot of the fire. */
+const pointsUp = (rarity: Rarity, above: number) =>
+  rarity === 'legendary' ? ringIn(above).y : Math.max(-FOOD_UP, WORDS_END + FOOD_ROOM - above);
 
 export function Scene({ fire, step, panel, opening, learning, landing, onLanded, date }: Props) {
   // Slow the first time, so it's done before he jumps instead of as he lands.
@@ -111,7 +128,11 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
     sign: null as { left: number; top: number } | null,
     rules: 0,
     night: 0,
-    labels: [] as (Label & { left: number; top: number; highest: number; maxWidth: number })[],
+    /** The foot of the fire, and where the answer box is from there. */
+    fire: { left: 0, top: 0, boxX: 0, boxY: 0, boxWidth: 0 },
+    words: [] as Campfire['flying'],
+    reward: null as (NonNullable<Campfire['reward']> & { top: number }) | null,
+    said: '',
   });
 
   useEffect(() => {
@@ -125,6 +146,9 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
         freeWidth: beside ? card.left - BORDER - box.left : box.width,
         freeHeight: beside ? box.height : card.top - BORDER - box.top,
         beside,
+        boxX: card.left + card.width / 2 - box.left,
+        boxY: card.top - box.top,
+        boxWidth: card.width,
         wordsHeight: rules.current?.offsetHeight ?? 0,
       };
     };
@@ -162,7 +186,7 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
       if (!room.width || !room.height) return;
       const dpr = window.devicePixelRatio || 1;
       const size = pixelSize(room, dpr) / dpr;
-      const w = Math.ceil(room.width / size) + SPARE * 2;
+      const w = Math.ceil(room.width / size);
       const h = Math.ceil(room.height / size);
       const free = room.freeHeight / size;
       // The guests at breakfast stand in front of the fire, so leave them some ground.
@@ -176,7 +200,6 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
         element.height = h;
         element.style.width = `${w * size}px`;
         element.style.height = `${h * size}px`;
-        element.style.left = `${-SPARE * size}px`;
         image = context.createImageData(w, h);
         data = new Uint32Array(image.data.buffer);
       }
@@ -217,35 +240,30 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
       const frame: Frame = {
         w,
         h,
-        x: Math.round(room.freeWidth / size / 2) + SPARE,
+        x: Math.round(room.freeWidth / size / 2),
         y: Math.round(fireY),
       };
-      renderScene(data, frame, fire.current.view(now), title);
+      const view = { ...fire.current.view(now), calm: calm.matches };
+      renderScene(data, frame, view, title);
       context.putImageData(image, 0, 0);
-      const shake = calm.matches ? 0 : between(-SPARE, Math.round(fire.current.shake), SPARE);
-      canvas.current!.style.transform = shake ? `translateX(${shake * size}px)` : '';
 
       const under = title && !title.age && !title.guide ? frame.y + title.y + UNDER_TITLE : null;
       const sign = title && reading.current ? signAt(now, title) : null;
+      const { reward, flying, said } = fire.current;
+      const [left, top] = [frame.x * size, (frame.y - INTO_FIRE) * size];
       setShown({
-        sign: sign && { left: (frame.x - SPARE + sign.x) * size, top: sign.y * size },
+        fire: { left, top, boxX: room.boxX - left, boxY: room.boxY - top, boxWidth: room.boxWidth },
+        words: flying,
+        reward: reward && {
+          ...reward,
+          top: (frame.y + pointsUp(reward.rarity, frame.y)) * size,
+        },
+        said,
+        sign: sign && { left: (frame.x + sign.x) * size, top: sign.y * size },
         rules: (hang.rest + UNDER_FEET) * size,
         tagline: under !== null && under + 8 < free ? under * size : null,
         // In whole steps, so it grows by a pixel at a time like everything else.
-        night: Math.round(fire.current.view(now).night * NIGHT_STEPS) / NIGHT_STEPS,
-        labels: fire.current.labels().map((label) => {
-          const most = room.freeWidth - 16;
-          const wide = label.text.length * LETTER + 24;
-          const tall = Math.ceil(wide / most) * LETTER * LINE + 12;
-          const half = Math.min(wide, most) / 2;
-          return {
-            ...label,
-            maxWidth: most,
-            left: between(half + 8, (frame.x - SPARE) * size, room.freeWidth - half - 8),
-            top: (frame.y + label.y) * size,
-            highest: tall / 2 + TOP_WORDS,
-          };
-        }),
+        night: Math.round(view.night * NIGHT_STEPS) / NIGHT_STEPS,
       });
     });
     return () => cancelAnimationFrame(request);
@@ -258,19 +276,36 @@ export function Scene({ fire, step, panel, opening, learning, landing, onLanded,
         role="img"
         aria-label="A bear in a red scarf, by a campfire next to a lake"
       />
-      {shown.labels.map((label) => (
-        <div
-          key={label.id}
-          className={`label ${label.rarity} ${label.leaving ? 'leaving' : ''}`}
-          style={{
-            left: label.left,
-            top: `max(var(--safe-top) + ${label.highest}px, ${label.top}px)`,
-            maxWidth: label.maxWidth,
-          }}
+      {shown.words.map(({ id, name, rarity }) => (
+        <span
+          key={id}
+          className={`word ${rarity}`}
+          style={
+            {
+              left: shown.fire.left,
+              top: shown.fire.top,
+              maxWidth: shown.fire.boxWidth,
+              '--box-x': `${shown.fire.boxX}px`,
+              '--box-y': `${shown.fire.boxY}px`,
+            } as CSSProperties
+          }
+          aria-hidden="true"
         >
-          {label.text}
-        </div>
+          {name}
+        </span>
       ))}
+      {shown.reward && (
+        <Reward
+          key={shown.reward.id}
+          rarity={shown.reward.rarity}
+          leaving={shown.reward.leaving}
+          left={shown.fire.left}
+          top={shown.reward.top}
+        />
+      )}
+      <p className="unseen" role="status">
+        {shown.said}
+      </p>
       {!opening && !landing && (
         <div className="night">
           <span>Cubby</span>

@@ -6,7 +6,10 @@ import type { SceneView } from '../src/art/view';
 const playing: SceneView = {
   t: 3,
   fire: 1,
-  flare: null,
+  leap: 0,
+  honeys: [],
+  bees: null,
+  happy: false,
   night: 0,
   dawn: 0,
   danger: 0,
@@ -15,6 +18,7 @@ const playing: SceneView = {
 };
 const views: Record<string, SceneView> = {
   playing,
+  honey: { ...playing, leap: 1.35, honeys: [0.3], bees: 1.5, happy: true },
   'fire dying': { ...playing, fire: 0.15, danger: 0.9, night: 0.5 },
   'fire out': { ...playing, fire: 0, danger: 1, ending: { kind: 'caught', age: 4 } },
   sunrise: { ...playing, fire: 0.55, dawn: 1, night: 1, ending: { kind: 'sunrise', age: 9 } },

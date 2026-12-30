@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { MAX_SECONDS, NIGHT_SECONDS } from '../../shared/rules';
+import { MAX_SECONDS, NIGHT_SECONDS, SECONDS_ADDED } from '../../shared/rules';
 import { Campfire } from '../src/game/campfire';
 
 const FRAME = 1 / 24;
@@ -11,41 +11,58 @@ function burnFor(seconds: number) {
   return fire;
 }
 
-test('everything an answer does happens at the same moment', () => {
+/** Lets the fire burn on from `now`, and gives back what it looks like after every frame. */
+function watch(fire: Campfire, now: number, seconds: number) {
+  const frames = [];
+  for (let t = FRAME; t <= seconds; t += FRAME) {
+    fire.step(FRAME, now + t);
+    frames.push({ ...fire.view(now + t), reward: fire.reward });
+  }
+  return frames;
+}
+
+test('an answer counts at once, and shows when its word has flown into the fire', () => {
   const fire = burnFor(14);
   const before = fire.view(14);
-  expect(fire.labels()).toEqual([]);
-  expect(fire.shake).toBe(0);
+  const fuel = fire.fuel(14);
   fire.addLog('Hedgehog', 'rare', 14);
-  const after = fire.view(14);
-  expect(fire.labels().map((label) => label.text)).toEqual(['Hedgehog +110']);
-  expect(fire.shake).not.toBe(0);
-  expect(after.fire).toBeGreaterThan(before.fire + 0.1);
-  expect(after.flare?.left).toBe(1);
-  expect(after.sparks.length).toBeGreaterThan(0);
-  // The dark is on its way back out by the next frame, and all the way out soon after.
-  fire.step(FRAME, 14);
-  expect(fire.view(14).danger).toBeLessThan(before.danger);
-  for (let i = 1; i < 10; i++) fire.step(FRAME, 14 + i * FRAME);
-  expect(fire.view(14).danger).toBeLessThan(before.danger - 0.2);
+  expect(fire.fuel(14)).toBe(fuel + SECONDS_ADDED.rare);
+  expect(fire.flying.map(({ name }) => name)).toEqual(['Hedgehog']);
+  const inAir = watch(fire, 14, 0.3).at(-1)!;
+  expect(inAir.fire).toBeLessThanOrEqual(before.fire);
+  expect(inAir.leap).toBe(0);
+  expect(inAir.reward).toBe(null);
+  expect(fire.said).toBe('');
+  const landed = watch(fire, 14.3, 0.3).at(-1)!;
+  expect(fire.flying).toEqual([]);
+  expect(landed.fire).toBeGreaterThan(before.fire + 0.1);
+  expect(landed.leap).toBeGreaterThan(0.3);
+  expect(landed.sparks.length).toBeGreaterThan(0);
+  expect(landed.reward?.rarity).toBe('rare');
+  expect(landed.happy).toBe(true);
+  expect(landed.danger).toBeLessThan(before.danger - 0.2);
+  expect(fire.said).toBe('Hedgehog +110');
 });
 
-test('the shake goes from side to side and dies down', () => {
-  const fire = burnFor(5);
-  fire.addLog('Hedgehog', 'legendary', 5);
-  const shakes = [fire.shake];
-  for (let i = 0; i < 12; i++) {
-    fire.step(FRAME, 5 + i * FRAME);
-    shakes.push(fire.shake);
-  }
-  expect(Math.min(...shakes)).toBeLessThan(0);
-  expect(Math.max(...shakes)).toBe(4);
-  expect(shakes.at(-1)).toBe(0);
+test('honey hushes the fire before it roars, and it never grows in one jump', () => {
+  const fire = burnFor(10);
+  const before = fire.view(10).fire;
+  fire.addLog('Hedgehog', 'legendary', 10);
+  const frames = watch(fire, 10, 6);
+  expect(Math.min(...frames.slice(0, 15).map((frame) => frame.fire))).toBeLessThan(before * 0.6);
+  expect(frames.at(-1)!.fire).toBeGreaterThan(before);
+  frames.reduce((last, frame) => {
+    expect(frame.fire - last.fire).toBeLessThan(0.25);
+    return frame;
+  });
+  expect(Math.max(...frames.map((frame) => frame.leap))).toBeGreaterThan(1);
+  expect(frames.at(-1)).toMatchObject({ leap: 0, honeys: [], bees: null, reward: null });
 });
 
 test('sparks only ever rise, so nothing falls on the fire', () => {
   const fire = burnFor(5);
   fire.addLog('Hedgehog', 'legendary', 5);
+  watch(fire, 5, 0.7);
   const height = () => Math.max(...fire.view(5).sparks.map((spark) => spark.y));
   let lowest = height();
   for (let i = 0; i < 8; i++) {
@@ -55,18 +72,33 @@ test('sparks only ever rise, so nothing falls on the fire', () => {
   }
 });
 
-test('an answer stays for a couple of seconds, or until the next one', () => {
+test('the points of the next answer take the place of the last', () => {
   const fire = burnFor(5);
   fire.addLog('Hedgehog', 'rare', 5);
-  for (let i = 0; i < 48; i++) fire.step(FRAME, 5 + i * FRAME);
-  expect(fire.labels()).toHaveLength(1);
-  fire.addLog('Cactus', 'common', 7);
-  expect(fire.labels().map((label) => label.text)).toEqual(['Cactus +30']);
-  expect(fire.labels()[0].leaving).toBe(false);
-  for (let i = 0; i < 62; i++) fire.step(FRAME, 7 + i * FRAME);
-  expect(fire.labels()[0].leaving).toBe(true);
-  for (let i = 0; i < 10; i++) fire.step(FRAME, 10 + i * FRAME);
-  expect(fire.labels()).toEqual([]);
+  watch(fire, 5, 0.5);
+  fire.addLog('Cactus', 'common', 5.5);
+  expect(watch(fire, 5.5, 0.5).at(-1)!.reward).toMatchObject({ rarity: 'common', leaving: false });
+  expect(watch(fire, 6, 1).at(-1)!.reward).toMatchObject({ rarity: 'common', leaving: true });
+  expect(watch(fire, 7, 0.5).at(-1)!.reward).toBe(null);
+});
+
+test('points for honey still show when another answer lands while the fire is hushed', () => {
+  const fire = burnFor(5);
+  fire.addLog('Hedgehog', 'legendary', 5);
+  watch(fire, 5, 0.35);
+  fire.addLog('Cactus', 'common', 5.35);
+  const rarities = watch(fire, 5.35, 3).map((frame) => frame.reward?.rarity);
+  expect(rarities).toContain('common');
+  expect(rarities).toContain('legendary');
+});
+
+test('bees that are up finish their round when more honey goes in', () => {
+  const fire = burnFor(5);
+  fire.addLog('Hedgehog', 'legendary', 5);
+  watch(fire, 5, 2);
+  fire.addLog('Cactus', 'legendary', 7);
+  const ages = watch(fire, 7, 1).map((frame) => frame.bees!);
+  for (let i = 1; i < ages.length; i++) expect(ages[i] - ages[i - 1]).toBeCloseTo(FRAME);
 });
 
 test('the rest of the night is skipped once the fire will last until sunrise', () => {
