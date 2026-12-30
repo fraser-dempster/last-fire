@@ -10,11 +10,15 @@ import {
   type Color,
   type StampOptions,
 } from './draw';
-import { TENT } from './layout';
 import { DARK } from './palette';
 
-/** `leap` and `hang` are for when he flies, and `bare` is how he sits while his scarf is in the air. */
-export type Pose = 'watch' | 'run' | 'cheer' | 'rest' | 'leap' | 'hang' | 'bare';
+/**
+ * `leap` and `hang` are for when he flies, and `bare` is how he sits while his scarf is in the air.
+ * `bareRun` is after he has lost it.
+ * In the cold he's `windy`.
+ */
+export type Pose =
+  'watch' | 'run' | 'cheer' | 'rest' | 'leap' | 'hang' | 'bare' | 'windy' | 'bareRun';
 export interface BearState {
   pose: Pose;
   t: number;
@@ -25,6 +29,8 @@ export interface BearState {
   /** 0 to 1. He breathes faster when it gets dark. */
   danger: number;
   happy?: boolean;
+  /** How far he has hunched down, in pixels. */
+  low?: number;
 }
 
 /** At night, and in the morning. */
@@ -112,19 +118,30 @@ interface Moment {
   up: number;
   sway: number;
   eyes: Eyes;
+  low: number;
 }
 /** From the side, with a hump at his shoulders and a long nose. */
-function paintSitting(d: Layer, c: Coat, { up, sway, eyes }: Moment, scarf = true) {
-  ell(d, -5, -7.6, 8.6, 7.6, c.fur);
-  ell(d, -1, -12.4 - up, 7.4, 6.4, c.fur);
+function paintSitting(d: Layer, c: Coat, { up, sway, eyes, low }: Moment, scarf = true) {
+  const sink = low - up;
+  ell(d, -5, -7, 9, 7, c.fur);
+  // Fills the dip between his hump and his back.
+  ell(d, -3.6, -10 + sink * 0.7, 8, 6.8, c.fur);
+  ell(d, -1, -12.4 + sink, 7.4, 6.4, c.fur);
   shadeBack(d, -9, c);
-  limb(d, [1, -9, 2.6], [2, -1.6, 2], { colors: [c.dark] });
-  limb(d, [4, -10, 3.2], [6, -1.8, 2.2], { colors: [c.light] });
+  limb(d, [1, -9 + low * 0.7, 2.6], [2, -1.6, 2], { colors: [c.dark] });
+  limb(d, [4, -10 + low * 0.7, 3.2], [6, -1.8, 2.2], { colors: [c.light] });
   ell(d, 7.4, -1, 2.4, 1.1, c.light);
   ell(d, -5, -1.6, 5, 1.8, c.dark);
-  ell(d, 5, -11 - up, 4, 3.6, c.fur);
-  if (scarf) drawScarf(d, 0, -14 - up, c, 6, sway);
-  drawHead(d, 0, -24 - up, c, eyes);
+  ell(d, 5, -11 + sink, 4, 3.6, c.fur);
+  if (scarf) drawScarf(d, 0, -14 + sink, c, 6, sway);
+  drawHead(d, 0, -24 + sink, c, eyes);
+}
+/** Sitting, with his scarf blown out in front of him. */
+function paintWindy(d: Layer, c: Coat, moment: Moment, step: number) {
+  const { up, low } = moment;
+  paintSitting(d, c, moment, false);
+  place(d, 0, -14 + low - up, SCARF, { r: c.scarf, R: c.fold });
+  drawStreaming(d, 7, -12 + low - up, c, step);
 }
 /** On his belly with his chin on his paw, and his scarf hanging over the edge. */
 function paintLying(d: Layer, c: Coat, { up, sway, eyes }: Moment) {
@@ -138,7 +155,15 @@ function paintLying(d: Layer, c: Coat, { up, sway, eyes }: Moment) {
   drawScarf(d, 0, -7, c, 8, sway);
   drawHead(d, 0, -16, c, eyes);
 }
-function paintRunning(d: Layer, c: Coat, step: number) {
+/** The loose end of his scarf, streaming away from the wind. */
+function drawStreaming(d: Layer, x: number, y: number, c: Coat, step: number) {
+  for (let i = 0; i < 12; i++) {
+    const top = y + Math.round(Math.sin(i * 0.75 + step * 1.3) * (i / 7));
+    rect(d, x + i, top, 1, 3, i === 9 ? c.stripe : c.scarf);
+    d.set(x + i, top + 2, c.fold);
+  }
+}
+function paintRunning(d: Layer, c: Coat, step: number, scarf = true) {
   const leg = (x: number, way: number, color: Color) =>
     limb(d, [x, -6.5, 2.4], [x + way * 4, -1.4, 1.8], { colors: [color] });
   leg(-9, step, c.dark);
@@ -148,12 +173,12 @@ function paintRunning(d: Layer, c: Coat, step: number) {
   leg(-7, -step, c.fur);
   leg(3, step, c.fur);
   // The loose end streams out behind him.
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; scarf && i < 9; i++) {
     const y = -11 + (i > 4 ? step : 0);
     rect(d, 4 - i, y, 1, 3, i === 6 ? c.stripe : c.scarf);
     d.set(4 - i, y + 2, c.fold);
   }
-  place(d, 4, -11, SCARF, { r: c.scarf, R: c.fold });
+  if (scarf) place(d, 4, -11, SCARF, { r: c.scarf, R: c.fold });
   drawHead(d, 4, -21, c, 'open');
 }
 
@@ -196,12 +221,13 @@ function drawRim(d: Layer, light: Color) {
 }
 
 const picture = cached((key) => {
-  const [pose, dawn, light, up, sway, look, step] = key.split(' ');
+  const [pose, dawn, light, up, sway, look, step, low] = key.split(' ');
   const c = coat(Number(dawn) / DAWN_STEPS);
   const d = new Layer(60, 52, 30, 40);
   const eyes = look as Eyes;
-  const moment = { up: Number(up), sway: Number(sway), eyes };
-  if (pose === 'run') paintRunning(d, c, Number(step));
+  const moment = { up: Number(up), sway: Number(sway), eyes, low: Number(low) };
+  if (pose === 'run' || pose === 'bareRun') paintRunning(d, c, Number(step), pose === 'run');
+  else if (pose === 'windy') paintWindy(d, c, moment, Number(step));
   else if (pose === 'rest') paintLying(d, c, moment);
   else if (pose === 'leap') paintLeaping(d, c, eyes, Number(step));
   else if (pose === 'hang') paintHanging(d, c, eyes, Number(step));
@@ -214,7 +240,7 @@ export function drawBear(
   d: Layer,
   x: number,
   y: number,
-  { pose, t, fire, dawn, danger, happy }: BearState,
+  { pose, t, fire, dawn, danger, happy, low = 0 }: BearState,
   options: StampOptions = {},
 ) {
   const resting = pose === 'rest';
@@ -229,6 +255,7 @@ export function drawBear(
       Math.sin(t * 1.1) > 0.3 ? 1 : 0,
       pose === 'cheer' || happy ? 'happy' : blink ? 'shut' : 'open',
       Math.floor(t * 9) % 2 ? 1 : -1,
+      low,
     ].join(' '),
   );
   const dark = resting ? 0 : Math.round(Math.max(0, 1 - fire * 1.8 - dawn) * 3) / 3;
@@ -248,15 +275,7 @@ export function drawPose(
   } & Partial<Moment>,
   options?: StampOptions,
 ) {
-  const { pose, light = 'moon', dawn = 0, up = 0, sway = 0, eyes = 'happy', step = 0 } = o;
-  const key = [pose, dawn * DAWN_STEPS, light, up, sway, eyes, step].join(' ');
+  const { pose, light = 'moon', dawn = 0, up = 0, sway = 0, eyes = 'happy', step = 0, low = 0 } = o;
+  const key = [pose, dawn * DAWN_STEPS, light, up, sway, eyes, step, low].join(' ');
   stamp(d, picture(key), x, y, options);
-}
-
-const EYES = hex('#fff3d6');
-/** All that can be seen of him once he's in the tent. */
-export function drawHidingBear(d: Layer, t: number) {
-  if (t % 2.7 < 0.15) return;
-  const x = TENT.x - 2 + (Math.floor(t * 12) % 2);
-  for (const eye of [x, x + 4]) rect(d, eye, TENT.y - 7, 2, 2, EYES);
 }

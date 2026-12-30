@@ -49,7 +49,7 @@ const showsFor = (rarity: Rarity) => (rarity === 'legendary' ? 2.6 : 1);
 const FADE_FOR = 0.25;
 /** By now the flames are back to normal and the points are gone, whatever went in. */
 const SETTLED = 3.3;
-/** With this much fuel left, in seconds, it starts to get dark and eyes appear. */
+/** With this much fuel left, in seconds, it starts to get dark and cold. */
 const DANGER_BELOW = 20;
 /** When the sky starts to lighten, in seconds. */
 const DAWN_FROM = 54;

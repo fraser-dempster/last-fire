@@ -1,17 +1,16 @@
 import { drawBees, ringIn } from './bees';
-import { drawBear, drawHidingBear, type BearState } from './bear';
+import { drawBear } from './bear';
+import { drawColdBear, drawFleeingBear, LAMP_ON, SCARF_AT, SCARF_OFF } from './cold';
 import { clamp, hex, Layer } from './draw';
 import { drawFinale, isAtCamp, risenBy } from './ending';
-import { drawEyes } from './eyes';
 import { drawFire, drawRing, drawSparks, flicker } from './fire';
 import { paintGround } from './ground';
 import { paintHills } from './hills';
 import { Land } from './land';
 import { drawLakeLight, paintLake } from './lake';
-import { BEAR, HORIZON, SUN, TENT, type Frame } from './layout';
+import { BEAR, HORIZON, SUN, type Frame } from './layout';
 import { drawLeaves } from './leaves';
 import { drawPile } from './logs';
-import { drawMist } from './mist';
 import { drawLanding, drawOpening, isAloft, wordsReach } from './opening';
 import {
   drawBirds,
@@ -23,9 +22,12 @@ import {
   paintSky,
 } from './sky';
 import { DARK } from './palette';
+import { drawBlownScarf } from './scarf';
+import { drawLamp } from './tent';
 import { paintTrees } from './trees';
 import type { Finale, Opening, SceneView } from './view';
 import { drawVignette } from './vignette';
+import { drawWind, gust } from './wind';
 
 let land: Land | null = null;
 let builtFor: Frame = { w: 0, h: 0, x: 0, y: 0 };
@@ -81,18 +83,6 @@ const WIDE = 300;
 /** How far its light reaches. */
 const MOON_ROUND = 36;
 
-const RUN_FROM = 0.45;
-const RUN_FOR = 1.25;
-/** He runs behind the fire to the tent. */
-function drawFleeingBear(d: Layer, state: Omit<BearState, 'pose'>, age: number) {
-  const k = clamp((age - RUN_FROM) / RUN_FOR);
-  if (k >= 1) return drawHidingBear(d, state.t);
-  if (!k) return drawBear(d, BEAR.x, BEAR.y, { ...state, pose: 'watch' });
-  const x = BEAR.x + (TENT.x - BEAR.x) * k;
-  const y = BEAR.y + (TENT.y - BEAR.y) * k - Math.abs(Math.sin(k * 14)) * 4;
-  drawBear(d, x, y, { ...state, pose: 'run' }, { scale: 1 - 0.38 * k });
-}
-
 export function renderScene(
   data: Uint32Array,
   frame: Frame,
@@ -112,7 +102,7 @@ export function renderScene(
   drawStars(d, land, t, dawn);
   // Up there it's as light as over the title, even once the fire is out.
   const glow = Math.max(fire, risen);
-  // Everything after this stands out from the dark: the moon, the eyes and the camp.
+  // Everything after this stands out from the dark: the moon and the camp.
   drawVignette(d, { fire: glow + leap * 0.3, dawn });
   // Below the words at the top. It slides away as a keyboard takes its room, or it would blink out.
   const under = Math.max(UNDER_WORDS, opening ? wordsReach(opening) : 0);
@@ -135,31 +125,36 @@ export function renderScene(
   drawClouds(d, land, { t, fire: glow, dawn });
   if (dawn < 0.2) drawFallingStar(d, land, t);
 
-  // The landscape keeps the danger it had, because lighting it again would hold up the flight.
-  const lurking = danger * (1 - risen);
-  if (sunrise === null) drawEyes(d, { t, danger: lurking, width: frame.w });
   if (dawn < 0.5) drawFireflies(d, t);
-  drawMist(d, { t, danger: lurking, width: frame.w });
   if (!calm) for (const age of honeys) drawRing(d, age);
   const dark = Math.round(clamp(1 - fire * 1.6 - dawn) * 4) / 4;
   const shade = { tint: DARK, amount: dark * 0.72 };
   drawPile(d, shade);
-  const bear = { t, fire, dawn, danger };
+  const bear = { t, fire, dawn, danger, happy };
   if (finale?.won && !isAtCamp(finale)) {
     // He's up in the sky, with the score.
   } else if (sunrise !== null) {
     const hop = Math.round(Math.abs(Math.sin(t * 5)) * 2);
     drawBear(d, BEAR.x, BEAR.y - hop, { ...bear, pose: 'cheer' });
-  } else if (caught !== null) drawFleeingBear(d, bear, caught);
-  else if (opening) drawLanding(d, opening);
-  else drawBear(d, BEAR.x, BEAR.y, { ...bear, pose: 'watch', happy });
-  drawFire(d, { t, fire, leap, honeys, room: -ringIn(frame.y).y - POINTS_HIGH });
+  } else if (caught !== null) {
+    drawLamp(d, caught - LAMP_ON);
+    drawFleeingBear(d, bear, caught);
+  } else if (opening) drawLanding(d, opening);
+  else drawColdBear(d, bear);
+  // Once the score is up, the night calms down.
+  const cold = danger * (1 - risen);
+  const room = -ringIn(frame.y).y - POINTS_HIGH;
+  drawFire(d, { t, fire, leap, honeys, room, wind: gust(t, cold) });
   if (sunrise !== null) {
     drawBirds(d, t, sunrise);
     drawLeaves(d, { t, age: sunrise, width: frame.w });
   }
+  if (!calm) drawWind(d, { t, danger: cold, fire, width: frame.w });
   drawSparks(d, view.sparks);
   if (view.bees !== null && !calm) drawBees(d, view.bees);
   if (opening) drawOpening(d, bear, opening);
   if (finale) drawFinale(d, finale);
+  // Without the flight, it's just there on the score.
+  if (caught !== null && (finale || !calm))
+    drawBlownScarf(d, { t: calm ? 0 : t, age: caught - SCARF_OFF, from: SCARF_AT, finale });
 }

@@ -146,11 +146,15 @@ const digitPicture = cached((key) => {
   return fatLetter(DIGITS[digit], wideOf(digit), metal === 'gold' ? GOLD : SILVER);
 });
 
+const wideOfAll = (score: string) => [...score].reduce((wide, digit) => wide + wideOf(digit), 0);
+/** The middle of the last number, from the middle of the screen. */
+export const scoreEnd = (score: string) => wideOfAll(score) / 2 - 2 - wideOf('0') / 2;
+
 /** The score in the letters of the title. `footOf` says how far down each one stands, by its place. */
 export function drawScore(d: Layer, score: string, won: boolean, footOf: (n: number) => number) {
   const digits = [...score];
   // Each picture has more room on its left than on its right.
-  let x = -digits.reduce((wide, digit) => wide + wideOf(digit), 0) / 2 - 2;
+  let x = -wideOfAll(score) / 2 - 2;
   digits.forEach((digit, n) => {
     const half = wideOf(digit) / 2;
     stamp(d, digitPicture(`${digit} ${won ? 'gold' : 'silver'}`), x + half, footOf(n));

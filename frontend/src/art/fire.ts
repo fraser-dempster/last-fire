@@ -38,7 +38,8 @@ const TALLEST = 1.15;
 /** The same flames drawn smaller and hotter inside themselves. */
 const SIZES = [1, 0.68, 0.36];
 
-function drawFlames(d: Layer, t: number, high: number, wide: number) {
+function drawFlames(d: Layer, t: number, high: number, wide: number, wind: number) {
+  high *= 1 - wind * 0.22;
   SIZES.forEach((size, n) => {
     const color = FIRE[SIZES.length - 1 - n];
     for (const tongue of TONGUES) {
@@ -50,7 +51,8 @@ function drawFlames(d: Layer, t: number, high: number, wide: number) {
         const shape = k < 0.22 ? 0.72 + k * 1.3 : 1.12 * (1 - ((k - 0.22) / 0.78) ** 1.25);
         const half = wide * tongue.wide * size * shape;
         const sway = Math.sin(k * 3.6 - t * 5 + tongue.x * 3) * k * 2;
-        const middle = tongue.x * wide * (1 - k * 0.35) + sway;
+        const lean = k ** 1.5 * wind * (4 + high * 0.55);
+        const middle = tongue.x * wide * (1 - k * 0.35) + sway + lean;
         const left = Math.round(middle - half);
         rect(d, left, -1 - up, Math.round(middle + half) - left + 1, 1, color);
       }
@@ -81,12 +83,12 @@ function drawEmbers(d: Layer, t: number) {
     if (Math.sin(t * 1.6 + i * 2.3) > 0) d.set(-4 + i * 2, -(i % 2), FIRE[3]);
 }
 /** Round puffs you can see through, that spread as they rise. */
-function drawSmoke(d: Layer, t: number, high: number) {
+function drawSmoke(d: Layer, t: number, high: number, wind: number) {
   for (let i = 0; i < 4; i++) {
     const age = (t * 0.2 + i / 4) % 1;
     const r = 0.8 + age * 2;
-    const cx = Math.round(Math.sin(age * 5 + i * 2) * (1 + age * 3) + age * 4);
-    const cy = Math.round(-high - 3 - age * 34);
+    const cx = Math.round(Math.sin(age * 5 + i * 2) * (1 + age * 3) + age * (4 + 46 * wind));
+    const cy = Math.round(-high - 3 - age * 34 * (1 - wind * 0.45));
     for (let y = -3; y <= 3; y++)
       for (let x = -3; x <= 3; x++)
         if (Math.hypot(x, y) <= r) d.blend(cx + x, cy + y, SMOKE, age < 0.6 ? 0.3 : 0.16);
@@ -94,11 +96,14 @@ function drawSmoke(d: Layer, t: number, high: number) {
 }
 
 type FireState = Pick<SceneView, 't' | 'fire'> &
-  Partial<Pick<SceneView, 'leap' | 'honeys'>> & { room?: number };
+  Partial<Pick<SceneView, 'leap' | 'honeys'>> & { room?: number; wind?: number };
 /** However little room there is, an answer makes them leap at least this much. */
 const LEAST_LEAP = 0.3;
 /** The flames never leap out of their `room`, which is how high they can go, in art pixels. */
-export function drawFire(d: Layer, { t, fire, leap = 0, honeys = [], room = Infinity }: FireState) {
+export function drawFire(
+  d: Layer,
+  { t, fire, leap = 0, honeys = [], room = Infinity, wind = 0 }: FireState,
+) {
   t = held(t);
   fire = clamp(fire);
   // Eases the last flames down to a flicker, so the fire never just disappears.
@@ -107,9 +112,9 @@ export function drawFire(d: Layer, { t, fire, leap = 0, honeys = [], room = Infi
   leap = Math.min(leap, Math.max(LEAST_LEAP, room / (usual * TALLEST) - 1));
   const high = usual * (1 + leap);
   const wide = (3 + 4.2 * fire) * (1 + leap * (honeys.length ? 0.75 : 0.3)) * (0.5 + 0.5 * last);
-  drawSmoke(d, t, high);
+  drawSmoke(d, t, high, wind);
   drawLogs(d, t, fire, 0.4 * (1 - clamp(fire * 3)));
-  if (fire > 0.02) drawFlames(d, t, high, wide);
+  if (fire > 0.02) drawFlames(d, t, high, wide, wind);
   else drawEmbers(d, t);
 }
 
