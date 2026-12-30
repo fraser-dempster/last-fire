@@ -81,7 +81,8 @@ button {
   left: 0;
   width: 100%;
   height: var(--screen-height, 100dvh);
-  overflow: hidden;
+  /* Not `hidden`: browsers still scroll that, to show a text box that's sliding in from below. */
+  overflow: clip;
   container: app / size;
   /* Dragging mustn't slide the page about, but people can still zoom in. */
   touch-action: pinch-zoom;

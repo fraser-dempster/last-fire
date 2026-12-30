@@ -11,7 +11,7 @@ const BELLY = ramp('#ffe6da');
 const POT = ramp('#7d3a1c', '#b05a2a', '#d8803e', '#f3ad68');
 const HONEY = ramp('#d98a1c', '#ffc53d', '#ffe58f');
 
-/** Every food is drawn on a square this big. */
+/** Every food is drawn on a square this big, and stands on the bottom of it. */
 const SIZE = 15;
 const DRAW: Record<Rarity, (d: Layer) => void> = {
   common(d) {
@@ -33,11 +33,11 @@ const DRAW: Record<Rarity, (d: Layer) => void> = {
     line(d, 7, 2, 8, 1, CAP[0]);
   },
   rare(d) {
-    for (const y of [4, 10]) limb(d, [10, 7, 0.9], [13, y, 0.9], { colors: SALMON });
-    limb(d, [6, 5, 1], [8, 3, 0.8], { colors: SALMON });
-    ball(d, 5.6, 7.2, 5, 3.4, { colors: SALMON });
-    line(d, 3, 9, 8, 9, BELLY[0]);
-    rect(d, 3, 6, 1, 1, EDGE);
+    for (const y of [6, 13]) limb(d, [10, 9.5, 0.9], [13, y, 0.9], { colors: SALMON });
+    limb(d, [6, 6, 1], [8, 4, 0.8], { colors: SALMON });
+    ball(d, 5.6, 9.6, 5, 4.4, { colors: SALMON });
+    line(d, 3, 12, 8, 12, BELLY[0]);
+    rect(d, 3, 8, 1, 1, EDGE);
   },
   legendary(d) {
     ball(d, 7, 8, 5.4, 5.2, { colors: POT });
