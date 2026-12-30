@@ -1,6 +1,13 @@
 import type { FinishResponse, Rarity, Score } from '../../shared/api';
 import { NIGHT_SECONDS, RARITIES } from '../../shared/rules';
 
+/** How to play. */
+export const RULES = [
+  ['Name things', 'that fit the theme'],
+  ['Rarer answers', 'burn longer'],
+  ['Keep it lit', 'until sunrise'],
+];
+
 type TimeOfDay = 'Dawn' | 'Midday' | 'Dusk' | 'Night';
 
 export function timeOfDay(hour = new Date().getHours()): TimeOfDay {

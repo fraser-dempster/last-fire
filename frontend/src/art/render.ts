@@ -145,7 +145,7 @@ export function renderScene(
   const cold = danger * (1 - risen);
   const room = -ringIn(frame.y).y - POINTS_HIGH;
   drawFire(d, { t, fire, leap, honeys, room, wind: gust(t, cold) });
-  if (sunrise !== null) {
+  if (sunrise !== null && !calm) {
     drawBirds(d, t, sunrise);
     drawLeaves(d, { t, age: sunrise, width: frame.w });
   }
