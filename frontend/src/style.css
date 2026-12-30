@@ -43,6 +43,10 @@ body {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+noscript {
+  display: block;
+  padding: 24px;
+}
 b,
 h1 {
   font-size: var(--title);
@@ -608,7 +612,7 @@ canvas {
   font-size: var(--body);
   font-weight: inherit;
   line-height: 1;
-  text-shadow: 0 2px #3a1420;
+  text-shadow: var(--outline);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -795,6 +799,38 @@ canvas {
 @container app (max-height: 520px) and (min-width: 560px) and (max-width: 660px) {
   .follow b {
     display: none;
+  }
+}
+
+/* Zoomed in a lot, or a tiny window: a page as tall as a small phone, that scrolls. Not while
+   playing, when a keyboard can leave this little room and the text box has to stay in sight. */
+@media (max-height: 400px) and (max-width: 559px) {
+  .game:has(.panel.opening, .panel.over),
+  .game:has(.panel.opening, .panel.over) body {
+    height: auto;
+    overflow: auto;
+  }
+  .app:has(.panel.opening, .panel.over) {
+    position: relative;
+    top: 0;
+    height: 568px;
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
+/* High contrast mode swaps every colour for the player's own, and drops the shadows. */
+@media (forced-colors: active) {
+  .line {
+    outline: 1px solid CanvasText;
+  }
+  .line i {
+    background: Highlight;
+  }
+  .panel.playing input {
+    border: 2px solid CanvasText;
+  }
+  .panel.playing input:focus {
+    outline: 4px solid Highlight;
   }
 }
 

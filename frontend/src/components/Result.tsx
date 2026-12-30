@@ -82,7 +82,7 @@ export function Result({ date, result }: { date: string; result: FinishResponse 
           href={instagramLink(INSTAGRAM)}
           target="_blank"
           rel="noreferrer"
-          aria-label="Follow us on Instagram"
+          aria-label={`Follow @${INSTAGRAM || 'yourhandle'} on Instagram`}
         >
           <Picture of={cameraPicture} />
           <span>@{INSTAGRAM || 'yourhandle'}</span>

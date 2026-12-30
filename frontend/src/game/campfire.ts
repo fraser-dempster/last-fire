@@ -1,4 +1,4 @@
-import type { Rarity } from '../../../shared/api';
+import type { Night, Rarity } from '../../../shared/api';
 import {
   burnTime,
   fireAt,
@@ -51,6 +51,8 @@ const FADE_FOR = 0.25;
 const SETTLED = 3.3;
 /** With this much fuel left, in seconds, it starts to get dark and cold. */
 const DANGER_BELOW = 20;
+/** With this much left, in seconds, people who can't see the fire are told. */
+const LOW_BELOW = 8;
 /** When the sky starts to lighten, in seconds. */
 const DAWN_FROM = 54;
 /** Once the fire will last until sunrise, the rest of the night goes by in this many seconds. */
@@ -66,7 +68,7 @@ const spread = (size: number) => (Math.random() - 0.5) * size;
 /** The moving parts of one run. Knows nothing about React or the network. */
 export class Campfire {
   logs: Log[] = [];
-  /** What the last answer was and gave, for screen readers. */
+  /** For screen readers: what the last answer was and gave, or that the fire is low. */
   said = '';
   over = false;
   private startedAt: number | null = null;
@@ -77,6 +79,7 @@ export class Campfire {
   /** How much of the night has been skipped, and how fast it's being skipped. */
   private skipped = 0;
   private skipping = 0;
+  private low = false;
   private size = 1;
   private danger = 0;
   private dawn = 0;
@@ -92,8 +95,16 @@ export class Campfire {
   get started() {
     return this.startedAt !== null;
   }
-  start(now: number) {
-    this.startedAt ??= now;
+  /**
+   * Takes over the backend's clock and logs, when the night starts and after losing touch. Returns
+   * a log that landed without us hearing about it, for `addLog`. There's never more than one,
+   * because answers are sent one at a time.
+   */
+  catchUp({ elapsed, logs }: Night, now: number): Rarity | undefined {
+    const known = this.started ? this.logs.length : logs.length;
+    this.startedAt = now - elapsed;
+    this.logs = logs.slice(0, known);
+    return logs[known]?.rarity;
   }
   /** The night was played earlier today, and not just now. */
   get isOld() {
@@ -193,6 +204,9 @@ export class Campfire {
     const fuel = Math.max(0, this.fuel(now) - inAir);
     const won = this.survived && !inAir;
     const lost = this.over && !this.survived;
+    const low = this.started && !this.over && !won && fuel < LOW_BELOW;
+    if (low && !this.low) this.said = 'The fire is low.';
+    this.low = low;
     let size = 1; // Roaring on the home page
     if (lost) size = 0;
     else if (won) size = 0.55;
