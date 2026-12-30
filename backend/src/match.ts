@@ -51,8 +51,17 @@ function couldBeTypo(words: string[], candidate: string): boolean {
   // A different first letter is usually a different word, like "honey" and "money".
   if (words[0][0] !== candidate[0]) return false;
   // So is a different short word, like "garden pan" and "garden pot".
-  return words.every((word) => word.length > 3 || candidate.includes(word));
+  if (!words.every((word) => word.length > 3 || candidate.includes(word))) return false;
+  return !isAnotherShortWord(words.join(''), candidate);
 }
+
+/** At five letters, a changed letter usually makes another real word, like "bread" and "break". */
+function isAnotherShortWord(key: string, candidate: string): boolean {
+  if (key.length !== 5 || candidate.length !== 5) return false;
+  return sortLetters(key) !== sortLetters(candidate);
+}
+
+const sortLetters = (word: string) => [...word].sort().join('');
 
 /** How many letters you'd add, remove, change or swap to get from one word to the other. */
 function edits(a: string, b: string): number {
