@@ -7,7 +7,7 @@ import type {
 } from '../../shared/api.ts';
 import { burnTime, LOG_GAP, NIGHT_SECONDS, scoreOf, type Log } from '../../shared/rules.ts';
 import type { Db, Queries } from './db.ts';
-import { findAnswer, toKey } from './match.ts';
+import { findClosest, toKey } from './match.ts';
 import { servedDate } from './prompts.ts';
 
 /** With fewer finished runs than this today, compare with everyone who has ever played. */
@@ -96,6 +96,21 @@ export async function beginRun(db: Db, runId: string, now = new Date()): Promise
   if (!run) throw new NotFound('That run does not exist.');
 }
 
+interface Spelling {
+  key: string;
+  answer_id: number;
+  /** Missing on lists saved before spellings were kept. */
+  spelling: string | null;
+}
+
+/** The listed spelling a player probably meant, unless that answer is already on the fire. */
+function suggest(text: string, rows: Spelling[], used: Set<number>): string | undefined {
+  const closest = findClosest(text, new Map(rows.map((row) => [row.key, row.answer_id])));
+  const match = rows.find((row) => row.key === closest);
+  if (!match || used.has(match.answer_id)) return undefined;
+  return match.spelling ?? undefined;
+}
+
 export function submitAnswer(
   db: Db,
   runId: string,
@@ -118,13 +133,16 @@ export function submitAnswer(
         'insert into guesses (run_id, text, at, result, answer_id) values ($1, $2, $3, $4, $5)',
         [runId, text, at, result, answerId],
       );
-    const rows = await tx.query('select key, answer_id from answer_keys where prompt_id = $1', [
-      run.prompt_id,
-    ]);
-    const answerId = findAnswer(toKey(text), new Map(rows.map((row) => [row.key, row.answer_id])));
+    const rows = await tx.query<Spelling>(
+      'select key, answer_id, spelling from answer_keys where prompt_id = $1',
+      [run.prompt_id],
+    );
+    const key = toKey(text);
+    const answerId = rows.find((row) => row.key === key)?.answer_id;
     if (answerId === undefined) {
       await save('unknown', null);
-      return { result: 'unknown' };
+      const used = new Set(logs.map((log) => log.answer_id));
+      return { result: 'unknown', suggestion: suggest(text, rows, used) };
     }
     const [answer] = await tx.query('select name, rarity from answers where id = $1', [answerId]);
     if (logs.some((log) => log.answer_id === answerId)) {

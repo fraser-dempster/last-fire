@@ -14,5 +14,5 @@ npm run answers schedule 12 2026-12-31
 - **Aim for several hundred answers.** A fair answer that's turned away feels worse than an odd one that counts.
 - **Keep vague names separate.** If "brush" only means "hairbrush", someone who types it can't use "hairbrush" later. Make "brush" its own answer, next to "hairbrush" and "scrubbing brush". Importing a file points out names like this.
 - **Count a type when it's a thing in its own right.** "Polar bear" and "grizzly bear" are answers. "Big bear" isn't.
-- **Use `aliases` only for the same thing**, like "thumbtack" for "drawing pin". Capitals, plurals and accents already match.
+- **Use `aliases` only for the same thing**, like "thumbtack" for "drawing pin". Capitals, plurals, accents and hyphens already match. Typos never count, but the game suggests the listed spelling when it's a letter or two away.
 - **Leave out stretches.** Most people should agree that every answer fits the prompt.

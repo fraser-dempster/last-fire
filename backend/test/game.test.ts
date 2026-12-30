@@ -12,7 +12,7 @@ import {
   startRun,
   submitAnswer,
 } from '../src/game.ts';
-import { findAnswer, toKey } from '../src/match.ts';
+import { toKey } from '../src/match.ts';
 import {
   checkFile,
   gameDate,
@@ -53,19 +53,22 @@ test('spelling variations count as the same answer', () => {
   assert.equal(toKey('Brushes'), toKey('brush'));
 });
 
-test('small typos are forgiven, unless two answers are equally close', () => {
-  const keys = new Map([
-    ['hedgehog', 1],
-    ['pineapple', 2],
-    ['spear', 3],
-    ['spean', 4],
-    ['pin', 5],
+test('a typo never counts, but gets a suggestion that does', async () => {
+  const { results } = await play('a', [
+    [0, 'hegdehog'],
+    [1, 'Drawing Pinn'],
+    [2, 'drawing pin'],
+    [3, 'drawing pinn'],
+    [4, 'xylophone'],
   ]);
-  assert.equal(findAnswer('hegdehog', keys), 1);
-  assert.equal(findAnswer('pinaple', keys), undefined);
-  assert.equal(findAnswer('pineaple', keys), 2);
-  assert.equal(findAnswer('speat', keys), undefined);
-  assert.equal(findAnswer('pig', keys), undefined);
+  assert.deepEqual(results, [
+    { result: 'unknown', suggestion: 'hedgehog' },
+    { result: 'unknown', suggestion: 'drawing pin' },
+    { result: 'accepted', name: 'pin', rarity: 'common' },
+    // It's on the fire already, so there's no use suggesting it.
+    { result: 'unknown', suggestion: undefined },
+    { result: 'unknown', suggestion: undefined },
+  ]);
 });
 
 test('a full run', async () => {

@@ -75,7 +75,7 @@ function endsWith(text: string, ending: string): boolean {
 
 /** Saves a prompt without a day, replacing an unscheduled one with the same text. */
 export async function importPrompt(db: Db, file: UndatedPrompt): Promise<number> {
-  const { problems, keys } = checkFile(file);
+  const { problems } = checkFile(file);
   if (problems.length) throw new Error(problems.join('\n'));
   return db.transaction(async (tx) => {
     const text = file.prompt.trim();
@@ -90,12 +90,13 @@ export async function importPrompt(db: Db, file: UndatedPrompt): Promise<number>
       );
       ids.set(answer.name, row.id);
     }
-    for (const [key, name] of keys)
-      await tx.query('insert into answer_keys values ($1, $2, $3)', [
-        prompt.id,
-        key,
-        ids.get(name),
-      ]);
+    for (const answer of file.answers)
+      for (const spelling of spellings(answer))
+        await tx.query(
+          `insert into answer_keys (prompt_id, key, answer_id, spelling) values ($1, $2, $3, $4)
+           on conflict do nothing`,
+          [prompt.id, toKey(spelling), ids.get(answer.name), spelling.trim()],
+        );
     return prompt.id;
   });
 }
