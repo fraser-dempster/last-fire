@@ -21,12 +21,14 @@ export interface Piece {
 
 /** Every piece on the art page. Add new art here. The landscape shows up in the whole scene. */
 export const PIECES: Piece[] = [
-  ...(['watch', 'run', 'cheer', 'rest', 'leap', 'hang', 'bare'] as Pose[]).map((pose): Piece => ({
-    name: `Bear, ${pose}`,
-    file: 'bear.ts',
-    area: [70, 56, 28, 48],
-    draw: (d, view) => drawBear(d, 0, 0, { pose, ...view }),
-  })),
+  ...(['watch', 'run', 'cheer', 'rest', 'leap', 'hang', 'bare', 'windy', 'bareRun'] as Pose[]).map(
+    (pose): Piece => ({
+      name: `Bear, ${pose}`,
+      file: 'bear.ts',
+      area: [70, 56, 28, 48],
+      draw: (d, view) => drawBear(d, 0, 0, { pose, ...view }),
+    }),
+  ),
   {
     name: 'Scarf parachute',
     file: 'parachute.ts',
