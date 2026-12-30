@@ -33,10 +33,7 @@ export function buildServer(db: Db, options: { logger?: boolean } = {}) {
   app.post<{ Params: { id: string } }>(
     '/api/runs/:id/start',
     { schema: { params: runParams } },
-    async (request, reply) => {
-      await beginRun(db, request.params.id);
-      return reply.code(204).send();
-    },
+    (request) => beginRun(db, request.params.id),
   );
   app.post<{ Params: { id: string }; Body: AnswerRequest }>(
     '/api/runs/:id/answers',

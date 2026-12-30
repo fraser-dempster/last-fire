@@ -6,7 +6,7 @@ const FRAME = 1 / 24;
 /** A fire that has burned for `seconds` without an answer. */
 function burnFor(seconds: number) {
   const fire = new Campfire();
-  fire.start(0);
+  fire.catchUp({ elapsed: 0, logs: [] }, 0);
   for (let now = 0; now < seconds; now += FRAME) fire.step(FRAME, now);
   return fire;
 }
@@ -152,4 +152,15 @@ test('coming back later shows how the night ended', () => {
     expect(size > 0.1).toBe(kind === 'sunrise');
     expect(dawn > 0.5).toBe(kind === 'sunrise');
   }
+});
+
+test('coming back picks the night up where the backend has it', () => {
+  const fire = new Campfire();
+  const logs = [{ at: 2, rarity: 'legendary' as const }];
+  expect(fire.catchUp({ elapsed: 10, logs }, 100)).toBeUndefined();
+  expect([fire.elapsed(100), fire.logs]).toEqual([10, logs]);
+  // A log it hasn't heard of is handed back, so it can fly in like any other.
+  const more = [...logs, { at: 12, rarity: 'rare' as const }];
+  expect(fire.catchUp({ elapsed: 13, logs: more }, 103)).toBe('rare');
+  expect(fire.logs).toEqual(logs);
 });

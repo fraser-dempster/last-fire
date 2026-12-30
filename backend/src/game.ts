@@ -2,6 +2,7 @@ import type {
   AnswerResponse,
   Campers,
   FinishResponse,
+  Night,
   StartRunResponse,
   Today,
 } from '../../shared/api.ts';
@@ -66,10 +67,23 @@ export async function startRun(
     [prompt.id, deviceId],
   );
   const [run] = await db.query(
-    'select id, started_at from runs where prompt_id = $1 and device_id = $2 and counts',
+    'select id, started_at, finished_at from runs where prompt_id = $1 and device_id = $2 and counts',
     [prompt.id, deviceId],
   );
-  return { runId: run.id, played: run.started_at !== null };
+  if (!run.started_at) return { runId: run.id, played: false };
+  const night = await db.transaction((tx) => getNight(tx, run.id, now));
+  const lasts = burnTime(night.logs);
+  const burning = !run.finished_at && lasts < NIGHT_SECONDS && night.elapsed < lasts;
+  return burning ? { runId: run.id, played: false, night } : { runId: run.id, played: true };
+}
+
+/** How a night that has started is going. */
+async function getNight(tx: Queries, runId: string, now: Date): Promise<Night> {
+  const { run, logs } = await lockRun(tx, runId);
+  return {
+    elapsed: secondsSince(run.started_at, now),
+    logs: logs.map(({ at, rarity }) => ({ at, rarity })),
+  };
 }
 
 /** Locks the run, so two answers sent at once are handled one after the other. */
@@ -88,12 +102,14 @@ const secondsSince = (start: Date | string, now: Date) =>
   Math.max(0, (now.getTime() - new Date(start).getTime()) / 1000);
 
 /** Starts the clock. Asking twice doesn't restart it. */
-export async function beginRun(db: Db, runId: string, now = new Date()): Promise<void> {
-  const [run] = await db.query(
-    'update runs set started_at = coalesce(started_at, $2) where id = $1 returning id',
-    [runId, now.toISOString()],
-  );
-  if (!run) throw new NotFound('That run does not exist.');
+export function beginRun(db: Db, runId: string, now = new Date()): Promise<Night> {
+  return db.transaction(async (tx) => {
+    await tx.query('update runs set started_at = coalesce(started_at, $2) where id = $1', [
+      runId,
+      now.toISOString(),
+    ]);
+    return getNight(tx, runId, now);
+  });
 }
 
 interface Spelling {

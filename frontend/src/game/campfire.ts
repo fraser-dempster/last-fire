@@ -1,4 +1,4 @@
-import type { Rarity } from '../../../shared/api';
+import type { Night, Rarity } from '../../../shared/api';
 import {
   burnTime,
   fireAt,
@@ -92,8 +92,16 @@ export class Campfire {
   get started() {
     return this.startedAt !== null;
   }
-  start(now: number) {
-    this.startedAt ??= now;
+  /**
+   * Takes over the backend's clock and logs, when the night starts and after losing touch. Returns
+   * a log that landed without us hearing about it, for `addLog`. There's never more than one,
+   * because answers are sent one at a time.
+   */
+  catchUp({ elapsed, logs }: Night, now: number): Rarity | undefined {
+    const known = this.started ? this.logs.length : logs.length;
+    this.startedAt = now - elapsed;
+    this.logs = logs.slice(0, known);
+    return logs[known]?.rarity;
   }
   /** The night was played earlier today, and not just now. */
   get isOld() {
