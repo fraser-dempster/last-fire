@@ -29,8 +29,17 @@ export async function memoryDb(): Promise<Db> {
   return db;
 }
 
+export function openPool(connectionString: string) {
+  // Without a limit, a database that's down leaves every player waiting forever.
+  const pool = new pg.Pool({ connectionString, connectionTimeoutMillis: 5000 });
+  // Hosted databases close idle connections. The pool opens new ones, but only if we listen here:
+  // an error nobody listens for stops the whole backend.
+  pool.on('error', (error) => console.error('Lost a database connection:', error.message));
+  return pool;
+}
+
 function hosted(connectionString: string): Db {
-  const pool = new pg.Pool({ connectionString });
+  const pool = openPool(connectionString);
   const wrap = (client: pg.Pool | pg.PoolClient): Queries => ({
     query: async (sql, params) => (await client.query(sql, params)).rows as any,
     exec: async (sql) => void (await client.query(sql)),
