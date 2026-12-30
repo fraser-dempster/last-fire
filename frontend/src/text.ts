@@ -15,6 +15,14 @@ export function outlastedText({ outlasted }: FinishResponse) {
   if (outlasted === null) return 'You’re the first camper here!';
   return `You did better than ${outlasted}% of campers`;
 }
+/** The same words, cut around the percentage so it can stand out. 0% is nothing to shout about. */
+export function outlastedParts(result: FinishResponse) {
+  const percent = result.outlasted ? `${result.outlasted}%` : '';
+  const [before, after = ''] = percent
+    ? outlastedText(result).split(percent)
+    : [outlastedText(result)];
+  return { before, percent, after };
+}
 
 /** What players see instead of the rarity: one of them, then several. */
 const FOODS: Record<Rarity, [one: string, many: string]> = {

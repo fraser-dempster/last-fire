@@ -502,6 +502,15 @@ canvas {
   line-height: 20px;
   text-wrap: balance;
 }
+.outlasted span {
+  display: block;
+  margin-top: 4px;
+  line-height: 1;
+}
+.outlasted b {
+  color: var(--legendary);
+  font-size: var(--logo);
+}
 .panel .goodbye {
   margin-top: 14px;
 }
