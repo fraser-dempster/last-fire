@@ -22,7 +22,11 @@ test('a whole night, until the fire goes out', async ({ page, context, isMobile 
   });
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
-  page.on('console', (line) => line.type() === 'error' && problems.push(line.text()));
+  page.on('console', (line) => {
+    // Safari doesn't know this setting, and says so on Linux. It's there for Chrome.
+    if (line.type() === 'error' && !line.text().includes('interactive-widget'))
+      problems.push(line.text());
+  });
 
   await start(page);
   await expect(page.getByRole('heading', { name: 'Name things with spikes' })).toBeVisible();
