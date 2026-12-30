@@ -22,7 +22,7 @@ import {
   paintSky,
 } from './sky';
 import { DARK } from './palette';
-import { drawBlownScarf } from './scarf';
+import { drawBlownScarf, drawScarfBehind } from './scarf';
 import { drawLamp } from './tent';
 import { paintTrees } from './trees';
 import type { Finale, Opening, SceneView } from './view';
@@ -153,6 +153,7 @@ export function renderScene(
   drawSparks(d, view.sparks);
   if (view.bees !== null && !calm) drawBees(d, view.bees);
   if (opening) drawOpening(d, bear, opening);
+  if (caught !== null && finale) drawScarfBehind(d, finale);
   if (finale) drawFinale(d, finale);
   // Without the flight, it's just there on the score.
   if (caught !== null && (finale || !calm))

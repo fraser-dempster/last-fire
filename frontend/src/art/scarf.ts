@@ -11,6 +11,9 @@ const WOOL = coat(0);
 const BEHIND = 7;
 const OVER = 3;
 const LONG = BEHIND + OVER + 14;
+/** How far down the hole in a 0 starts, and how much of the far end shows in it. */
+const HOLE = 10;
+const PEEKS = 8;
 /** When it's on the score, in seconds after the camera sets off. The numbers are down by then. */
 export const DRAPED = 2;
 const SETTLES = 0.45;
@@ -85,12 +88,13 @@ const wool = (j: number) => (j === 2 || j === LONG - 3 ? WOOL.stripe : WOOL.scar
 /** Tassels at both ends. */
 const isGap = (j: number, i: number) => (j === 0 || j === LONG - 1) && i % 2 === 1;
 
-/** In the air, bending with the way it goes. `dark` is how little light it gets, and `behind`
- * how much of it is behind the number. */
-function drawFlying(d: Layer, bits: Point[], dark: number, behind = 0) {
+/** In the air, bending with the way it goes. `dark` is how little light it gets. Its back end goes
+ * out of sight below `top`, behind the number. */
+function drawFlying(d: Layer, bits: Point[], dark: number, top = Infinity) {
   for (let step = 0; step < (LONG - 1) * 2; step++) {
     const j = step >> 1;
     const [x, y] = bits[j];
+    if (j < BEHIND && y >= top) continue;
     const [u, v] = bits[j + 1];
     const far = Math.hypot(u - x, v - y) || 1;
     const half = (step % 2) / 2;
@@ -99,20 +103,37 @@ function drawFlying(d: Layer, bits: Point[], dark: number, behind = 0) {
       const side = i - 1.75;
       const px = lerp(x, u, half) - ((v - y) / far) * side;
       const py = lerp(y, v, half) + ((u - x) / far) * side;
-      d.set(
-        Math.round(px),
-        Math.round(py),
-        mix(i >= 3 || j < behind ? WOOL.fold : wool(j), DARK, dark),
-      );
+      d.set(Math.round(px), Math.round(py), mix(i >= 3 ? WOOL.fold : wool(j), DARK, dark));
     }
   }
 }
 function drawHanging(d: Layer, bits: Point[]) {
   bits.forEach(([x, y], j) => {
+    if (j < BEHIND) return; // The number is in front of it.
     for (let i = 0; i < 4; i++)
       if (!isGap(j, i))
-        d.set(Math.round(x) + 1 - i, Math.round(y), j < BEHIND || i === 3 ? WOOL.fold : wool(j));
+        d.set(Math.round(x) + 1 - i, Math.round(y), j === BEHIND || i === 3 ? WOOL.fold : wool(j));
   });
+}
+
+const topOf = ({ score, foot }: Finale): Point => [scoreEnd(score), foot - TITLE_HIGH + 1];
+
+/** The far end, drawn before the number so it only shows through the hole. Every score ends in 0.
+ * It hangs lower than the scarf is long in the air, or it would never reach the hole. */
+export function drawScarfBehind(d: Layer, finale: Finale) {
+  const [x, top] = topOf(finale);
+  // Not before the end above has gone behind the number.
+  const drops = smooth(part(finale.age, DRAPED - 0.1, DRAPED + 0.15));
+  const long = Math.round(HOLE + PEEKS * drops);
+  if (long === HOLE) return;
+  for (let y = 0; y < long; y++)
+    for (let i = 0; i < 4; i++)
+      if (y < long - 1 || i % 2 === 0)
+        d.set(
+          Math.round(x) + 1 + i,
+          Math.round(top + y - d.oy),
+          y === long - 3 ? mix(WOOL.stripe, DARK, 0.35) : WOOL.fold,
+        );
 }
 
 /** The wind takes it as he runs in, and it comes down on the score. `age` counts from then, and
@@ -130,7 +151,7 @@ export function drawBlownScarf(
     const bits = trail((ago) => blown(age - ago, 0), age);
     return drawFlying(d, bits, 0.42 * Math.exp(-age * 2));
   }
-  const over: Point = [scoreEnd(finale.score), finale.foot - TITLE_HIGH + 1];
+  const over = topOf(finale);
   const hung = smooth(part(finale.age, DRAPED - SETTLES, DRAPED));
   const rest = (j: number): Point => {
     const [x, y] = hanging(j, t);
@@ -156,5 +177,5 @@ export function drawBlownScarf(
     const [u, v] = rest(j);
     return [lerp(x, u, hung), lerp(y, v, hung)];
   });
-  drawFlying(d, now, 0, hung > 0.5 ? BEHIND : 0);
+  drawFlying(d, now, 0, hung > 0.5 ? over[1] - d.oy : undefined);
 }

@@ -2,7 +2,8 @@ import { expect, test } from 'vitest';
 import { SCARF_AT } from '../src/art/cold';
 import { Layer } from '../src/art/draw';
 import { dropAt } from '../src/art/ending';
-import { blownTo, DRAPED, drawBlownScarf } from '../src/art/scarf';
+import { blownTo, DRAPED, drawBlownScarf, drawScarfBehind } from '../src/art/scarf';
+import { drawScore, scoreEnd } from '../src/art/score';
 import type { Finale } from '../src/art/view';
 
 const BLACK = 0xff000000;
@@ -77,4 +78,47 @@ test.each([1.3, 1.5, 1.9, 2.6, 4])('it lands in one go if the camera sets off at
 
 test('the numbers are down before it lands', () => {
   for (let n = 0; n < 5; n++) expect(dropAt(finale(DRAPED - 0.45), n)).toBeCloseTo(130);
+});
+
+test.each(['90', '410', '1,060'])(
+  'it hangs over the last number of %s, front and back',
+  (score) => {
+    const end = { ...finale(DRAPED + 1), score };
+    const draw = (paint: (d: Layer) => void) => {
+      const d = new Layer(160, 284, 80, 0);
+      d.data.fill(BLACK);
+      paint(d);
+      return d.data;
+    };
+    const number = (d: Layer) => drawScore(d, score, false, () => end.foot);
+    const alone = draw(number);
+    const changed = (data: Uint32Array) =>
+      [...data.keys()].filter((i) => data[i] !== alone[i]).map((i) => [(i % 160) - 80, i / 160]);
+    const back = changed(
+      draw((d) => {
+        drawScarfBehind(d, end);
+        number(d);
+      }),
+    );
+    const front = changed(
+      draw((d) => {
+        number(d);
+        drawBlownScarf(d, { t: 0, age: 4, from: SCARF_AT, finale: end });
+      }),
+    );
+    const middle = scoreEnd(score);
+    for (const [x] of [...back, ...front]) expect(Math.abs(x - middle)).toBeLessThan(6);
+    // The far end shows through the hole, lower than the end in front.
+    const lowest = (spots: number[][]) => Math.max(...spots.map(([, y]) => y));
+    expect(lowest(back)).toBeGreaterThan(lowest(front));
+    // Under the top, only the end in front is on the number.
+    const top = Math.min(...front.map(([, y]) => Math.floor(y)));
+    const under = front.filter(([, y]) => y >= top + 1).map(([x]) => x);
+    expect(Math.max(...under) - Math.min(...under)).toBeLessThan(4);
+  },
+);
+
+test('it hangs from the top of a number, even when that is off to one side', () => {
+  expect(scoreEnd('950')).toBe(scoreEnd('951'));
+  expect(scoreEnd('954') - scoreEnd('950')).toBe(4);
 });
