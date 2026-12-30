@@ -86,3 +86,6 @@
   text-align: center;
   text-decoration: none;
 }
+.privacy p a {
+  color: var(--cream);
+}
