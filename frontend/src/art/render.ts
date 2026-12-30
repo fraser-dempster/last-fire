@@ -9,10 +9,10 @@ import { paintHills } from './hills';
 import { Land } from './land';
 import { drawLakeLight, paintLake } from './lake';
 import { BEAR, HORIZON, SUN, TENT, type Frame } from './layout';
+import { drawLeaves } from './leaves';
 import { drawPile } from './logs';
 import { drawMist } from './mist';
 import { drawLanding, drawOpening, isAloft, wordsReach } from './opening';
-import { drawParty } from './party';
 import {
   drawBirds,
   drawClouds,
@@ -147,7 +147,7 @@ export function renderScene(
   drawFire(d, { t, fire, leap, honeys, room: -ringIn(frame.y).y - POINTS_HIGH });
   if (sunrise !== null) {
     drawBirds(d, t, sunrise);
-    drawParty(d, { t, age: sunrise, width: frame.w });
+    drawLeaves(d, { t, age: sunrise, width: frame.w });
   }
   drawSparks(d, view.sparks);
   if (view.bees !== null && !calm) drawBees(d, view.bees);

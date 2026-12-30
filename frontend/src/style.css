@@ -443,7 +443,8 @@ canvas {
 .over {
   bottom: calc(6px + var(--safe-bottom));
   width: calc(100% - 2 * var(--gap));
-  min-height: calc(55% - 6px - var(--safe-bottom));
+  /* High enough to keep the words off the sun and its cloud. */
+  min-height: calc(59% - 6px - var(--safe-bottom));
   max-height: none;
 }
 .headline {
@@ -472,11 +473,18 @@ canvas {
 .tally canvas {
   margin: 0 auto 8px;
 }
-.panel .bonuses {
-  margin-top: 24px;
+.bonuses {
+  /* As wide as the buttons. */
+  width: min(100%, 292px);
+  margin: 26px auto 0;
 }
-.bonuses span + span {
-  margin-left: 2ch;
+.panel .bonuses p {
+  display: flex;
+  justify-content: space-between;
+}
+.panel .bonuses p:first-child {
+  margin-top: 0;
+  color: var(--ember-light);
 }
 .panel .outlasted {
   margin-top: 20px;
@@ -595,9 +603,14 @@ canvas {
 }
 /* Most phones while their browser's bars are showing. */
 @container app (max-height: 700px) {
-  .headline i,
-  .bonuses {
+  .headline i {
     display: none;
+  }
+  .over {
+    min-height: calc(61% - 6px - var(--safe-bottom));
+  }
+  .bonuses {
+    margin-top: 14px;
   }
   .panel .outlasted {
     margin-top: 12px;
@@ -607,6 +620,12 @@ canvas {
 @container app (max-height: 600px) {
   .panel {
     padding: 10px;
+  }
+  .over {
+    min-height: calc(55% - 6px - var(--safe-bottom));
+  }
+  .bonuses {
+    display: none;
   }
   .panel h1 {
     line-height: 1.25;

@@ -56,13 +56,14 @@ function Tally({ result }: { result: FinishResponse }) {
         ))}
       </ul>
       {bonuses.length > 0 && (
-        <p className="bonuses">
+        <div className="bonuses">
+          <p>Bonus</p>
           {bonuses.map(({ text, points }) => (
-            <span key={text}>
-              +{withCommas(points)} {text}
-            </span>
+            <p key={text}>
+              {text} <span>+{withCommas(points)}</span>
+            </p>
           ))}
-        </p>
+        </div>
       )}
       <p className="outlasted">{outlastedText(result)}</p>
     </div>

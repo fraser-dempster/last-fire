@@ -37,15 +37,17 @@ export const foodRows = (rarities: Rarity[]) =>
 
 export const bonusRows = ({ survived, early }: Score) =>
   [
-    { text: 'sunrise', points: survived },
-    { text: 'early', points: early },
+    { text: 'Survived the night', points: survived },
+    { text: 'Finished early', points: early },
   ].filter(({ points }) => points > 0);
 
 /** The last page for screen readers, under its headline. */
 export const spokenResult = (result: FinishResponse) => [
   `${withCommas(result.score.total)} points`,
   ...foodRows(result.rarities).map(({ rarity, count }) => countFood(rarity, count)),
-  ...bonusRows(result.score).map(({ text, points }) => `${withCommas(points)} ${text} bonus`),
+  ...bonusRows(result.score).map(
+    ({ text, points }) => `Bonus: ${text}, ${withCommas(points)} points`,
+  ),
   outlastedText(result),
 ];
 

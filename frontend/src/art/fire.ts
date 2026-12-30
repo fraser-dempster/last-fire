@@ -1,6 +1,6 @@
 import type { Rarity } from '../../../shared/api';
 import { at, clamp, mix, noise, ramp, rect, smooth, type Layer } from './draw';
-import { DARK, FIRE, GOLD, HONEY, SMOKE } from './palette';
+import { DARK, FIRE, HONEY, SMOKE } from './palette';
 import { isTent } from './tent';
 import type { SceneView, Spark } from './view';
 
@@ -24,8 +24,6 @@ export function leapAt(rarity: Rarity, age: number) {
   const { high, stay, settle } = LEAPS[rarity];
   return high * easeOut(age / 0.1) * (1 - smooth(clamp((age - stay) / settle)));
 }
-/** How many of the layers of flame are gold after honey. It drains from the edge in. */
-const goldAt = (age: number) => (age < 1.6 ? 3 : age < 1.85 ? 2 : age < 2.1 ? 1 : 0);
 /** Below this the flames sink into the logs, until only hot coals are left. */
 const DYING = 0.2;
 
@@ -40,9 +38,9 @@ const TALLEST = 1.15;
 /** The same flames drawn smaller and hotter inside themselves. */
 const SIZES = [1, 0.68, 0.36];
 
-function drawFlames(d: Layer, t: number, high: number, wide: number, gold: number) {
+function drawFlames(d: Layer, t: number, high: number, wide: number) {
   SIZES.forEach((size, n) => {
-    const color = (n < SIZES.length - gold ? FIRE : GOLD)[SIZES.length - 1 - n];
+    const color = FIRE[SIZES.length - 1 - n];
     for (const tongue of TONGUES) {
       const top =
         high * tongue.high * size * (TALLEST - 0.3 + 0.3 * noise(t * 2.4, tongue.x * 9 + 5));
@@ -103,7 +101,6 @@ const LEAST_LEAP = 0.3;
 export function drawFire(d: Layer, { t, fire, leap = 0, honeys = [], room = Infinity }: FireState) {
   t = held(t);
   fire = clamp(fire);
-  const gold = Math.max(0, ...honeys.map(goldAt));
   // Eases the last flames down to a flicker, so the fire never just disappears.
   const last = clamp(fire / DYING);
   const usual = (5 + 19 * fire) * (0.3 + 0.7 * last);
@@ -112,7 +109,7 @@ export function drawFire(d: Layer, { t, fire, leap = 0, honeys = [], room = Infi
   const wide = (3 + 4.2 * fire) * (1 + leap * (honeys.length ? 0.75 : 0.3)) * (0.5 + 0.5 * last);
   drawSmoke(d, t, high);
   drawLogs(d, t, fire, 0.4 * (1 - clamp(fire * 3)));
-  if (fire > 0.02) drawFlames(d, t, high, wide, gold);
+  if (fire > 0.02) drawFlames(d, t, high, wide);
   else drawEmbers(d, t);
 }
 

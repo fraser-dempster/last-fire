@@ -97,7 +97,5 @@ export const DARK = hex('#0a0f20');
 export const WHITE = hex('#ffffff');
 /** Hottest first. */
 export const FIRE = ramp('#fff0b0', '#fdc23e', '#f7812a', '#cf3b24');
-/** The same for the moment honey goes in. */
-export const GOLD = ramp('#fff9dc', '#ffe58f', '#ffc53d');
 export const HONEY = ramp('#d98a1c', '#ffc53d', '#ffe58f');
 export const SMOKE = hex('#4a4a58');

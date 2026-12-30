@@ -24,7 +24,7 @@ Run `npm run dev` and open http://localhost:5173/art.html. It shows the whole sc
 | The eyes in the dark               | `eyes.ts`                |
 | The mist                           | `mist.ts`                |
 | The lake and the light on it       | `lake.ts`                |
-| Breakfast at sunrise               | `party.ts`               |
+| The leaves that blow by at sunrise | `leaves.ts`              |
 | The food on the last page          | `food.ts`                |
 | The camera on the last page        | `camera.ts`              |
 | How far the firelight reaches      | `land.ts`                |

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { RARITIES, START_SECONDS } from '../../shared/rules';
 import { Layer } from '../src/art/draw';
 import { drawFire, leapAt } from '../src/art/fire';
-import { FIRE, GOLD } from '../src/art/palette';
+import { FIRE } from '../src/art/palette';
 import { Campfire } from '../src/game/campfire';
 
 /** How many pixels are alight, on average over a second or so. */
@@ -37,7 +37,7 @@ const draw = (state: Partial<Parameters<typeof drawFire>[1]>) => {
 };
 /** How far up the flames reach. */
 const height = (layer: Layer) =>
-  layer.oy - Math.floor(layer.data.findIndex((color) => [...FIRE, ...GOLD].includes(color)) / 80);
+  layer.oy - Math.floor(layer.data.findIndex((color) => FIRE.includes(color)) / 80);
 
 test('the rarer the answer, the higher and longer the flames leap', () => {
   const highest = RARITIES.map((rarity) => leapAt(rarity, 0.2));
@@ -59,10 +59,7 @@ test('the flames stay out of the words when there is little room', () => {
   expect(height(draw({ leap: 1.35, room }))).toBeLessThanOrEqual(room);
 });
 
-test('honey turns the flames gold, and the gold drains away again', () => {
-  const golden = [0.5, 1.7, 1.9, 2.5].map(
-    (age) => draw({ honeys: [age] }).data.filter((color) => GOLD.includes(color)).length,
-  );
-  for (let i = 1; i < golden.length; i++) expect(golden[i]).toBeLessThan(golden[i - 1]);
-  expect(golden.at(-1)).toBe(0);
+test('honey makes the flames wider than any other answer, in their usual colors', () => {
+  const alight = ({ data }: Layer) => data.filter((color) => FIRE.includes(color)).length;
+  expect(alight(draw({ leap: 1, honeys: [0.5] }))).toBeGreaterThan(alight(draw({ leap: 1 })) * 1.2);
 });

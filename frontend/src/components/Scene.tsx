@@ -235,10 +235,7 @@ export function Scene({
       const w = Math.ceil(room.width / size);
       const h = Math.ceil(room.height / size);
       const free = room.freeHeight / size;
-      // The guests at breakfast stand in front of the fire, so leave them some ground.
-      const guests = fire.current.over && fire.current.survived;
-      const ground = guests ? Math.max(14, Math.min(58, free - 84)) : 14;
-      const target = room.beside ? h * 0.72 : Math.min(free * 0.74, free - ground);
+      const target = room.beside ? h * 0.72 : Math.min(free * 0.74, free - 14);
       const widthChanged = image?.width !== w;
       if (!image || widthChanged || image.height !== h) {
         const element = canvas.current!;

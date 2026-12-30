@@ -54,8 +54,8 @@ test('screen readers hear the score and everything that adds up to it', () => {
     '1,060 points',
     '2 berries',
     '1 salmon',
-    '300 sunrise bonus',
-    '590 early bonus',
+    'Bonus: Survived the night, 300 points',
+    'Bonus: Finished early, 590 points',
     'You’re the first camper here!',
   ]);
   expect(spokenResult({ seconds: 20, outlasted: 0, basis: 'all', rarities: [], score })).toEqual([
