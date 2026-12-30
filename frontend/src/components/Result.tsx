@@ -89,6 +89,7 @@ export function Result({ date, result }: { date: string; result: FinishResponse 
           <b>Follow</b>
         </a>
         <nav className="links">
+          <a href="/privacy.html">Privacy</a>
           <a href={emailLink(EMAIL)}>Contact us</a>
         </nav>
       </div>
