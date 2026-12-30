@@ -224,6 +224,8 @@ export function Scene({
     let guide = 0;
     let hang = { rest: 0, words: 0 };
     let last = clock();
+    /** The time for everything that only moves to look alive. */
+    let alive = last;
     let drawn = -Infinity;
     let request = requestAnimationFrame(function draw(refreshed) {
       request = requestAnimationFrame(draw);
@@ -287,13 +289,13 @@ export function Scene({
         }
       } else if (ended.current) {
         flight ??= { at: now, from: Math.round(fireY ?? target) };
-        const settled = calm.matches || fire.current.isOld;
+        const age = now - flight.at;
         const won = hasSurvived(ended.current);
         finale = {
           ...placeScore(room, size, h, won),
           won,
           score: withCommas(ended.current.score.total),
-          age: now - flight.at + (settled ? SETTLED : 0),
+          age: calm.matches ? SETTLED : age + (fire.current.isOld ? SETTLED : 0),
           from: flight.from,
         };
         fireY = riseAt(finale);
@@ -305,7 +307,9 @@ export function Scene({
         x: Math.round(room.freeWidth / size / 2),
         y: Math.round(fireY),
       };
-      const view = { ...fire.current.view(now), calm: calm.matches };
+      // The fire has to burn while you play. On the other pages nothing needs to move.
+      if (!calm.matches || !(aloft.current || ended.current)) alive += dt;
+      const view = { ...fire.current.view(now), t: alive, calm: calm.matches };
       renderScene(data, frame, view, title, finale);
       context.putImageData(image, 0, 0);
 
