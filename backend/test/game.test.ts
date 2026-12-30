@@ -237,6 +237,8 @@ test('a file with clashing answers is refused with a reason', () => {
   });
   assert.equal(problems.length, 1);
   assert.match(problems[0], /belongs to both/);
+  const long = checkFile({ ...example, prompt: 'x'.repeat(61) });
+  assert.deepEqual(long.problems, ['"prompt" is longer than 60 characters.']);
 });
 
 test('the API never sends the answers, and rejects bad requests', async () => {
