@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { openDb, type Db } from './db.ts';
+import { printable } from './match.ts';
 import { gameDate, importPrompt, schedulePrompt, unschedulePrompt, vagueNames } from './prompts.ts';
 
 const HELP = `npm run answers import <file.json>        Save a prompt, without a day
@@ -42,7 +43,7 @@ try {
        group by 1 order by 2 desc, 1 limit 100`,
       [value],
     );
-    console.log(rows.map((row) => `${row.times}  ${row.text}`).join('\n') || 'None.');
+    console.log(rows.map((row) => `${row.times}  ${printable(row.text)}`).join('\n') || 'None.');
   } else {
     const rows = await db.query(
       `select d::date::text as date, p.id, p.text,
