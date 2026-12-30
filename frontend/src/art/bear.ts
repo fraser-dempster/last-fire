@@ -13,7 +13,7 @@ import {
 import { TENT } from './layout';
 import { DARK } from './palette';
 
-/** `leap` and `hang` are for the opening, and `bare` is how he sits while his scarf is in the air. */
+/** `leap` and `hang` are for when he flies, and `bare` is how he sits while his scarf is in the air. */
 export type Pose = 'watch' | 'run' | 'cheer' | 'rest' | 'leap' | 'hang' | 'bare';
 export interface BearState {
   pose: Pose;
@@ -48,8 +48,6 @@ export const coat = (dawn: number) =>
 const NOSE = hex('#22130f');
 const FIRELIGHT = hex('#ffb35c');
 const MOONLIGHT = hex('#9fc0cc');
-const HONEY = hex('#ffc53d');
-const POT = [hex('#8c4a1e'), hex('#c9752c'), hex('#e59a4c')];
 
 /** f and d are fur, m his muzzle, n his nose and e an eye. */
 const HEAD = `
@@ -101,14 +99,6 @@ function drawScarf(d: Layer, x: number, y: number, c: Coat, long: number, sway: 
   d.set(x + 4 + sway, y + 3 + long, c.scarf);
   d.set(x + 6 + sway, y + 3 + long, c.scarf);
   place(d, x, y, SCARF, { r: c.scarf, R: c.fold });
-}
-function drawPot(d: Layer, x: number, y: number) {
-  ell(d, x, y - 3, 3.6, 3, POT[1]);
-  rect(d, x - 3, y - 1, 6, 1, POT[0]);
-  rect(d, x + 1, y - 5, 1, 3, POT[2]);
-  rect(d, x - 3, y - 7, 7, 1, POT[0]);
-  rect(d, x - 2, y - 8, 5, 1, HONEY);
-  rect(d, x - 2, y - 6, 1, 3, HONEY);
 }
 /** Everything left of a wobbly line is turned away from the fire. */
 function shadeBack(d: Layer, edge: number, c: Coat) {
@@ -217,10 +207,6 @@ const picture = cached((key) => {
   else if (pose === 'hang') paintHanging(d, c, eyes, Number(step));
   else paintSitting(d, c, moment, pose !== 'bare');
   if (light !== 'none') drawRim(d, light === 'fire' ? FIRELIGHT : MOONLIGHT);
-  if (pose === 'cheer') {
-    drawPot(d, 13, 0);
-    ell(d, 9, -5, 2, 1.8, c.light);
-  }
   return d;
 });
 
@@ -254,11 +240,17 @@ export function drawPose(
   d: Layer,
   x: number,
   y: number,
-  o: { pose: Pose; eyes?: Eyes; light?: 'fire' | 'moon'; sway?: number; step?: number },
+  o: {
+    pose: Pose;
+    light?: 'fire' | 'moon' | 'none';
+    dawn?: number;
+    step?: number;
+  } & Partial<Moment>,
   options?: StampOptions,
 ) {
-  const { pose, eyes = 'happy', light = 'moon', sway = 0, step = 0 } = o;
-  stamp(d, picture([pose, 0, light, 0, sway, eyes, step].join(' ')), x, y, options);
+  const { pose, light = 'moon', dawn = 0, up = 0, sway = 0, eyes = 'happy', step = 0 } = o;
+  const key = [pose, dawn * DAWN_STEPS, light, up, sway, eyes, step].join(' ');
+  stamp(d, picture(key), x, y, options);
 }
 
 const EYES = hex('#fff3d6');

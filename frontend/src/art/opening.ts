@@ -19,7 +19,7 @@ export const OPENING_FOR = TOUCHES + 0.8;
 const LEAP = 225;
 const PULL = 900;
 /** How high the hem of the scarf is above his feet, and when it's spread to hold the words. */
-const HEM = 30;
+export const HEM = 30;
 const WIDE_HEM = 36;
 /** How long he takes to get to where he hangs for How to play. */
 export const GUIDE_FOR = 1.5;
@@ -28,14 +28,14 @@ export const SKIPS = TOUCHES - 1.2;
 /** How much room he and the scarf need above his feet up there. */
 export const HANGS = WIDE_HEM + 20;
 
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-const smooth = (k: number) => k * k * (3 - 2 * k);
+export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+export const smooth = (k: number) => k * k * (3 - 2 * k);
 /** How far `t` is from one time to another, from 0 to 1. */
-const part = (t: number, from: number, to: number) => clamp((t - from) / (to - from));
+export const part = (t: number, from: number, to: number) => clamp((t - from) / (to - from));
 /** Slow at both ends, and even in the middle. */
 const glide = (k: number) => 0.5 - Math.cos(k * Math.PI) / 2;
 /** Goes a little too far, then comes back. */
-const spring = (k: number) => 1 + 3 * (k - 1) ** 3 + 2 * (k - 1) ** 2;
+export const spring = (k: number) => 1 + 3 * (k - 1) ** 3 + 2 * (k - 1) ** 2;
 
 /** Where the fire is on the screen as the camera follows him down. */
 export const cameraAt = ({ age, up, down, guide }: Opening) =>
@@ -194,28 +194,32 @@ const KNEES = [
   [0.3, 0.98],
   [0.38, 1],
 ];
-function kneesAt(age: number) {
+export function kneesAt(age: number) {
   const next = KNEES.findIndex(([at]) => age < at);
   if (next < 1) return next ? 1 : KNEES[0][1];
   const [[from, was], [to, will]] = [KNEES[next - 1], KNEES[next]];
   return lerp(was, will, part(age, from, to));
 }
-/** His knees bend, and the scarf sinks and settles around his neck. Drawn behind the flames. */
+/** The scarf sinks after he lands at (x, y), until it's around his neck again. */
+export function drawSinkingScarf(d: Layer, x: number, y: number, age: number) {
+  if (age >= 0.19) return;
+  const air = 1 - smooth(part(age, 0, 0.26));
+  drawCanopy(d, x + 5 * (1 - air), y - 12 - 18 * air, {
+    open: air * 0.95,
+    slant: -8 * air * (1 - air),
+  });
+}
+/** His knees bend, and the scarf settles. Drawn behind the flames. */
 function drawTouchdown(d: Layer, age: number) {
   const { x, y } = BEAR;
-  const air = 1 - smooth(part(age, 0, 0.26));
   if (age < 0.05) {
-    const hem = y - 13 - 17 * air;
+    const hem = y - 13 - 17 * (1 - smooth(part(age, 0, 0.26)));
     drawCanopy(d, x, hem, { open: 1 });
     drawCords(d, [x, y], [x, hem], { open: 1 });
     drawPose(d, x, y, { pose: 'hang', light: 'fire' }, { tall: 0.94 });
     return;
   }
-  if (age < 0.19)
-    drawCanopy(d, x + 5 * (1 - air), y - 12 - 18 * air, {
-      open: air * 0.95,
-      slant: -8 * air * (1 - air),
-    });
+  drawSinkingScarf(d, x, y, age);
   drawPose(
     d,
     x,

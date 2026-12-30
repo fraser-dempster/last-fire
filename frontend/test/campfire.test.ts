@@ -141,7 +141,9 @@ test('coming back later shows how the night ended', () => {
     [23, 'caught'],
   ] as const) {
     const fire = new Campfire();
+    expect(fire.isOld).toBe(false);
     fire.showEnding(seconds, 100);
+    expect(fire.isOld).toBe(true);
     for (let i = 0; i < 48; i++) fire.step(FRAME, 100 + i * FRAME);
     expect(fire.survived).toBe(kind === 'sunrise');
     expect(fire.elapsed(102)).toBeCloseTo(seconds);

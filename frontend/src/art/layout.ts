@@ -7,6 +7,8 @@ export const HORIZON = -58;
 export const BEAR = { x: -35, y: -7 };
 export const TENT = { x: 46, y: -14 };
 export const PILE = { x: 34, y: 12 };
+/** The sun, once it's up. */
+export const SUN = { x: -14, y: HORIZON - 62 };
 
 /** How far down the screen the words at the top reach while playing. */
 export const WORDS_END = 58;
