@@ -81,7 +81,8 @@ button {
   left: 0;
   width: 100%;
   height: var(--screen-height, 100dvh);
-  overflow: hidden;
+  /* Not `hidden`: browsers still scroll that, to show a text box that's sliding in from below. */
+  overflow: clip;
   container: app / size;
   /* Dragging mustn't slide the page about, but people can still zoom in. */
   touch-action: pinch-zoom;
@@ -478,8 +479,8 @@ canvas {
   margin-left: 2ch;
 }
 .panel .outlasted {
-  margin-top: 18px;
-  line-height: 1.6;
+  margin-top: 20px;
+  line-height: 20px;
   text-wrap: balance;
 }
 .actions {
@@ -678,6 +679,11 @@ canvas {
   .night,
   .prompt {
     right: calc(min(44cqw, 400px) + 28px + var(--safe-right));
+  }
+  /* In line with the title and the score, which don't move over for a notch. */
+  .tagline,
+  .headline {
+    left: 0;
   }
 }
 

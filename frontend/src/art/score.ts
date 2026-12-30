@@ -149,7 +149,8 @@ const digitPicture = cached((key) => {
 /** The score in the letters of the title. `footOf` says how far down each one stands, by its place. */
 export function drawScore(d: Layer, score: string, won: boolean, footOf: (n: number) => number) {
   const digits = [...score];
-  let x = -digits.reduce((wide, digit) => wide + wideOf(digit), 0) / 2;
+  // Each picture has more room on its left than on its right.
+  let x = -digits.reduce((wide, digit) => wide + wideOf(digit), 0) / 2 - 2;
   digits.forEach((digit, n) => {
     const half = wideOf(digit) / 2;
     stamp(d, digitPicture(`${digit} ${won ? 'gold' : 'silver'}`), x + half, footOf(n));

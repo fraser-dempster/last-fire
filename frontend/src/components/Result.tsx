@@ -51,7 +51,7 @@ function Tally({ result }: { result: FinishResponse }) {
       <ul>
         {foodRows(result.rarities).map(({ rarity, count }) => (
           <li key={rarity}>
-            <Picture of={foodPicture(rarity)} />×{count}
+            <Picture of={foodPicture(rarity)} />x{count}
           </li>
         ))}
       </ul>
